@@ -149,8 +149,7 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 
 | Name | Kind | Values | Description |
 |---|---|---|---|
-| `TPWS_ACK` | Button | 0 released, 1 pressed | TPWS acknowledge |
-| `TPWS_OVERRIDE` | Button | 0 released, 1 pressed | TPWS override |
+| `TSO` | Button | 0 released, 1 pressed | Train stop override (TSO) |
 | `SPEEDSET_SW` | Selector | 0=DOWN, 1=OFF, 2=UP | Speed set rotary |
 | `SPEEDSET_BTN` | Button | 0 released, 1 pressed | Speed set button |
 | `DRA` | Switch | 0 off, 1 on | DRA |
@@ -205,7 +204,7 @@ These names and counts were guessed from your description. Change `panels.json` 
 
 - Door clusters (driver and second man), from the "375 Cab for SIM" doc: three red momentary buttons each (Door Release, All Release, SDO Release), one doors-open indicator lamp, and a blue Door Close / Interlock button that lights when the doors are interlocked. The firmware just reports the raw buttons. The PC applies the real-train rule: Door Release must be held together with All Release (or SDO Release) for about a second before the sim is told (see `docs/MAPPING.md`).
 - MCB/VCB is a single lamp, `LAMP_MCB_VCB`, plus a separate `LAMP_LINE`.
-- TPWS: two buttons (`TPWS_ACK`, `TPWS_OVERRIDE`) and two lamps (brake demand, fault).
+- TPWS: one button, the Train Stop Override (`TSO`, with its own lamp `LAMP_TSO`), and two lamps (brake demand, fault). There is no separate TPWS acknowledge button.
 - Horn lever has three positions (centre, up, down); wiper rotary has four (OFF, INT, SLOW, FAST).
 - `EMERGENCY_STOP` is a latching switch: `1` = pressed.
 - The AWS sunflower is driven as an on/off output (`SUNFLOWER`).

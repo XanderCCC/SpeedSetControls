@@ -204,12 +204,12 @@ public partial class EmulatorWindow : Window
                     }),
                     "BRAKE PRESSURE", Color.FromRgb(0x20, 0x20, 0x20));
                 yield return Plate(Row(Cell("SPEEDSET_SW", "Speed set"), Cell("SPEEDSET_BTN", "Speed set button")), null, PlateDark);
-                yield return Plate(Cell("SAND", "Traction sand"), null, PlateDark);
-                yield return Plate(Cell("FAULT_ACK", "Train fault acknowledge"), null, PlateDark);
+                yield return Plate(Cell("SAND", "Traction sand", "LAMP_SAND"), null, PlateDark);
+                yield return Plate(Cell("FAULT_ACK", "Train fault acknowledge", "LAMP_FAULT_ACK"), null, PlateDark);
                 yield return Plate(
-                    Row(Cell("TPWS_ACK", "Brake demand", "LAMP_TPWS_BRAKE"),
+                    Row(Cell("LAMP_TPWS_BRAKE", "Brake demand", size: 34),
                         Cell("LAMP_TPWS_FAULT", "Temporary isolation / fault", size: 34),
-                        Cell("TPWS_OVERRIDE", "Train stop override")),
+                        Cell("TSO", "Train stop override", "LAMP_TSO")),
                     "TPWS", PlateDark);
                 yield return Plate(Cell("AWS_RESET", "AWS reset", size: 58), null, PlateDark);
                 break;
@@ -282,7 +282,7 @@ public partial class EmulatorWindow : Window
         "CAB_LIGHT" => Color.FromRgb(0x1A, 0x1A, 0x1A),
         "COUPLE" => Color.FromRgb(0x1E, 0x2F, 0xD0),
         "DS_DOOR_CLOSE" or "SM_DOOR_CLOSE" => Color.FromRgb(0x14, 0x1E, 0x6E),
-        "SAND" or "TPWS_OVERRIDE" => Color.FromRgb(0xC8, 0x8A, 0x1A),
+        "SAND" or "TSO" => Color.FromRgb(0xC8, 0x8A, 0x1A),
         "AWS_RESET" => Color.FromRgb(0xE8, 0xD8, 0x20),
         "SPEEDSET_BTN" => Color.FromRgb(0x77, 0x77, 0x77),
         _ => Color.FromRgb(0xC0, 0x28, 0x2D)

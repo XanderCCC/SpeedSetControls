@@ -75,8 +75,7 @@ None of these has a matching name in the Class 375 dump.
 | Panel control | Description | Note |
 |---|---|---|
 | `FAULT_ACK` | Fault acknowledge | No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only). |
-| `TPWS_ACK` | TPWS acknowledge | No TPWS controllers in the dump. AWSReset may serve as acknowledge; check in game. |
-| `TPWS_OVERRIDE` | TPWS override | No Train Stop Override controller in the dump. |
+| `TSO` | Train stop override | No Train Stop Override controller in the dump. |
 | `LAMP_TPWS_BRAKE` | TPWS brake demand | No TPWS lamp controllers in the dump. |
 | `LAMP_TPWS_FAULT` | TPWS fault | No TPWS lamp controllers in the dump. |
 | `LAMP_MCB_VCB` | MCB/VCB lamp | Only AUD_VCB (audio) in the dump; no MCB/VCB lamp. |

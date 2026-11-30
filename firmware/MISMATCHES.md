@@ -1,6 +1,6 @@
 # Protocol vs real-cab / pin-map mismatches
 
-The firmware implements **PROTOCOL.md v1** and `panels.json` names as-is, so the CabDesk PC app works now. The pin-map Google Doc and the real Class 375 / AP desk still differ in a few places, listed below. Names must stay unique across the three modules.
+The firmware implements **PROTOCOL.md v1** and `panels.json` names as-is, so the SpeedSetControls PC app works now. The pin-map Google Doc and the real Class 375 / AP desk still differ in a few places, listed below. Names must stay unique across the three modules.
 
 ## LEFT
 

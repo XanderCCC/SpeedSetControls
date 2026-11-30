@@ -35,6 +35,8 @@
     {"control": "GAUGE_BC", "controller": "CurrentDrivableActor.Function.HUD_GetBrakeGauge_1", "curve": [[101325, 0], [1101325, 1000]], "unit": "Pa", "check": true, "note": "Recording: reads ABSOLUTE pressure in pascals (101,283 = atmosphere with the brakes off, rising to 556,541 with a brake application). So bar gauge = (Pa - 101,325) / 100,000. The dial is 0-10 bar, so 10 bar = 1,101,325 Pa."}
   ],
   "unmapped": [
+    {"control": "LAMP_BRAKE_GAUGE", "note": "Light inside the brake (MR/BC) gauge. No sim output found yet; could follow the same source as LAMP_SPEEDO."},
+    {"control": "LAMP_SPEEDO", "note": "Light inside the speedometer. No sim output found yet; could simply follow the cab power or master key."},
     {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). No sim control found yet; the doc marks it latching and disconnected."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim control found yet; may do nothing in the sim."},
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. No sim lamp output found yet."},

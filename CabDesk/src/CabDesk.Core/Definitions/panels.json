@@ -20,6 +20,8 @@
     { "module": "LEFT", "name": "LAMP_DS_DOOR_CLOSE",   "kind": "Led", "label": "Door close / interlock lamp (driver)" },
 
     { "module": "CENTRE", "name": "GAUGE_SPEEDO",   "kind": "Gauge",  "label": "Speedometer" },
+    { "module": "CENTRE", "name": "LAMP_SPEEDO",    "kind": "Led",    "label": "Speedometer light" },
+    { "module": "CENTRE", "name": "LAMP_BRAKE_GAUGE","kind": "Led",   "label": "Brake gauge light" },
     { "module": "CENTRE", "name": "GAUGE_MR",       "kind": "Gauge",  "label": "Main reservoir" },
     { "module": "CENTRE", "name": "GAUGE_BC",       "kind": "Gauge",  "label": "Brake cylinder" },
     { "module": "CENTRE", "name": "TPWS_ACK",       "kind": "Button", "label": "TPWS acknowledge" },

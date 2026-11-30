@@ -165,6 +165,8 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | `GAUGE_SPEEDO` | Gauge | 0..1000 per-mille | Speedometer |
 | `GAUGE_MR` | Gauge | 0..1000 per-mille | Main reservoir |
 | `GAUGE_BC` | Gauge | 0..1000 per-mille | Brake cylinder |
+| `LAMP_SPEEDO` | Led | 0 off .. 255 full | Speedometer light |
+| `LAMP_BRAKE_GAUGE` | Led | 0 off .. 255 full | Brake gauge (MR/BC dial) light |
 | `LAMP_TPWS_BRAKE` | Led | 0 off .. 255 full | TPWS brake demand |
 | `LAMP_TPWS_FAULT` | Led | 0 off .. 255 full | TPWS fault / temporary isolation |
 | `LAMP_SAFETY_ISO` | Led | 0 off .. 255 full | Safety systems isolated lamp |

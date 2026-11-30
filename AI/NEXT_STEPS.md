@@ -13,10 +13,10 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
    dotnet test tests\SpeedSetControls.Core.Tests
    ```
 
-   273 tests expected. The newest code (Settings window, calibration, power button, safe shutdown, desk separate from the sim) built and ran on the PC on 30 Nov. Paste any error or oddity to Claude.
+   272 tests expected. The newest code (Settings window, calibration, power button, safe shutdown, desk separate from the sim) built and ran on the PC on 30 Nov. Paste any error or oddity to Claude.
 3. **Try the app:** `dotnet run --project src\SpeedSetControls.App`.
    - Leave *Test sim* and *Emulator* selected and press the red power button. It turns green and the emulator windows appear (the desk is on; the sim is not connected yet). Then press *Connect sim*: the lamps and needles follow the test sim.
-   - Open **Settings** and look at each tab. Try the dial light boxes (the manual box is greyed out while the sim is in charge), the brightness faders, and Restore defaults.
+   - Open **Settings** and look at each tab. Try the dial light boxes (the manual box is greyed out while the sim is in charge), the lamp brightness fader, and Restore defaults.
    - Press the green power button: lamps go off, needles ease to zero, the desk closes (the sim stays connected). Tick *Close the app after a safe shutdown* to see it close too.
 4. **Against a real sim:** Classic (RailDriver + Emulator) or TSW (start TSW with `-HTTPAPI`, sit in a Class 375 cab). Moving emulator controls should move the cab.
 

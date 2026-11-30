@@ -184,10 +184,7 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Box("Panel self-test when USB panels connect", _s.SelfTest,
             "Hold every lamp on for 2 seconds, blink them, then sweep every gauge slowly through its full range.",
             v => _s.SelfTest = v));
-        p.Children.Add(Note("Panels are recognised by the name each one reports, not by COM port, so you never have to say which port is which. "
-            + "These lists only limit which ports the app is allowed to open (comma separated, e.g. COM3, COM4)."));
-        p.Children.Add(TextRow("Only use these ports (blank = all)", _s.AllowedPorts, v => _s.AllowedPorts = v, Browse.None));
-        p.Children.Add(TextRow("Never open these ports", _s.IgnoredPorts, v => _s.IgnoredPorts = v, Browse.None));
+        p.Children.Add(Note("Panels are recognised by the name each one reports, not by COM port, so you never have to say which port is which."));
         p.Children.Add(IntRow("Panel timeout: seconds of silence before a panel shows offline", _s.LinkTimeoutSeconds, 2, 30, v => _s.LinkTimeoutSeconds = v));
         _panelStatus = new TextBlock { FontFamily = new FontFamily("Consolas"), Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.DimGray };
         p.Children.Add(_panelStatus);
@@ -213,8 +210,7 @@ public sealed class SettingsWindow : Window
             v => _s.DialLightsManualOn = v);
         _manualOn.Margin = new Thickness(24, 6, 0, 0);
         p.Children.Add(_manualOn);
-        p.Children.Add(Fader("Dial light brightness", _s.DialLightBrightness, v => _s.DialLightBrightness = v));
-        p.Children.Add(Note("The brake gauge light is a plain on/off bulb in the current firmware, so it does not dim."));
+        p.Children.Add(Note("Both dial lights are plain on/off in the current firmware, so there is no brightness setting for them."));
 
         p.Children.Add(Heading("Button and indicator lamps"));
         p.Children.Add(Fader("Lamp brightness", _s.LampBrightness, v => _s.LampBrightness = v));

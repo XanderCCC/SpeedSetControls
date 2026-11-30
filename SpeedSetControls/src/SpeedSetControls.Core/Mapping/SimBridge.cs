@@ -283,20 +283,6 @@ public sealed class SimBridge
         }
     }
 
-    /// <summary>Dial light brightness, 0..100 percent.</summary>
-    public int DialLightBrightness
-    {
-        get => _dialBrightness;
-        set
-        {
-            lock (_gate)
-            {
-                _dialBrightness = Math.Clamp(value, 0, 100);
-                ForgetDialLights();
-            }
-        }
-    }
-
     /// <summary>Brightness of the mapped button and indicator lamps, 0..100 percent.</summary>
     public int LampBrightness
     {
@@ -313,21 +299,10 @@ public sealed class SimBridge
 
     private bool _dialFollowSim = true;
     private bool _dialManualOn = true;
-    private int _dialBrightness = 100;
     private int _lampBrightness = 100;
 
     /// <summary>What the sim says about the dial lights right now (the enabling controller reads on).</summary>
     public bool DialLightsSimAllows { get; private set; }
-
-    private void ForgetDialLights()
-    {
-        var spec = _mapper.DialLights;
-        if (spec is null)
-            return;
-
-        foreach (var name in spec.Controls)
-            _sent.Remove(name);
-    }
 
     /// <summary>True when the dial lights are lit right now (sim allows and the software switch is on).</summary>
     public bool DialLightsLit { get; private set; }
@@ -391,9 +366,7 @@ public sealed class SimBridge
         var lit = _dialFollowSim ? simAllows : _dialManualOn;
         DialLightsLit = lit;
 
-        var value = lit && _dialBrightness > 0
-            ? Math.Max(1, (int)Math.Round(spec.Level * _dialBrightness / 100.0, MidpointRounding.AwayFromZero))
-            : 0;
+        var value = lit ? spec.Level : 0;
         foreach (var name in spec.Controls)
         {
             if (_sent.TryGetValue(name, out var last) && last == value)

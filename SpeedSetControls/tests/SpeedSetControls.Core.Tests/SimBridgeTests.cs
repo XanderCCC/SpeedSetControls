@@ -140,20 +140,6 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void Dial_brightness_scales_the_lit_level_and_zero_turns_them_off()
-    {
-        var (bridge, sim, panels) = BuildDial();
-        sim.Values["MasterKey"] = 1;
-        bridge.DialLightBrightness = 50;
-        bridge.Tick();
-        Assert.Equal(("LAMP_SPEEDO", 100), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
-
-        bridge.DialLightBrightness = 0;
-        bridge.Tick();
-        Assert.Equal(("LAMP_SPEEDO", 0), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
-    }
-
-    [Fact]
     public void Lamp_brightness_scales_mapped_lamps_but_not_gauges()
     {
         var (bridge, sim, panels) = Build();

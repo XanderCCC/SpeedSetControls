@@ -17,7 +17,7 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 - **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware. You can unplug and replug emulated panels to test the health checks.
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
 - **Test page** with a health dot per panel, sliders for every lamp and gauge, and live inputs.
-- **Settings window** (tabs: General, Simulator, Panels and lights, Calibration, Logs): sim connection details and mapping choice, allowed COM ports, panel timeout, door hold time, dial lights (follow the sim or manual) and brightness, handle notch learning, gauge end stops, startup options, log folder. See `docs/SETTINGS.md`.
+- **Settings window** (tabs: General, Simulator, Panels and lights, Calibration, Logs): sim connection details and mapping choice, panel timeout, door hold time, dial lights (follow the sim or manual), lamp brightness, handle notch learning, gauge end stops, startup options, log folder. See `docs/SETTINGS.md`.
 - **Engineer tools** (a tick box in Settings): live values, log, controller dump, change recording, debug window.
 - **Per-train mappings for TSW**, picked automatically from the controllers the loaded train offers: Class 375/3 and 375/9.
 

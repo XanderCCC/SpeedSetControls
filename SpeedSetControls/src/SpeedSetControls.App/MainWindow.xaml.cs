@@ -786,7 +786,6 @@ public partial class MainWindow : Window
 
         bridge.DialLightsFollowSim = _settings.DialLightsFollowSim;
         bridge.DialLightsManualOn = _settings.DialLightsManualOn;
-        bridge.DialLightBrightness = _settings.DialLightBrightness;
         bridge.LampBrightness = _settings.LampBrightness;
         bridge.ChordHoldMs = _settings.DoorHoldMs;
         bridge.SetHandleCalibration(_settings.HandleInvert, _settings.HandleDeadband, _settings.HandleDetents);

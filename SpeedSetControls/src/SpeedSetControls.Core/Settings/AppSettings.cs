@@ -87,9 +87,6 @@ public sealed class AppSettings
     /// <summary>Manual dial light switch, used only when <see cref="DialLightsFollowSim"/> is false.</summary>
     public bool DialLightsManualOn { get; set; } = true;
 
-    /// <summary>Brightness of the dial lights, 0..100 percent.</summary>
-    public int DialLightBrightness { get; set; } = 100;
-
     /// <summary>Brightness of the button and indicator lamps, 0..100 percent. Only dimmable lamps respond.</summary>
     public int LampBrightness { get; set; } = 100;
 
@@ -139,7 +136,6 @@ public sealed class AppSettings
     {
         Backend = Math.Clamp(Backend, 0, 2);
         Panels = Math.Clamp(Panels, 0, 2);
-        DialLightBrightness = Math.Clamp(DialLightBrightness, 0, 100);
         LampBrightness = Math.Clamp(LampBrightness, 0, 100);
         LinkTimeoutSeconds = Math.Clamp(LinkTimeoutSeconds, 2, 30);
         DoorHoldMs = Math.Clamp(DoorHoldMs, 0, 5000);

@@ -7,7 +7,7 @@ No firmware change needed unless you say otherwise. Two questions:
 1. **Red lamps behind the three release buttons** (Door Release, All Release, SDO Release, both clusters) light while that button is pressed. Are they wired through the button contact (backlight), or from a spare output? If from outputs, name them and I will add them to `panels.json`; if through the contact, nothing to do.
 2. **Blue interlock lamp** (`LAMP_DS_DOOR_CLOSE`, `LAMP_SM_DOOR_CLOSE`): on until a door release is given, then off until Door Close is pressed. The PC will drive it, so just keep it a normal 0..255 output.
 
-Also confirmed by Brad: handle notches are B4 (emergency), B3, B2, B1 (hill start), off, P1 to P4. Hill start only works below 3 mph; the PC will handle that.
+Also confirmed by Brad: handle notches are B4 (emergency), B3, B2, B1, off, P1 to P4. The Brake hold button (hill start) only works below 3 mph; the PC will handle that. B1 is not hill start.
 
 
 ## Update 30 Nov 12:15: extra controls added to panels.json, protocol still 1

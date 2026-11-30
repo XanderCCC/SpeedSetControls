@@ -213,6 +213,135 @@ public class SimBridgeTests
         return (bridge, sim, step => { now += step; bridge.Tick(); });
     }
 
+    private const string HandleJson = """
+        { "mappings": [
+            { "control": "HANDLE", "controller": "Pwr", "curve": [[0, -1], [1023, 1]],
+              "notches": [ {"name":"E","value":-1}, {"name":"B3","value":-0.6}, {"name":"B2","value":-0.4}, {"name":"B1","value":-0.2},
+                           {"name":"OFF","value":0}, {"name":"P1","value":0.25}, {"name":"P2","value":0.5}, {"name":"P3","value":0.75}, {"name":"P4","value":1} ] }
+        ] }
+        """;
+
+    private static (SimBridge Bridge, FakeSim Sim) BuildHandle()
+    {
+        var sim = new FakeSim();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(HandleJson));
+        return (new SimBridge(sim, mapper, new RecordingPanels()), sim);
+    }
+
+    private static readonly int[] Detents = { 0, 100, 200, 300, 400, 500, 600, 700, 800 };
+
+    [Fact]
+    public void Handle_without_calibration_is_a_straight_line()
+    {
+        var (bridge, sim) = BuildHandle();
+
+        bridge.HandlePanelInput("HANDLE", 1023);
+
+        Assert.Equal(("Pwr", 1.0), sim.Writes.Single());
+    }
+
+    [Fact]
+    public void Reversed_handle_flips_the_straight_line()
+    {
+        var (bridge, sim) = BuildHandle();
+        bridge.SetHandleCalibration(invert: true, deadband: 0, detents: null);
+
+        bridge.HandlePanelInput("HANDLE", 0);
+
+        Assert.Equal(("Pwr", 1.0), sim.Writes.Single());
+    }
+
+    [Fact]
+    public void Dead_band_ignores_small_movements_but_not_big_ones_or_the_end_stops()
+    {
+        var (bridge, sim) = BuildHandle();
+        bridge.SetHandleCalibration(invert: false, deadband: 10, detents: null);
+
+        bridge.HandlePanelInput("HANDLE", 500);
+        bridge.HandlePanelInput("HANDLE", 505); // inside the band
+        Assert.Single(sim.Writes);
+
+        bridge.HandlePanelInput("HANDLE", 520);
+        Assert.Equal(2, sim.Writes.Count);
+
+        bridge.HandlePanelInput("HANDLE", 1023);
+        bridge.HandlePanelInput("HANDLE", 0);
+        Assert.Equal(4, sim.Writes.Count);
+    }
+
+    [Fact]
+    public void Learned_detents_snap_the_handle_to_the_nearest_notch()
+    {
+        var (bridge, sim) = BuildHandle();
+        bridge.SetHandleCalibration(invert: false, deadband: 0, detents: Detents);
+
+        bridge.HandlePanelInput("HANDLE", 410);
+        bridge.HandlePanelInput("HANDLE", 790);
+
+        Assert.Equal(new[] { ("Pwr", 0.0), ("Pwr", 1.0) }, sim.Writes.ToArray());
+    }
+
+    [Fact]
+    public void Staying_in_one_detent_sends_nothing_more()
+    {
+        var (bridge, sim) = BuildHandle();
+        bridge.SetHandleCalibration(invert: false, deadband: 0, detents: Detents);
+
+        bridge.HandlePanelInput("HANDLE", 395);
+        bridge.HandlePanelInput("HANDLE", 405);
+        bridge.HandlePanelInput("HANDLE", 410);
+
+        Assert.Single(sim.Writes);
+    }
+
+    [Fact]
+    public void Gauge_trim_spreads_the_sim_value_across_the_needle_span()
+    {
+        var (bridge, sim, panels) = Build();
+        bridge.SetGaugeTrim("GAUGE_MR", zero: 100, full: 900);
+
+        sim.Values["MainRes"] = 0;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 100), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+
+        sim.Values["MainRes"] = 10;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 900), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+
+        sim.Values["MainRes"] = 5;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 500), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+    }
+
+    [Fact]
+    public void Clearing_gauge_trims_returns_to_full_travel()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 10;
+        bridge.SetGaugeTrim("GAUGE_MR", zero: 100, full: 900);
+        bridge.Tick();
+
+        bridge.ClearGaugeTrims();
+        bridge.Tick();
+
+        Assert.Equal(("GAUGE_MR", 1000), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+    }
+
+    [Fact]
+    public void Door_hold_setting_overrides_the_hold_time_in_the_mapping()
+    {
+        var (bridge, sim, advance) = BuildChord();
+        bridge.ChordHoldMs = 2000;
+
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 1);
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromMilliseconds(1500));
+        Assert.Empty(sim.Writes);
+
+        advance(TimeSpan.FromMilliseconds(500));
+        Assert.Equal(2, sim.Writes.Count);
+    }
+
     [Fact]
     public void Chord_sends_nothing_until_both_buttons_have_been_held_for_the_hold_time()
     {

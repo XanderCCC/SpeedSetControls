@@ -1,8 +1,27 @@
 # Speed Set Controls
 
-Class 375 Electrostar cab desk: three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talking to a Windows app that drives Train Simulator Classic and Train Sim World.
+A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talking over USB to a Windows app that drives **Train Simulator Classic** (RailDriver) and **Train Sim World** (HTTP API).
 
-- `SpeedSetControls/` the Windows app (C#, .NET 8, WPF). See `SpeedSetControls/README.md` and `SpeedSetControls/CLAUDE.md`.
-- `SpeedSetControls/docs/PROTOCOL.md` the serial protocol the firmware speaks.
-- `AI/` hand-over notes between the PC-app and firmware sides.
-- Firmware is not in this repository yet.
+| Folder | What it is |
+|---|---|
+| `SpeedSetControls/` | The Windows app (C#, .NET 8, WPF, x64). Start with `SpeedSetControls/README.md`. |
+| `SpeedSetControls/docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button). |
+| `firmware/` | Arduino firmware for the three panels, written against `PROTOCOL.md` v1. See `firmware/README.md` and `firmware/MISMATCHES.md`. |
+| `AI/` | Hand-over notes between the PC-app side and the firmware side, and the user's checklist (`NEXT_STEPS.md`). |
+
+## Where things stand
+
+- **PC app:** working against both simulators with the built-in panel emulator. Panel emulator, test page, self-test, calibration, settings, power button and safe shutdown are all in. No real panels have been connected yet.
+- **Firmware:** written, matching the control names in `panels.json`. Waiting on the real hardware.
+- **Next:** build the desk, then calibrate the handle notches and gauge end stops from the Settings window. The open items list is in `AI/NEXT_STEPS.md`.
+
+## Build and run (Windows, .NET 8 SDK)
+
+```
+cd SpeedSetControls
+dotnet build
+dotnet test tests\SpeedSetControls.Core.Tests
+dotnet run --project src\SpeedSetControls.App
+```
+
+Project board: Trello, "Class 375 Cab Desk".

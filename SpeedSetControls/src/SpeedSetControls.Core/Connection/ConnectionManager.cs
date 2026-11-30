@@ -45,6 +45,27 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
     }
 
+    /// <summary>Which COM ports may be opened while scanning. Null = all of them.</summary>
+    public Func<string, bool>? PortAllowed { get; set; }
+
+    /// <summary>How long a panel may stay silent before it counts as lost. Read on every tick, so changes apply at once.</summary>
+    public TimeSpan LinkTimeout { get; set; } = ProtocolConstants.LinkTimeout;
+
+    /// <summary>The COM ports Windows reports right now, sorted. Empty if they can't be listed.</summary>
+    public static IReadOnlyList<string> ListPorts()
+    {
+        try
+        {
+            var ports = SerialPort.GetPortNames();
+            Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
+            return ports;
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     /// <summary>Connection events and module diagnostics, as text. Raised on background threads.</summary>
     public event Action<string>? Log;
 
@@ -78,7 +99,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
     /// <summary>Links a transport (emulator pipe or serial port) and starts the handshake.</summary>
     public void AddTransport(IModuleTransport transport)
     {
-        var link = new ModuleLink(transport, _catalogue, TryAccept, _clock);
+        var link = new ModuleLink(transport, _catalogue, TryAccept, _clock, () => LinkTimeout);
         link.Identified += OnIdentified;
         link.InputReceived += OnInput;
         link.Diagnostic += OnDiagnostic;
@@ -284,6 +305,9 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
         Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
         foreach (var port in ports)
         {
+            if (PortAllowed is { } allowed && !allowed(port))
+                continue;
+
             lock (_gate)
             {
                 var busy = _links.Any(l => l.PortName == port);

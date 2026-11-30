@@ -68,6 +68,19 @@ public sealed class SimMapper
     public MappingEntry? FindInput(string control) =>
         _inputs.TryGetValue(control, out var entries) && entries.Count > 0 ? entries[0] : null;
 
+    /// <summary>How many named detents a handle's mapping lists (0 if none).</summary>
+    public int NotchCount(string control) => FindInput(control)?.Notches?.Count ?? 0;
+
+    /// <summary>The sim write that selects detent <paramref name="index"/> of a handle, or null if there is no such detent.</summary>
+    public SimWrite? NotchWrite(string control, int index)
+    {
+        var entry = FindInput(control);
+        if (entry?.Notches is not { } notches || index < 0 || index >= notches.Count)
+            return null;
+
+        return new SimWrite(entry.Controller, notches[index].Value);
+    }
+
     /// <summary>Everything that flows sim → panel (LEDs, lamps, gauges).</summary>
     public IReadOnlyList<OutputBinding> Outputs { get; }
 

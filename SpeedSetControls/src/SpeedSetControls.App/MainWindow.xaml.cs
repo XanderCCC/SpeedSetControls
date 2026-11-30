@@ -25,9 +25,22 @@ public partial class MainWindow : Window
 {
     // Train Simulator Classic (RailDriver) and the test sim share one mapping; TSW's HTTP API has its own, because
     // its controller names are API paths.
-    private string MappingPath => Path.Combine(
-        AppContext.BaseDirectory,
-        BackendBox.SelectedIndex == 2 ? "sim-mapping-tsw.json" : "sim-mapping.json");
+    // The file chosen in Settings, or the standard one for the chosen simulator.
+    private string MappingPath
+    {
+        get
+        {
+            var forced = Path.GetFileName(_settings.MappingFile ?? "");
+            if (!string.IsNullOrEmpty(forced) && File.Exists(Path.Combine(AppContext.BaseDirectory, forced)))
+                return Path.Combine(AppContext.BaseDirectory, forced);
+
+            return Path.Combine(AppContext.BaseDirectory, BackendBox.SelectedIndex == 2 ? "sim-mapping-tsw.json" : "sim-mapping.json");
+        }
+    }
+
+    private bool MappingForced =>
+        !string.IsNullOrEmpty(Path.GetFileName(_settings.MappingFile ?? ""))
+        && File.Exists(Path.Combine(AppContext.BaseDirectory, Path.GetFileName(_settings.MappingFile)));
 
     private static readonly string SettingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
 
@@ -69,9 +82,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _settings = AppSettings.Load(SettingsPath);
         try
         {
-            _fileLog = new FileLogger(Path.Combine(AppContext.BaseDirectory, "logs"));
+            var logFolder = string.IsNullOrWhiteSpace(_settings.LogFolder)
+                ? Path.Combine(AppContext.BaseDirectory, "logs")
+                : _settings.LogFolder;
+            _fileLog = new FileLogger(logFolder, keepFiles: _settings.LogKeepFiles);
             Log($"Logging to {_fileLog.FilePath}");
         }
         catch (Exception ex)
@@ -79,7 +96,7 @@ public partial class MainWindow : Window
             Log($"File logging is off: {ex.Message}");
         }
 
-        _settings = AppSettings.Load(SettingsPath);
+        RestoreWindowPlacement();
         BackendBox.SelectedIndex = _settings.Backend;
         PanelsBox.SelectedIndex = _settings.Panels;
         ApplyEngineerMode();
@@ -98,8 +115,58 @@ public partial class MainWindow : Window
             ShowDisconnected();
         };
         PanelsBox.SelectionChanged += (_, _) => SaveSettings();
+        StartupRegistration.Apply(_settings.StartWithWindows);
+
         ShowDisconnected();
         _autoTimer.Start();
+
+        if (_settings.ConnectOnLaunch)
+        {
+            Loaded += async (_, _) =>
+            {
+                _autoPaused = false;
+                await ConnectAsync(true);
+            };
+        }
+    }
+
+    // Remember where the window was, and put it back, as long as that spot is still on a screen.
+    private void RestoreWindowPlacement()
+    {
+        if (_settings.WindowWidth is { } w && _settings.WindowHeight is { } h && w >= MinWidth && h >= MinHeight)
+        {
+            Width = w;
+            Height = h;
+        }
+
+        if (_settings.WindowLeft is { } left && _settings.WindowTop is { } top
+            && left > SystemParameters.VirtualScreenLeft - 20 && top > SystemParameters.VirtualScreenTop - 20
+            && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 100
+            && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 100)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = left;
+            Top = top;
+        }
+
+        if (_settings.StartMinimised)
+            WindowState = WindowState.Minimized;
+        else if (_settings.WindowMaximised)
+            WindowState = WindowState.Maximized;
+    }
+
+    private void RememberWindowPlacement()
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        if (bounds.Width < 100 || bounds.Height < 100 || double.IsNaN(bounds.Left) || double.IsNaN(bounds.Top))
+            return;
+
+        _settings.WindowLeft = bounds.Left;
+        _settings.WindowTop = bounds.Top;
+        _settings.WindowWidth = bounds.Width;
+        _settings.WindowHeight = bounds.Height;
+        _settings.WindowMaximised = WindowState == WindowState.Maximized;
+        _settings.Save(SettingsPath);
     }
 
     private void SaveSettings()
@@ -120,11 +187,14 @@ public partial class MainWindow : Window
         OverviewCard.Visibility = engineer ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private string _loadedMappingPath = "";
+
     private void LoadMapping()
     {
         try
         {
             _config = MappingConfig.Load(MappingPath);
+            _loadedMappingPath = MappingPath;
             Log($"Loaded mapping: {MappingPath}");
             Log($"  {_config.Entries.Count} mappings, poll {_config.PollHz} Hz");
         }
@@ -225,8 +295,8 @@ public partial class MainWindow : Window
         var config = _config;
         ISimBackend sim = BackendBox.SelectedIndex switch
         {
-            1 => new RailDriverBackend(config.RailDriverDllPath),
-            2 => new TswBackend(config.TswBaseUrl, config.TswKeyFile),
+            1 => new RailDriverBackend(Override(_settings.RailDriverDllPath, config.RailDriverDllPath)),
+            2 => new TswBackend(Override(_settings.TswBaseUrl, config.TswBaseUrl), Override(_settings.TswKeyFile, config.TswKeyFile)),
             _ => new TestSimBackend(config.Entries.Select(m => m.Controller)
                 .Concat(config.DialLights?.EnabledBy is { } dial ? new[] { dial } : Array.Empty<string>())),
         };
@@ -257,7 +327,18 @@ public partial class MainWindow : Window
         }
 
         if (sim is TswBackend)
-            config = PickTswMapping(config, sim);
+        {
+            if (MappingForced)
+            {
+                _lastPickedMapping = Path.GetFileName(MappingPath);
+                Log($"Using mapping {_lastPickedMapping} (chosen in Settings).");
+            }
+            else
+            {
+                config = PickTswMapping(config, sim);
+            }
+        }
+
         _mappingName = sim is TswBackend ? _lastPickedMapping : "";
 
         SimMapper mapper;
@@ -283,6 +364,7 @@ public partial class MainWindow : Window
         ReportIssues(config.Validate(_catalogue, sim.Controllers.Select(c => c.Name)));
 
         var manager = new ConnectionManager(_catalogue);
+        ApplyManagerSettings(manager);
         manager.Log += text => Dispatcher.InvokeAsync(() => Log(text));
         manager.StatusChanged += () => Dispatcher.InvokeAsync(() =>
         {
@@ -302,7 +384,12 @@ public partial class MainWindow : Window
         _sim = sim;
         var simBridge = new SimBridge(sim, mapper, manager);
         ApplyLampSettings(simBridge);
-        manager.InputChanged += (control, value) => simBridge.HandlePanelInput(control, value);
+        manager.InputChanged += (control, value) =>
+        {
+            lock (_lastInputs)
+                _lastInputs[control] = value;
+            simBridge.HandlePanelInput(control, value);
+        };
         simBridge.Written += (controller, value, ok) =>
         {
             var text = $"WRITE {controller} = {value:0.####} ({(ok ? "sim accepted" : "sim REFUSED")})";
@@ -338,7 +425,12 @@ public partial class MainWindow : Window
         StartPanels(manager);
         UpdateStatus();
         _connecting = false;
+        UpdatePower();
     }
+
+    /// <summary>A value set in Settings wins over the one in the mapping file.</summary>
+    private static string? Override(string? fromSettings, string? fromMapping) =>
+        string.IsNullOrWhiteSpace(fromSettings) ? fromMapping : fromSettings.Trim();
 
     private void Disconnect()
     {
@@ -349,6 +441,8 @@ public partial class MainWindow : Window
         _testWindow?.Close();
         _testCts?.Cancel();
         _tested.Clear();
+        lock (_lastInputs)
+            _lastInputs.Clear();
         StopPanels();
         PanelsBox.IsEnabled = true;
         BackendBox.IsEnabled = true;
@@ -369,6 +463,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        RememberWindowPlacement();
         _autoTimer.Stop();
         _autoPaused = true;
         StopPanels();
@@ -548,6 +643,15 @@ public partial class MainWindow : Window
 
     private void OnEmulatorClick(object sender, RoutedEventArgs e) => ShowEmulator();
 
+    // Latest raw value of every panel input, for calibration ("Learn" reads the handle from here).
+    private readonly Dictionary<string, int> _lastInputs = new(StringComparer.Ordinal);
+
+    private int? LastInput(string control)
+    {
+        lock (_lastInputs)
+            return _lastInputs.TryGetValue(control, out var v) ? v : null;
+    }
+
     private SettingsWindow? _settingsWindow;
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
@@ -558,7 +662,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_settings, () => _bridge, OnSettingsChanged) { Owner = this };
+        var host = new SettingsHost
+        {
+            Catalogue = _catalogue,
+            Bridge = () => _bridge,
+            Manager = () => _manager,
+            PanelInput = LastInput,
+            Changed = OnSettingsChanged,
+            Reset = OnSettingsReset,
+            OpenLogs = OpenLogsFolder,
+        };
+        _settingsWindow = new SettingsWindow(_settings, host) { Owner = this };
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
     }
@@ -568,10 +682,44 @@ public partial class MainWindow : Window
         SaveSettings();
         ApplyEngineerMode();
         ApplyLampSettings(_bridge);
+        ApplyManagerSettings(_manager);
+        StartupRegistration.Apply(_settings.StartWithWindows);
+        if (_sim is null && !string.Equals(_loadedMappingPath, MappingPath, StringComparison.OrdinalIgnoreCase))
+            LoadMapping(); // the mapping choice changed
         ShowDisconnected();
     }
 
-    /// <summary>Pushes the dial light and lamp brightness settings to the running bridge.</summary>
+    private void OnSettingsReset()
+    {
+        _loading = true;
+        _settings.CopyFrom(new AppSettings());
+        BackendBox.SelectedIndex = _settings.Backend;
+        PanelsBox.SelectedIndex = _settings.Panels;
+        _loading = false;
+
+        OnSettingsChanged();
+
+        // Reopen the window so every box shows the defaults.
+        _settingsWindow?.Close();
+        Dispatcher.BeginInvoke(() => OnSettingsClick(this, new RoutedEventArgs()));
+    }
+
+    private void OpenLogsFolder()
+    {
+        var folder = _fileLog?.Folder
+            ?? (string.IsNullOrWhiteSpace(_settings.LogFolder) ? Path.Combine(AppContext.BaseDirectory, "logs") : _settings.LogFolder);
+        try
+        {
+            Directory.CreateDirectory(folder);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log($"Could not open {folder}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Pushes every setting that the running bridge uses: dial lights, lamp brightness, calibration, door hold.</summary>
     private void ApplyLampSettings(SimBridge? bridge)
     {
         if (bridge is null)
@@ -581,6 +729,24 @@ public partial class MainWindow : Window
         bridge.DialLightsManualOn = _settings.DialLightsManualOn;
         bridge.DialLightBrightness = _settings.DialLightBrightness;
         bridge.LampBrightness = _settings.LampBrightness;
+        bridge.ChordHoldMs = _settings.DoorHoldMs;
+        bridge.SetHandleCalibration(_settings.HandleInvert, _settings.HandleDeadband, _settings.HandleDetents);
+
+        bridge.ClearGaugeTrims();
+        foreach (var (control, trim) in _settings.GaugeTrims)
+            bridge.SetGaugeTrim(control, trim.Zero, trim.Full);
+    }
+
+    /// <summary>Panel timeout and the allowed COM ports.</summary>
+    private void ApplyManagerSettings(ConnectionManager? manager)
+    {
+        if (manager is null)
+            return;
+
+        manager.LinkTimeout = TimeSpan.FromSeconds(_settings.LinkTimeoutSeconds);
+        var allowed = _settings.AllowedPorts;
+        var ignored = _settings.IgnoredPorts;
+        manager.PortAllowed = port => PortFilter.Allows(port, allowed, ignored);
     }
 
     private void ShowEmulator()
@@ -608,15 +774,103 @@ public partial class MainWindow : Window
 
     private void SetStatus(Dot dot, string text, string detail)
     {
-        StatusDot.Fill = new SolidColorBrush(dot switch
-        {
-            Dot.Green => Color.FromRgb(0x2E, 0xA0, 0x43),
-            Dot.Amber => Color.FromRgb(0xE0, 0xA0, 0x10),
-            Dot.Red => Color.FromRgb(0xCC, 0x3B, 0x3B),
-            _ => Color.FromRgb(0x9A, 0x9A, 0x9A),
-        });
+        UpdatePower();
         StatusText.Text = text;
         DetailText.Text = detail;
+    }
+
+    private bool _shuttingDown;
+
+    // The power button: red = desk off (press to connect), green = desk running (press to shut down safely),
+    // amber = busy.
+    private void UpdatePower()
+    {
+        var colour = _shuttingDown || _connecting
+            ? Color.FromRgb(0xE0, 0xA0, 0x10)
+            : _sim is not null
+                ? Color.FromRgb(0x2E, 0xA0, 0x43)
+                : Color.FromRgb(0xCC, 0x3B, 0x3B);
+        PowerButton.Background = new SolidColorBrush(colour);
+        PowerButton.IsEnabled = !_shuttingDown && !_connecting;
+        PowerButton.ToolTip = _sim is not null
+            ? "Desk is on. Press to shut it down safely: lamps off, needles to zero, then disconnect."
+            : "Desk is off. Press to connect.";
+    }
+
+    private async void OnPowerClick(object sender, RoutedEventArgs e)
+    {
+        if (_shuttingDown || _connecting)
+            return;
+
+        if (_sim is null)
+        {
+            _autoPaused = false;
+            await ConnectAsync(false);
+            return;
+        }
+
+        await SafeShutdownAsync();
+    }
+
+    /// <summary>Lamps off, needles eased down to zero, then disconnect. Closes the app afterwards if Settings says so.</summary>
+    private async Task SafeShutdownAsync()
+    {
+        _shuttingDown = true;
+        _autoPaused = true; // never reconnect behind the user's back
+        ConnectButton.IsEnabled = false;
+        SetStatus(Dot.Amber, "Shutting the desk down safely...", "Lamps off, needles to zero.");
+        Log("Safe shutdown: lamps off, needles to zero, then disconnect.");
+
+        try
+        {
+            _testCts?.Cancel();
+            _testWindow?.Close();
+
+            var bridge = _bridge;
+            var manager = _manager;
+            if (bridge is not null && manager is not null)
+            {
+                bridge.OutputsHeld = true; // the sim must not move anything while this runs
+
+                var start = bridge.Snapshot()
+                    .Where(r => r.PanelValue.HasValue)
+                    .ToDictionary(r => r.Control, r => r.PanelValue!.Value, StringComparer.Ordinal);
+                var gauges = _catalogue.Controls.Where(c => c.Kind == ControlKind.Gauge).ToList();
+
+                foreach (var lamp in _catalogue.Controls.Where(c => c.Kind == ControlKind.Led))
+                    manager.SetOutput(lamp.Name, 0);
+
+                const int steps = 20;
+                for (var i = 1; i <= steps; i++)
+                {
+                    foreach (var gauge in gauges)
+                    {
+                        if (start.TryGetValue(gauge.Name, out var from))
+                            manager.SetOutput(gauge.Name, (int)Math.Round(from * (1.0 - i / (double)steps)));
+                    }
+
+                    await Task.Delay(75);
+                }
+
+                foreach (var gauge in gauges)
+                    manager.SetOutput(gauge.Name, 0);
+
+                await Task.Delay(500); // let the panels act on the last commands before the link closes
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"Safe shutdown: {ex.Message}");
+        }
+
+        Disconnect();
+        _shuttingDown = false;
+        UpdatePower();
+        SetStatus(Dot.Grey, "Desk shut down safely", "Lamps are off and needles are at zero. Safe to switch the desk off.");
+        Log("Safe shutdown finished.");
+
+        if (_settings.CloseAfterShutdown)
+            Close();
     }
 
     private string SimName => BackendBox.SelectedIndex switch

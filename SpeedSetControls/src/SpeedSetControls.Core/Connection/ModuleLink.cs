@@ -30,6 +30,7 @@ public sealed class ModuleLink : IDisposable
     private readonly PanelCatalogue _catalogue;
     private readonly Func<ModuleId, bool> _accepts;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<TimeSpan> _linkTimeout;
     private readonly object _gate = new();
 
     private LinkState _state = LinkState.Handshaking;
@@ -45,8 +46,10 @@ public sealed class ModuleLink : IDisposable
         IModuleTransport transport,
         PanelCatalogue catalogue,
         Func<ModuleId, bool>? accepts = null,
-        Func<DateTimeOffset>? clock = null)
+        Func<DateTimeOffset>? clock = null,
+        Func<TimeSpan>? linkTimeout = null)
     {
+        _linkTimeout = linkTimeout ?? (() => ProtocolConstants.LinkTimeout);
         _transport = transport;
         _catalogue = catalogue;
         _accepts = accepts ?? (_ => true);
@@ -155,9 +158,10 @@ public sealed class ModuleLink : IDisposable
                 break;
 
             case LinkState.Online:
-                if (now - lastHeard >= ProtocolConstants.LinkTimeout)
+                var timeout = _linkTimeout();
+                if (now - lastHeard >= timeout)
                 {
-                    Fail($"no reply for {ProtocolConstants.LinkTimeout.TotalSeconds:0} s");
+                    Fail($"no reply for {timeout.TotalSeconds:0} s");
                     return;
                 }
 

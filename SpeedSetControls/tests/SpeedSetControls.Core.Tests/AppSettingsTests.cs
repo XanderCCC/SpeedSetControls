@@ -71,4 +71,65 @@ public class AppSettingsTests
         Assert.Equal(0, settings.LampBrightness);
         Assert.True(settings.DialLightsFollowSim);
     }
+
+    [Fact]
+    public void Restore_defaults_copies_every_value_back()
+    {
+        var settings = new AppSettings
+        {
+            Backend = 0, AutoConnect = false, DoorHoldMs = 2500, LogKeepFiles = 5, TswKeyFile = "x.txt",
+            HandleDetents = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, StartMinimised = true
+        };
+        settings.GaugeTrims["GAUGE_MR"] = new GaugeTrim { Zero = 50, Full = 900 };
+
+        settings.CopyFrom(new AppSettings());
+
+        Assert.Equal(2, settings.Backend);
+        Assert.True(settings.AutoConnect);
+        Assert.Equal(1000, settings.DoorHoldMs);
+        Assert.Equal(20, settings.LogKeepFiles);
+        Assert.Equal("", settings.TswKeyFile);
+        Assert.Empty(settings.HandleDetents);
+        Assert.Empty(settings.GaugeTrims);
+        Assert.False(settings.StartMinimised);
+    }
+
+    [Fact]
+    public void New_settings_are_clamped_and_missing_values_replaced()
+    {
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, """
+            { "TswBaseUrl": null, "LinkTimeoutSeconds": 99, "DoorHoldMs": -5, "LogKeepFiles": 0, "HandleDeadband": 500,
+              "HandleDetents": [1, 2, 3],
+              "GaugeTrims": { "GAUGE_MR": { "Zero": 300, "Full": 300 }, "GAUGE_BC": { "Zero": -20, "Full": 5000 } } }
+            """);
+
+        var settings = AppSettings.Load(path);
+
+        Assert.Equal("", settings.TswBaseUrl);
+        Assert.Equal(30, settings.LinkTimeoutSeconds);
+        Assert.Equal(0, settings.DoorHoldMs);
+        Assert.Equal(1, settings.LogKeepFiles);
+        Assert.Equal(100, settings.HandleDeadband);
+        Assert.Empty(settings.HandleDetents);
+        Assert.False(settings.GaugeTrims.ContainsKey("GAUGE_MR"));
+        Assert.Equal(0, settings.GaugeTrims["GAUGE_BC"].Zero);
+        Assert.Equal(1000, settings.GaugeTrims["GAUGE_BC"].Full);
+    }
+
+    [Fact]
+    public void Calibration_round_trips_through_the_file()
+    {
+        var path = TempFile();
+        var saved = new AppSettings { HandleInvert = true, HandleDetents = new[] { 0, 100, 200, 300, 400, 500, 600, 700, 800 } };
+        saved.GaugeTrims["GAUGE_SPEEDO"] = new GaugeTrim { Zero = 40, Full = 960 };
+
+        Assert.True(saved.Save(path));
+        var loaded = AppSettings.Load(path);
+
+        Assert.True(loaded.HandleInvert);
+        Assert.Equal(9, loaded.HandleDetents.Length);
+        Assert.Equal(960, loaded.GaugeTrims["GAUGE_SPEEDO"].Full);
+    }
 }

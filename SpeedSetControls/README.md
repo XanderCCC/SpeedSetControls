@@ -1,50 +1,63 @@
 # Speed Set Controls
 
-Windows app (C# / .NET 8 / WPF) that sits between a home-built Class 375 Electrostar cab desk (three Arduino Pro Micro panels) and Train Simulator Classic. TSW support comes later as another backend.
+Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 Electrostar cab desk (three Arduino Pro Micro panels) and the train sims: **Train Simulator Classic** through the RailDriver DLL, and **Train Sim World** through its HTTP API.
 
 ```
- Arduino LEFT ─┐                                   ┌─ Test sim (fake, moves gauges/lamps)
- Arduino CENTRE ┼─ USB serial ─ Connection ─ Mapper ─┼─ RailDriver (raildriver64.dll)   [stub, to fill in]
- Arduino RIGHT ─┘     (PROTOCOL.md)  manager        └─ TSW HTTP API                     [later]
+ Arduino LEFT ─┐                                   ┌─ Test sim (fake, moves gauges and lamps)
+ Arduino CENTRE ┼─ USB serial ─ Connection ─ Mapper ─┼─ RailDriver (raildriver64.dll)      Train Simulator Classic
+ Arduino RIGHT ─┘     (PROTOCOL.md)  manager        └─ TSW HTTP API                      Train Sim World
         ▲
         └── or the on-screen Panel Emulator, which speaks the same protocol
 ```
 
+## What the app does
+
+- **Power button** (top left): red = desk off, press to connect; green = running, press for a **safe shutdown** (lamps off, needles eased to zero, then disconnect, optionally closing the app).
+- **Connects automatically** once you press Connect, and reconnects if the sim drops. It always starts disconnected unless you turn on *Connect when the app starts*.
+- **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware. You can unplug and replug emulated panels to test the health checks.
+- **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
+- **Test page** with a health dot per panel, sliders for every lamp and gauge, and live inputs.
+- **Settings window** (tabs: General, Simulator, Panels and lights, Calibration, Logs): sim connection details and mapping choice, allowed COM ports, panel timeout, door hold time, dial lights (follow the sim or manual) and brightness, handle notch learning, gauge end stops, startup options, log folder. See `docs/SETTINGS.md`.
+- **Engineer tools** (a tick box in Settings): live values, log, controller dump, change recording, debug window.
+- **Per-train mappings for TSW**, picked automatically from the controllers the loaded train offers: Class 375/3 and 375/9.
+
 ## Status
 
-| # | Part | State |
-|---|---|---|
-| 1 | Serial protocol + spec | **Done** – `docs/PROTOCOL.md`, `src/SpeedSetControls.Core/Protocol/` |
-| – | Control catalogue (every control, one JSON file) | **Done** – `Definitions/panels.json` |
-| 2 | Connection manager (auto-detect modules by ID) | **Written, untested** – `src/SpeedSetControls.Core/Connection/` |
-| 3 | Panel emulator window | **Written, untested** – `Emulation/EmulatedModule.cs`, `EmulatorWindow` |
-| 4 | Debug window + file logging | Planned |
-| 5 | Sim layer: test backend + RailDriver backend | **Written, untested** – `src/SpeedSetControls.Core/Sim/` |
-| 6 | Mapping config (JSON) with value scaling | **Written, untested** – `config/sim-mapping.json`, `docs/MAPPING.md` |
+| Part | State |
+|---|---|
+| Serial protocol and spec | Done: `docs/PROTOCOL.md`, `src/SpeedSetControls.Core/Protocol/` |
+| Control catalogue (every control, one JSON file) | Done: `Definitions/panels.json` |
+| Connection manager (panels found by their ID, not COM port) | Done, tested with the emulator |
+| Panel emulator | Done |
+| Sim layer: test, RailDriver and TSW backends | Done, run against both real sims |
+| Mapping (JSON, curves, chords for the doors) | Done: `config/sim-mapping*.json`, `docs/MAPPING.md` |
+| Settings, calibration, power button, safe shutdown | Written; build and run the tests on your PC |
+| Real panels | Not built yet; handle and gauge calibration wait for them |
 
-Steps 1, 5 and 6 build and pass on your PC, and the RailDriver backend has been run against Train Simulator Classic. Steps 2 and 3 were written without a .NET SDK, so they have not been compiled or run: build, run the tests, then try *Panels: Emulator* in the app.
+Code written in the most recent sessions was not compiled where it was written (no .NET SDK there), so the first step on a new change is always: build, run the tests, tell Claude about any error.
 
 ## Layout
 
 ```
 SpeedSetControls.sln
 Directory.Build.props            net8.0, nullable on, C# 12
-docs/PROTOCOL.md                 wire protocol – firmware is written against this
-docs/MAPPING.md                  mapping format, calibration, controls still to check
-config/sim-mapping.json          panel control <-> sim controller links and scaling curves
-src/SpeedSetControls.Core/                no UI; everything testable
+docs/PROTOCOL.md                 wire protocol: firmware is written against this
+docs/MAPPING.md                  mapping format, calibration, dial lights, confirmed behaviour
+docs/SETTINGS.md                 Settings window and the power button
+config/sim-mapping.json          Classic: panel control to sim controller links and curves
+config/sim-mapping-tsw*.json     Train Sim World, one per train family (375/3, 375/9)
+src/SpeedSetControls.Core/       no UI; everything testable
   Protocol/                      messages, parser, formatter, constants
-  Definitions/                   panels.json + PanelCatalogue loader
-  Sim/                           ISimBackend, TestSimBackend
-  Sim/RailDriver/                raildriver64.dll wrapper + RailDriverBackend
-  Connection/                    IModuleTransport (serial + in-memory), ModuleLink (handshake, PING, timeouts), ConnectionManager
+  Definitions/                   panels.json and the PanelCatalogue loader
+  Sim/                           ISimBackend, TestSimBackend; RailDriver/ and Tsw/ backends
+  Connection/                    transports (serial, in-memory), ModuleLink, ConnectionManager, PanelSelfTest, PortFilter
   Emulation/                     EmulatedModule: a software panel that speaks the real protocol
-  Mapping/                       Curve, MappingConfig, SimMapper, SimBridge (polls the sim ~20 Hz)
-src/SpeedSetControls.App/                 WPF shell (x64): sim monitor window + panel emulator window
-tests/SpeedSetControls.Core.Tests/        xUnit; TestData/ holds the Class 375 controller dump
+  Mapping/                       Curve, MappingConfig, SimMapper, SimBridge (polls the sim, applies calibration)
+  Settings/                      AppSettings (settings.json beside the exe)
+  Logging/                       FileLogger
+src/SpeedSetControls.App/        WPF shell (x64): main window, emulator, test page, settings, debug window
+tests/SpeedSetControls.Core.Tests/   xUnit; TestData/ holds the Class 375 controller dump
 ```
-
-Still to come in Core: `Logging/` (debug window and log file).
 
 ## Design decisions
 
@@ -64,12 +77,12 @@ dotnet test tests/SpeedSetControls.Core.Tests
 dotnet run --project src/SpeedSetControls.App
 ```
 
-**Trying it against the sim:** start Train Simulator Classic and load the Class 375 (scenario or free roam), run the app, pick *RailDriver*, press *Connect*. The table shows each mapped sim value and the gauge/lamp value it becomes. *Dump controllers* writes every controller with its min, max and current value to the log and to `controllers-dump.txt` beside the exe. Pick *Test sim* to see it work with no game running. The app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in `settings.railDriverDllPath` if it isn't found.
+**Trying it against a sim:** start the sim and load a Class 375 (scenario or free roam), run the app, pick the simulator, press the green/red power button or *Connect*. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option) and the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
 
-**Panels.** The *Panels* box in the app chooses what plays the desk: *None* (sim only), *Emulator* (three clickable panels on screen, speaking the real protocol over an in-memory cable) or *USB panels* (scans the serial ports every few seconds and identifies each panel by its `ID` reply). With panels connected, each panel's current switch positions are sent to the sim straight after connecting, so the desk is the authority: the emulator starts with the reverser OFF, the handle mid-travel (notch 0), speed set OFF and every switch off.
+**Panels.** The *Panels* box chooses what plays the desk: *None* (sim only), *Emulator* (three clickable panels on screen) or *USB panels* (scans the serial ports every few seconds and identifies each panel by its `ID` reply). After connecting, each panel's switch positions are sent to the sim, so the desk is the authority.
 
-**Record changes** (in the app) logs every change to a cab control while you operate it in the sim, to the log and to a `changes-<date>-<time>.txt` file beside the exe.
+**Engineer tools** (Settings > Logs): *Record changes* logs every change to a cab control while you operate it in the sim; *Dump controllers* writes every controller with its range and value to a text file beside the exe.
 
-## Open questions
+## Open items
 
-1. Check the guesses listed under "Assumptions" in `docs/PROTOCOL.md` against your real wiring (door buttons, TPWS controls, horn/wiper positions).
+See `../AI/NEXT_STEPS.md` and the Trello board for the live list. The main ones: handle notch and gauge end-stop calibration (need the real hardware), unconfirmed sim controls for some lamps and buttons, and the door and brake-hold behaviour to confirm with the real driver.

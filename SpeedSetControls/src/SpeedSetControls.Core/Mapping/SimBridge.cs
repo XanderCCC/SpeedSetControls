@@ -1,4 +1,5 @@
 using SpeedSetControls.Core.Definitions;
+using SpeedSetControls.Core.Protocol;
 using SpeedSetControls.Core.Sim;
 
 namespace SpeedSetControls.Core.Mapping;
@@ -59,10 +60,22 @@ public sealed class SimBridge
     /// <summary>A panel input changed. Call from the connection manager for every <c>I</c> message.</summary>
     public void HandlePanelInput(string control, int value)
     {
-        var writes = _mapper.TranslateInput(control, value);
-
         lock (_gate)
         {
+            IReadOnlyList<SimWrite> writes;
+            if (control == HandleControl)
+            {
+                var handle = HandleWrites(ref value);
+                if (handle is null)
+                    return; // inside the dead band: the pot is just noisy
+
+                writes = handle;
+            }
+            else
+            {
+                writes = _mapper.TranslateInput(control, value);
+            }
+
             _down[control] = value; // chords need to know what is held, mapped or not
 
             if (!_sim.IsConnected)
@@ -78,6 +91,104 @@ public sealed class SimBridge
             }
 
             EvaluateChords();
+        }
+    }
+
+    /// <summary>The panel's power/brake handle, which the handle calibration applies to.</summary>
+    public const string HandleControl = "HANDLE";
+
+    private bool _handleInvert;
+    private int _handleDeadband;
+    private int[] _handleDetents = Array.Empty<int>();
+    private int? _handleLast;
+    private int _handleNotch = -1;
+
+    /// <summary>Handle calibration: flip the direction (straight-line mode only), ignore small movements, and snap to learned detents.</summary>
+    /// <param name="invert">The pot reads backwards.</param>
+    /// <param name="deadband">Ignore movements smaller than this many counts.</param>
+    /// <param name="detents">Raw value at each detent (same count as the mapping's notches), or empty for the straight-line curve.</param>
+    public void SetHandleCalibration(bool invert, int deadband, IReadOnlyList<int>? detents)
+    {
+        lock (_gate)
+        {
+            _handleInvert = invert;
+            _handleDeadband = Math.Max(0, deadband);
+            _handleDetents = detents?.ToArray() ?? Array.Empty<int>();
+            _handleLast = null;
+            _handleNotch = -1;
+        }
+    }
+
+    /// <summary>Sim writes for a handle movement, or null to ignore it. Call with the gate held.</summary>
+    private IReadOnlyList<SimWrite>? HandleWrites(ref int value)
+    {
+        var raw = value;
+
+        if (_handleDeadband > 0 && _handleLast is { } last
+            && Math.Abs(raw - last) < _handleDeadband
+            && raw > ProtocolConstants.AnalogMin && raw < ProtocolConstants.AnalogMax)
+            return null;
+
+        _handleLast = raw;
+
+        // Learned detents are raw pot readings, so they already encode the direction; Invert only matters without them.
+        if (_handleDetents.Length > 0 && _handleDetents.Length == _mapper.NotchCount(HandleControl))
+        {
+            var best = 0;
+            for (var i = 1; i < _handleDetents.Length; i++)
+            {
+                if (Math.Abs(raw - _handleDetents[i]) < Math.Abs(raw - _handleDetents[best]))
+                    best = i;
+            }
+
+            if (best == _handleNotch)
+                return Array.Empty<SimWrite>(); // still in the same detent
+
+            _handleNotch = best;
+            return _mapper.NotchWrite(HandleControl, best) is { } write ? new[] { write } : Array.Empty<SimWrite>();
+        }
+
+        if (_handleInvert)
+            value = ProtocolConstants.AnalogMax - raw;
+
+        return _mapper.TranslateInput(HandleControl, value);
+    }
+
+    private readonly Dictionary<string, (int Zero, int Full)> _gaugeTrims = new(StringComparer.Ordinal);
+    private int? _chordHoldMs;
+
+    /// <summary>Sets where a gauge needle sits at zero and at full scale (per-mille). Takes effect on the next tick.</summary>
+    public void SetGaugeTrim(string control, int zero, int full)
+    {
+        lock (_gate)
+        {
+            if (zero == ProtocolConstants.GaugeMin && full == ProtocolConstants.GaugeMax)
+                _gaugeTrims.Remove(control);
+            else
+                _gaugeTrims[control] = (zero, full);
+
+            _sent.Remove(control);
+        }
+    }
+
+    /// <summary>Forget every gauge trim.</summary>
+    public void ClearGaugeTrims()
+    {
+        lock (_gate)
+        {
+            _gaugeTrims.Clear();
+            _sent.Clear();
+        }
+    }
+
+    /// <summary>Overrides how long chord buttons (the doors) must be held together. Null = what the mapping says.</summary>
+    public int? ChordHoldMs
+    {
+        get => _chordHoldMs;
+        set
+        {
+            lock (_gate)
+                _chordHoldMs = value;
         }
     }
 
@@ -118,7 +229,7 @@ public sealed class SimBridge
             }
 
             _chordSince[i] ??= now;
-            if (!_chordOn[i] && now - _chordSince[i]!.Value >= TimeSpan.FromMilliseconds(chord.HoldMs))
+            if (!_chordOn[i] && now - _chordSince[i]!.Value >= TimeSpan.FromMilliseconds(_chordHoldMs ?? chord.HoldMs))
             {
                 _chordOn[i] = true;
                 var on = _mapper.ChordWrite(entry, active: true);
@@ -252,6 +363,10 @@ public sealed class SimBridge
                 var panelValue = _mapper.TranslateOutput(binding, simValue);
                 if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)
                     panelValue = (int)Math.Round(panelValue * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
+                if (binding.Control.Kind == ControlKind.Gauge && _gaugeTrims.TryGetValue(name, out var trim))
+                    panelValue = Math.Clamp(
+                        trim.Zero + (int)Math.Round(panelValue * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
+                        ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)
                     continue;
 

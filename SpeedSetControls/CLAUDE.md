@@ -1,7 +1,7 @@
 # SpeedSetControls: project notes for Claude Code
 
 PC app for a home-built Class 375 Electrostar cab desk. Three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talk to this
-Windows app over USB serial; the app talks to Train Simulator Classic (RailDriver DLL now, TSW HTTP API later).
+Windows app over USB serial; the app talks to Train Simulator Classic (RailDriver DLL) and Train Sim World (HTTP API).
 C#, .NET 8, WPF. App is x64 (raildriver64.dll).
 
 ## Build and test
@@ -11,12 +11,13 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 255 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 270 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt
-changes: emulator unit readouts and notch picker (`EmulatorWindow.xaml.cs`, `Curve.InverseEvaluate`, `unit` / `notches` in
-the mapping), the debug window and `FileLogger`, and `ModuleLink.Traffic`.
+changes: the Settings window and calibration (`SettingsWindow.cs`, `AppSettings`, handle and gauge calibration in `SimBridge`),
+the power button and safe shutdown (`MainWindow`), the dial-light rule (`dialLights` in the mapping files), `PortFilter`,
+and the rename from CabDesk to SpeedSetControls.
 
 ## Layout
 
@@ -25,12 +26,18 @@ the mapping), the debug window and `FileLogger`, and `ModuleLink.Traffic`.
   `docs/PROTOCOL.md` tables are derived from it. Wire names are shared with the firmware; do not rename without telling Grok.
 - `src/SpeedSetControls.Core/Connection` : `ModuleLink` (one module handshake/keepalive), `ConnectionManager`, serial and in-memory transports.
 - `src/SpeedSetControls.Core/Emulation/EmulatedModule.cs` : the module side of the protocol, used by the emulator window and tests.
-- `src/SpeedSetControls.Core/Sim` : `ISimBackend`, `TestSimBackend`, `RailDriverBackend`.
-- `src/SpeedSetControls.Core/Mapping` : `SimMapper` (pure translation), `SimBridge` (polling loop and writes), `Curve`, `MappingConfig`.
+- `src/SpeedSetControls.Core/Sim` : `ISimBackend`, `TestSimBackend`, `RailDriverBackend`, `TswBackend` (HTTP API).
+- `src/SpeedSetControls.Core/Mapping` : `SimMapper` (pure translation), `SimBridge` (polling loop, writes, handle and gauge calibration,
+  dial lights, lamp brightness), `Curve`, `MappingConfig`.
+- `src/SpeedSetControls.Core/Settings/AppSettings.cs` : everything saved in `settings.json`. `Normalise()` keeps hand-edited files safe.
 - `src/SpeedSetControls.Core/Logging/FileLogger.cs` : per-run log file in `logs\` beside the exe.
-- `src/SpeedSetControls.App` : WPF windows (main sim monitor, panel emulator, debug window).
-- `config/sim-mapping.json` : panel control to sim controller mapping, curves, units, notches. Copied next to the exe on build.
-- `docs/MAPPING.md`, `docs/PROTOCOL.md` : human-readable versions. Keep in step with the code.
+- `src/SpeedSetControls.App` : WPF windows: main window (power button, status, engineer tools), panel emulator, test page,
+  tabbed Settings window (`SettingsWindow.cs`, code only), debug window.
+- `config/sim-mapping.json` (Classic) and `sim-mapping-tsw*.json` (TSW, one per train family; auto-picked by controller overlap):
+  panel control to sim controller mapping, curves, units, notches, the `dialLights` rule, and an `unmapped` list that must explain every
+  control not mapped (a test enforces it). Copied next to the exe on build.
+- `docs/MAPPING.md`, `docs/PROTOCOL.md`, `docs/SETTINGS.md` : human-readable versions. Keep in step with the code.
+- `../firmware` (repo root) : Grok's Arduino firmware. `../AI` : hand-over notes.
 
 ## Rules of the road
 
@@ -39,7 +46,8 @@ the mapping), the debug window and `FileLogger`, and `ModuleLink.Traffic`.
 - Handle (`HANDLE`) is raw 0..1023 on the wire; the PC does all scaling and calibration through curves in the mapping file.
 - Gauges are sent as `G <control> 0..1000` (per-mille of full travel); curves in the mapping do the scaling.
 - Keep logic that can be tested in `SpeedSetControls.Core` with no UI and no threads where possible; add tests with every behaviour change.
-- No real panels exist yet. Everything has been tested with the emulator against the real sim.
+- No real panels exist yet. Everything has been tested with the emulator against the real sims.
+- Settings that change behaviour live in `AppSettings`; the Settings window edits it and `MainWindow.OnSettingsChanged` saves and applies it.
 
 ## Two other agents work in the parent folder `D:\Speed Set\Class375\AI`
 
@@ -49,6 +57,9 @@ the mapping), the debug window and `FileLogger`, and `ModuleLink.Traffic`.
 
 ## Known open items
 
-- Handle notch calibration and real dial end stops wait for physical hardware.
-- Unmapped or unconfirmed: door cluster lamps, TPWS/TSO, fault ACK, second-man doors, line lamp, depot whistle, DVD pedal.
+- Handle notch learning and gauge end stops are built (Settings > Calibration) but need the real hardware to try.
+- Unmapped or unconfirmed: line and MCB lamps, fault ACK, TPWS and TSO lamps, safety isolated, sand, DRA, hazard and wash buttons, speed set, blue interlock lamp, a TSW instrument-light control.
+- Whether TSW enforces Brake hold only below 3 mph (Brad says the real train does).
+- Reload the mapping when the TSW train changes mid-session.
 - A standalone USB game-controller mode for the handle is being planned on the firmware side; nothing to build here yet.
+- Release: a single exe and installer, and one Developer mode box in Settings (planned for after the hardware works).

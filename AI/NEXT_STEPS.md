@@ -13,7 +13,7 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
    dotnet test tests\SpeedSetControls.Core.Tests
    ```
 
-   273 tests expected. Much of the newest code (Settings window, calibration, power button, safe shutdown) was written without a compiler, so paste any error to Claude.
+   273 tests expected. The newest code (Settings window, calibration, power button, safe shutdown, desk separate from the sim) built and ran on the PC on 30 Nov. Paste any error or oddity to Claude.
 3. **Try the app:** `dotnet run --project src\SpeedSetControls.App`.
    - Leave *Test sim* and *Emulator* selected and press the red power button. It turns green and the emulator windows appear (the desk is on; the sim is not connected yet). Then press *Connect sim*: the lamps and needles follow the test sim.
    - Open **Settings** and look at each tab. Try the dial light boxes (the manual box is greyed out while the sim is in charge), the brightness faders, and Restore defaults.

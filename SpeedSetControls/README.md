@@ -31,7 +31,7 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 | Panel emulator | Done |
 | Sim layer: test, RailDriver and TSW backends | Done, run against both real sims |
 | Mapping (JSON, curves, chords for the doors) | Done: `config/sim-mapping*.json`, `docs/MAPPING.md` |
-| Settings, calibration, power button, safe shutdown | Written; build and run the tests on your PC |
+| Settings, calibration, power button, safe shutdown, desk separate from the sim | Builds and runs on the PC (30 Nov); calibration needs the real hardware |
 | Real panels | Not built yet; handle and gauge calibration wait for them |
 
 Code written in the most recent sessions was not compiled where it was written (no .NET SDK there), so the first step on a new change is always: build, run the tests, tell Claude about any error.

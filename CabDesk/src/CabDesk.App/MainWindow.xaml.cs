@@ -84,6 +84,7 @@ public partial class MainWindow : Window
         PanelsBox.SelectedIndex = _settings.Panels;
         AutoBox.IsChecked = _settings.AutoConnect;
         SelfTestBox.IsChecked = _settings.SelfTest;
+        DialLightsBox.IsChecked = _settings.DialLights;
         EngineerBox.IsChecked = _settings.EngineerMode;
         ApplyEngineerMode();
         _loading = false;
@@ -102,6 +103,12 @@ public partial class MainWindow : Window
         };
         PanelsBox.SelectionChanged += (_, _) => SaveSettings();
         SelfTestBox.Click += (_, _) => SaveSettings();
+        DialLightsBox.Click += (_, _) =>
+        {
+            if (_bridge is not null)
+                _bridge.DialLightsOn = DialLightsBox.IsChecked == true;
+            SaveSettings();
+        };
         AutoBox.Click += (_, _) =>
         {
             SaveSettings();
@@ -126,6 +133,7 @@ public partial class MainWindow : Window
         _settings.Panels = Math.Max(0, PanelsBox.SelectedIndex);
         _settings.AutoConnect = AutoBox.IsChecked == true;
         _settings.SelfTest = SelfTestBox.IsChecked == true;
+        _settings.DialLights = DialLightsBox.IsChecked == true;
         _settings.EngineerMode = EngineerBox.IsChecked == true;
         _settings.Save(SettingsPath);
     }
@@ -245,7 +253,8 @@ public partial class MainWindow : Window
         {
             1 => new RailDriverBackend(config.RailDriverDllPath),
             2 => new TswBackend(config.TswBaseUrl, config.TswKeyFile),
-            _ => new TestSimBackend(config.Entries.Select(m => m.Controller)),
+            _ => new TestSimBackend(config.Entries.Select(m => m.Controller)
+                .Concat(config.DialLights?.EnabledBy is { } dial ? new[] { dial } : Array.Empty<string>())),
         };
 
         ConnectButton.IsEnabled = false;
@@ -317,7 +326,7 @@ public partial class MainWindow : Window
         _mapper = mapper;
 
         _sim = sim;
-        var simBridge = new SimBridge(sim, mapper, manager);
+        var simBridge = new SimBridge(sim, mapper, manager) { DialLightsOn = DialLightsBox.IsChecked == true };
         manager.InputChanged += (control, value) => simBridge.HandlePanelInput(control, value);
         simBridge.Written += (controller, value, ok) =>
         {

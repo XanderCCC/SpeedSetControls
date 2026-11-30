@@ -68,6 +68,78 @@ public class SimBridgeTests
         return (new SimBridge(sim, mapper, panels), sim, panels);
     }
 
+    private const string DialJson = """
+        { "mappings": [ { "control": "MASTER_KEY", "controller": "MasterKey" } ],
+          "dialLights": { "enabledBy": "MasterKey", "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"], "level": 200 } }
+        """;
+
+    private static (SimBridge Bridge, FakeSim Sim, RecordingPanels Panels) BuildDial()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(DialJson));
+        return (new SimBridge(sim, mapper, panels), sim, panels);
+    }
+
+    [Fact]
+    public void Dial_lights_stay_off_until_the_sim_allows_them()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 0;
+        bridge.Tick();
+        Assert.Contains(("LAMP_SPEEDO", 0), panels.Sent);
+        Assert.False(bridge.DialLightsLit);
+
+        sim.Values["MasterKey"] = 1;
+        bridge.Tick();
+        Assert.Contains(("LAMP_SPEEDO", 200), panels.Sent);
+        Assert.Contains(("LAMP_BRAKE_GAUGE", 200), panels.Sent);
+        Assert.True(bridge.DialLightsLit);
+    }
+
+    [Fact]
+    public void Software_switch_turns_the_dial_lights_off_even_when_the_sim_allows_them()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 1;
+        bridge.Tick();
+
+        bridge.DialLightsOn = false;
+        bridge.Tick();
+
+        Assert.Equal(("LAMP_SPEEDO", 0), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+        Assert.False(bridge.DialLightsLit);
+
+        bridge.DialLightsOn = true;
+        bridge.Tick();
+        Assert.Equal(("LAMP_SPEEDO", 200), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+    }
+
+    [Fact]
+    public void Software_switch_cannot_light_the_dials_when_the_sim_says_no()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 0;
+        bridge.DialLightsOn = true;
+        bridge.Tick();
+
+        Assert.DoesNotContain(panels.Sent, x => x.Control == "LAMP_SPEEDO" && x.Value > 0);
+    }
+
+    [Fact]
+    public void Dial_lights_are_not_resent_while_nothing_changes()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 1;
+        bridge.Tick();
+        var count = panels.Sent.Count;
+
+        bridge.Tick();
+        bridge.Tick();
+
+        Assert.Equal(count, panels.Sent.Count);
+    }
+
     [Fact]
     public void Toggle_button_flips_a_latching_sim_control_on_each_press_and_ignores_release()
     {

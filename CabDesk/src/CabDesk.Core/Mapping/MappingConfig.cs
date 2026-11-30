@@ -38,6 +38,17 @@ public sealed record ChordSpec(string With, int HoldMs);
 /// <summary>One detent of a handle: its name and the sim value that selects it.</summary>
 public sealed record Notch(string Name, double Value);
 
+/// <summary>
+/// Lights inside the dials (speedometer, brake gauge). The sim only says when they may be on: while the controller named
+/// by <paramref name="EnabledBy"/> reads 0.5 or more (null = always). On top of that the app has a software on/off
+/// switch, so the lights are lit only when both agree.
+/// </summary>
+/// <param name="EnabledBy">Sim controller that enables the lights, such as the master key. Null = no sim condition.</param>
+/// <param name="Controls">Panel lamps these rules drive.</param>
+/// <param name="Level">Brightness sent when lit, 1..255.</param>
+/// <param name="Note">Free text.</param>
+public sealed record DialLightsSpec(string? EnabledBy, IReadOnlyList<string> Controls, int Level, string? Note);
+
 /// <summary>A panel control deliberately left without a sim controller, with the reason.</summary>
 public sealed record UnmappedNote(string Control, string? Note);
 
@@ -71,8 +82,10 @@ public sealed class MappingConfig
         string? tswBaseUrl,
         string? tswKeyFile,
         IReadOnlyList<MappingEntry> entries,
-        IReadOnlyList<UnmappedNote> unmapped)
+        IReadOnlyList<UnmappedNote> unmapped,
+        DialLightsSpec? dialLights = null)
     {
+        DialLights = dialLights;
         PollHz = pollHz;
         RailDriverDllPath = railDriverDllPath;
         TswBaseUrl = tswBaseUrl;
@@ -96,6 +109,9 @@ public sealed class MappingConfig
     public IReadOnlyList<MappingEntry> Entries { get; }
 
     public IReadOnlyList<UnmappedNote> Unmapped { get; }
+
+    /// <summary>How the dial lights are driven, or null when the mapping has none.</summary>
+    public DialLightsSpec? DialLights { get; }
 
     public static MappingConfig Load(string path) => FromJson(File.ReadAllText(path));
 
@@ -187,7 +203,26 @@ public sealed class MappingConfig
             throw new InvalidDataException(
                 "settings.tswKeyFile contains a control character. In JSON a Windows path needs doubled backslashes or forward slashes.");
 
-        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped);
+        DialLightsSpec? dial = null;
+        if (file.DialLights is not null)
+        {
+            var d = file.DialLights;
+            var names = d.Controls ?? new List<string>();
+            if (names.Count == 0)
+                throw new InvalidDataException("dialLights needs a 'controls' list of lamp names.");
+            foreach (var n in names)
+                if (!ProtocolParser.IsValidName(n))
+                    throw new InvalidDataException($"dialLights: '{n}' is not a panel control name (A-Z, 0-9, _).");
+
+            var level = d.Level ?? 255;
+            if (level < 1 || level > 255)
+                throw new InvalidDataException($"dialLights.level must be 1..255 (got {level}).");
+
+            dial = new DialLightsSpec(
+                string.IsNullOrWhiteSpace(d.EnabledBy) ? null : d.EnabledBy.Trim(), names.ToList(), level, d.Note);
+        }
+
+        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial);
     }
 
     /// <summary>
@@ -247,6 +282,24 @@ public sealed class MappingConfig
                     $"{e.Control} -> {e.Controller}: check in game. {e.Note}".TrimEnd()));
         }
 
+        if (DialLights is not null)
+        {
+            foreach (var name in DialLights.Controls)
+            {
+                var lamp = catalogue.Find(name);
+                if (lamp is null)
+                    issues.Add(new MappingIssue(IssueSeverity.Error, $"dialLights refers to unknown panel control '{name}'."));
+                else if (lamp.Kind != ControlKind.Led)
+                    issues.Add(new MappingIssue(IssueSeverity.Error, $"dialLights: {name} must be an Led (it is a {lamp.Kind})."));
+                else if (!mapped.Add(name))
+                    issues.Add(new MappingIssue(IssueSeverity.Error, $"{name} is both mapped and listed in dialLights."));
+            }
+
+            if (sim is not null && DialLights.EnabledBy is not null && !sim.Contains(DialLights.EnabledBy))
+                issues.Add(new MappingIssue(IssueSeverity.Warning,
+                    $"dialLights: the sim has no controller named '{DialLights.EnabledBy}', so the dial lights stay off."));
+        }
+
         foreach (var control in catalogue.Controls)
         {
             if (mapped.Contains(control.Name))
@@ -265,6 +318,15 @@ public sealed class MappingConfig
         public SettingsModel? Settings { get; set; }
         public List<EntryModel>? Mappings { get; set; }
         public List<UnmappedModel>? Unmapped { get; set; }
+        public DialLightsModel? DialLights { get; set; }
+    }
+
+    private sealed class DialLightsModel
+    {
+        public string? EnabledBy { get; set; }
+        public List<string>? Controls { get; set; }
+        public int? Level { get; set; }
+        public string? Note { get; set; }
     }
 
     private sealed class SettingsModel

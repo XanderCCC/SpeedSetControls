@@ -146,6 +146,25 @@ public sealed class SimBridge
 
     private bool _outputsHeld;
 
+    /// <summary>
+    /// Software switch for the dial lights (speedometer, brake gauge). They light only while this is true AND the sim
+    /// allows it (see <see cref="DialLightsSpec"/>). Takes effect on the next <see cref="Tick"/>.
+    /// </summary>
+    public bool DialLightsOn
+    {
+        get => _dialLightsOn;
+        set
+        {
+            lock (_gate)
+                _dialLightsOn = value;
+        }
+    }
+
+    private bool _dialLightsOn = true;
+
+    /// <summary>True when the dial lights are lit right now (sim allows and the software switch is on).</summary>
+    public bool DialLightsLit { get; private set; }
+
     /// <summary>Forget what was sent so the next <see cref="Tick"/> pushes every output again (call after a panel reconnects).</summary>
     public void ResendAll()
     {
@@ -181,6 +200,31 @@ public sealed class SimBridge
                 _sent[name] = panelValue;
                 _panels.SetOutput(name, panelValue);
             }
+
+            UpdateDialLights();
+        }
+    }
+
+    /// <summary>Lights or darkens the dial lamps. Call with the gate held.</summary>
+    private void UpdateDialLights()
+    {
+        var spec = _mapper.DialLights;
+        if (spec is null)
+            return;
+
+        var simAllows = spec.EnabledBy is null
+            || (_sim.TryRead(spec.EnabledBy, out var enable) && enable >= 0.5);
+        var lit = _dialLightsOn && simAllows;
+        DialLightsLit = lit;
+
+        var value = lit ? spec.Level : 0;
+        foreach (var name in spec.Controls)
+        {
+            if (_sent.TryGetValue(name, out var last) && last == value)
+                continue;
+
+            _sent[name] = value;
+            _panels.SetOutput(name, value);
         }
     }
 

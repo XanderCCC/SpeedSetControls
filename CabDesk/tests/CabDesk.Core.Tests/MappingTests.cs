@@ -380,10 +380,50 @@ public class MappingTests
     }
 
     [Fact]
+    public void Dial_lights_section_is_read_and_defaults_to_full_brightness()
+    {
+        var config = MappingConfig.FromJson("""
+            { "mappings": [],
+              "dialLights": { "enabledBy": "MasterKey", "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"] } }
+            """);
+
+        Assert.Equal("MasterKey", config.DialLights!.EnabledBy);
+        Assert.Equal(255, config.DialLights.Level);
+        Assert.Equal(2, config.DialLights.Controls.Count);
+    }
+
+    [Fact]
+    public void Dial_lights_section_without_lamps_is_rejected()
+    {
+        Assert.Throws<InvalidDataException>(() => MappingConfig.FromJson("""{ "dialLights": { "controls": [] } }"""));
+    }
+
+    [Fact]
+    public void Dial_lights_that_are_not_lamps_are_an_error()
+    {
+        var config = MappingConfig.FromJson("""{ "dialLights": { "controls": ["MASTER_KEY"] } }""");
+
+        Assert.Contains(config.Validate(Catalogue), i => i.Severity == IssueSeverity.Error && i.Message.Contains("MASTER_KEY"));
+    }
+
+    [Fact]
+    public void Shipped_mappings_drive_both_dial_lights()
+    {
+        var config = MappingConfig.Load(TestDataPath("sim-mapping.json"));
+
+        Assert.NotNull(config.DialLights);
+        Assert.Contains("LAMP_SPEEDO", config.DialLights!.Controls);
+        Assert.Contains("LAMP_BRAKE_GAUGE", config.DialLights.Controls);
+        Assert.Equal("InstrumentLights", config.DialLights.EnabledBy);
+    }
+
+    [Fact]
     public void Every_panel_control_is_either_mapped_or_explained()
     {
         var config = MappingConfig.Load(TestDataPath("sim-mapping.json"));
         var mapped = config.Entries.Select(e => e.Control).ToHashSet();
+        foreach (var lamp in config.DialLights?.Controls ?? Array.Empty<string>())
+            mapped.Add(lamp);
         var explained = config.Unmapped.Select(u => u.Control).ToHashSet();
 
         var forgotten = Catalogue.Controls

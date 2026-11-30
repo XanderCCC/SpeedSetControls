@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\CabDesk.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\CabDesk.App`. Expect 243 tests, all passing.
+Run the app: `dotnet run --project src\CabDesk.App`. Expect 251 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt

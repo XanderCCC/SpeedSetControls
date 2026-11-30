@@ -47,7 +47,11 @@ public sealed class SimMapper
         }
 
         Outputs = outputs;
+        DialLights = config.DialLights;
     }
+
+    /// <summary>Dial light rules from the mapping, or null.</summary>
+    public DialLightsSpec? DialLights { get; }
 
     /// <summary>Mapping entries that only act while two buttons are held together. The bridge times these.</summary>
     public IReadOnlyList<MappingEntry> Chords => _chords;

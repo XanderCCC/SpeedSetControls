@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>Sweep every gauge and light each lamp when a USB panel comes online.</summary>
     public bool SelfTest { get; set; } = true;
 
+    /// <summary>Software switch for the dial lights; they also need the sim (master key) to allow them.</summary>
+    public bool DialLights { get; set; } = true;
+
     /// <summary>Show the engineer tools (live values, log, dump, record).</summary>
     public bool EngineerMode { get; set; }
 

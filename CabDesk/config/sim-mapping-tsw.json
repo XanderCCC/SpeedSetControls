@@ -34,9 +34,14 @@
     {"control": "GAUGE_SPEEDO", "controller": "CurrentDrivableActor.Function.HUD_GetSpeed", "curve": [[0, 0], [53.64, 1000]], "unit": "m/s", "note": "Confirmed in recording: metres per second. Steady 50 mph read 22.5 and steady 30 mph read 13.4 (22.5 m/s = 50.3 mph). 120 mph = 53.64 m/s = full needle. IS_GetCurrentSpeedMS stayed 0 so it is not used."},
     {"control": "GAUGE_BC", "controller": "CurrentDrivableActor.Function.HUD_GetBrakeGauge_1", "curve": [[101325, 0], [1101325, 1000]], "unit": "Pa", "check": true, "note": "Recording: reads ABSOLUTE pressure in pascals (101,283 = atmosphere with the brakes off, rising to 556,541 with a brake application). So bar gauge = (Pa - 101,325) / 100,000. The dial is 0-10 bar, so 10 bar = 1,101,325 Pa."}
   ],
+  "dialLights": {
+    "enabledBy": "CurrentDrivableActor/MasterKey.InputValue",
+    "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"],
+    "level": 255,
+    "note": "Dial lights: allowed by the sim (master key in), then switched on or off by the Dial lights tick box in the app."
+  },
+
   "unmapped": [
-    {"control": "LAMP_BRAKE_GAUGE", "note": "Light inside the brake (MR/BC) gauge. No sim output found yet; could follow the same source as LAMP_SPEEDO."},
-    {"control": "LAMP_SPEEDO", "note": "Light inside the speedometer. No sim output found yet; could simply follow the cab power or master key."},
     {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). No sim control found yet; the doc marks it latching and disconnected."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim control found yet; may do nothing in the sim."},
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. No sim lamp output found yet."},

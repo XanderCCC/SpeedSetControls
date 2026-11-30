@@ -153,3 +153,22 @@ In the emulator you can't click two buttons at once with one mouse, so **Ctrl+cl
 - **Interlock lamp (blue):** stays on until a door release is given, then goes out until Door Close is pressed. Today `LAMP_DS_DOOR_CLOSE` and `LAMP_SM_DOOR_CLOSE` are unmapped (candidate `HandleDoorInterlock`, unverified). If the game's value does not behave like this, the PC can derive it: on, except from a release until the next Door Close.
 - **Power/brake handle:** B4 (emergency), B3, B2, B1, off/coast, P1, P2, P3, P4. This matches the notch table in `sim-mapping-tsw.json`.
 - **Brake hold (`BRAKE_HOLD` button, the hill start / hill hold):** only works below 3 mph; pressed faster it does nothing. B1 is just the lightest brake notch, not hill start. Check whether TSW enforces the 3 mph limit itself. If it does not, the PC should ignore the Brake hold button above 3 mph (1.34 m/s).
+
+## Dial lights (speedometer and brake gauge)
+
+`LAMP_SPEEDO` and `LAMP_BRAKE_GAUGE` are not mapped like other lamps. The mapping file has a `dialLights` section:
+
+```json
+"dialLights": {
+  "enabledBy": "MasterKey",
+  "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"],
+  "level": 255
+}
+```
+
+- The sim decides when the lights are *allowed*: while the `enabledBy` controller reads 0.5 or more (the master key is in). Leave `enabledBy` out for no sim condition.
+- The app has a **Dial lights** tick box (remembered in `settings.json`). Ticked, the lights follow the sim; unticked, they are off whatever the sim says.
+- Lit only when both agree. The sim can never light them against the tick box, and the tick box can never light them with the key out.
+- If the sim can't be read, the lights stay off.
+
+**Per sim:** in Train Simulator Classic the dial lights are switched on the touch screen train control unit, which is the `InstrumentLights` controller (0/1), so the Classic mapping uses `"enabledBy": "InstrumentLights"`. The Train Sim World files use the master key until a TSW instrument-light control is found (add it to the dump check).

@@ -79,7 +79,7 @@
     "enabledBy": "InstrumentLights",
     "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"],
     "level": 255,
-    "note": "Dial lights: allowed by the sim (InstrumentLights, set on the touch screen train control unit), then switched on or off by the Dial lights tick box in the app."
+    "note": "Dial lights: allowed by the sim (InstrumentLights, set on the touch screen train control unit), then on or off by the Settings window (follow the sim, or a manual switch), with a brightness fader."
   },
 
   "unmapped": [

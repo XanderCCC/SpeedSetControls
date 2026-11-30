@@ -57,4 +57,18 @@ public class AppSettingsTests
         Assert.Equal(2, settings.Backend);
         Assert.Equal(0, settings.Panels);
     }
+
+    [Fact]
+    public void Brightness_is_clamped_and_dial_lights_default_to_following_the_sim()
+    {
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, """{ "DialLightBrightness": 250, "LampBrightness": -5 }""");
+
+        var settings = AppSettings.Load(path);
+
+        Assert.Equal(100, settings.DialLightBrightness);
+        Assert.Equal(0, settings.LampBrightness);
+        Assert.True(settings.DialLightsFollowSim);
+    }
 }

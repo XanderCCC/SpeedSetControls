@@ -1,3 +1,4 @@
+using SpeedSetControls.Core.Definitions;
 using SpeedSetControls.Core.Sim;
 
 namespace SpeedSetControls.Core.Mapping;
@@ -147,20 +148,75 @@ public sealed class SimBridge
     private bool _outputsHeld;
 
     /// <summary>
-    /// Software switch for the dial lights (speedometer, brake gauge). They light only while this is true AND the sim
-    /// allows it (see <see cref="DialLightsSpec"/>). Takes effect on the next <see cref="Tick"/>.
+    /// True (default): the dial lights (speedometer, brake gauge) follow the sim. False: <see cref="DialLightsManualOn"/>
+    /// decides and the sim is ignored.
     /// </summary>
-    public bool DialLightsOn
+    public bool DialLightsFollowSim
     {
-        get => _dialLightsOn;
+        get => _dialFollowSim;
         set
         {
             lock (_gate)
-                _dialLightsOn = value;
+                _dialFollowSim = value;
         }
     }
 
-    private bool _dialLightsOn = true;
+    /// <summary>Manual dial light switch. Used only while <see cref="DialLightsFollowSim"/> is false.</summary>
+    public bool DialLightsManualOn
+    {
+        get => _dialManualOn;
+        set
+        {
+            lock (_gate)
+                _dialManualOn = value;
+        }
+    }
+
+    /// <summary>Dial light brightness, 0..100 percent.</summary>
+    public int DialLightBrightness
+    {
+        get => _dialBrightness;
+        set
+        {
+            lock (_gate)
+            {
+                _dialBrightness = Math.Clamp(value, 0, 100);
+                ForgetDialLights();
+            }
+        }
+    }
+
+    /// <summary>Brightness of the mapped button and indicator lamps, 0..100 percent.</summary>
+    public int LampBrightness
+    {
+        get => _lampBrightness;
+        set
+        {
+            lock (_gate)
+            {
+                _lampBrightness = Math.Clamp(value, 0, 100);
+                _sent.Clear();
+            }
+        }
+    }
+
+    private bool _dialFollowSim = true;
+    private bool _dialManualOn = true;
+    private int _dialBrightness = 100;
+    private int _lampBrightness = 100;
+
+    /// <summary>What the sim says about the dial lights right now (the enabling controller reads on).</summary>
+    public bool DialLightsSimAllows { get; private set; }
+
+    private void ForgetDialLights()
+    {
+        var spec = _mapper.DialLights;
+        if (spec is null)
+            return;
+
+        foreach (var name in spec.Controls)
+            _sent.Remove(name);
+    }
 
     /// <summary>True when the dial lights are lit right now (sim allows and the software switch is on).</summary>
     public bool DialLightsLit { get; private set; }
@@ -194,6 +250,8 @@ public sealed class SimBridge
                 _simValues[name] = simValue;
 
                 var panelValue = _mapper.TranslateOutput(binding, simValue);
+                if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)
+                    panelValue = (int)Math.Round(panelValue * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)
                     continue;
 
@@ -214,10 +272,13 @@ public sealed class SimBridge
 
         var simAllows = spec.EnabledBy is null
             || (_sim.TryRead(spec.EnabledBy, out var enable) && enable >= 0.5);
-        var lit = _dialLightsOn && simAllows;
+        DialLightsSimAllows = simAllows;
+        var lit = _dialFollowSim ? simAllows : _dialManualOn;
         DialLightsLit = lit;
 
-        var value = lit ? spec.Level : 0;
+        var value = lit && _dialBrightness > 0
+            ? Math.Max(1, (int)Math.Round(spec.Level * _dialBrightness / 100.0, MidpointRounding.AwayFromZero))
+            : 0;
         foreach (var name in spec.Controls)
         {
             if (_sent.TryGetValue(name, out var last) && last == value)

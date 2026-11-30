@@ -38,7 +38,7 @@
     "enabledBy": "CurrentDrivableActor/MasterKey.InputValue",
     "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"],
     "level": 255,
-    "note": "Dial lights: allowed by the sim (master key in), then switched on or off by the Dial lights tick box in the app."
+    "note": "Dial lights: allowed by the sim (master key in), then on or off by the Settings window (follow the sim, or a manual switch), with a brightness fader."
   },
 
   "unmapped": [

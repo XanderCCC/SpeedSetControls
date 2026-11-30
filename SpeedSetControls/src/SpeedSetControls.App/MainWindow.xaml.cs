@@ -82,10 +82,6 @@ public partial class MainWindow : Window
         _settings = AppSettings.Load(SettingsPath);
         BackendBox.SelectedIndex = _settings.Backend;
         PanelsBox.SelectedIndex = _settings.Panels;
-        AutoBox.IsChecked = _settings.AutoConnect;
-        SelfTestBox.IsChecked = _settings.SelfTest;
-        DialLightsBox.IsChecked = _settings.DialLights;
-        EngineerBox.IsChecked = _settings.EngineerMode;
         ApplyEngineerMode();
         _loading = false;
 
@@ -102,24 +98,6 @@ public partial class MainWindow : Window
             ShowDisconnected();
         };
         PanelsBox.SelectionChanged += (_, _) => SaveSettings();
-        SelfTestBox.Click += (_, _) => SaveSettings();
-        DialLightsBox.Click += (_, _) =>
-        {
-            if (_bridge is not null)
-                _bridge.DialLightsOn = DialLightsBox.IsChecked == true;
-            SaveSettings();
-        };
-        AutoBox.Click += (_, _) =>
-        {
-            SaveSettings();
-            ShowDisconnected();
-        };
-        EngineerBox.Click += (_, _) =>
-        {
-            ApplyEngineerMode();
-            SaveSettings();
-        };
-
         ShowDisconnected();
         _autoTimer.Start();
     }
@@ -131,16 +109,12 @@ public partial class MainWindow : Window
 
         _settings.Backend = Math.Max(0, BackendBox.SelectedIndex);
         _settings.Panels = Math.Max(0, PanelsBox.SelectedIndex);
-        _settings.AutoConnect = AutoBox.IsChecked == true;
-        _settings.SelfTest = SelfTestBox.IsChecked == true;
-        _settings.DialLights = DialLightsBox.IsChecked == true;
-        _settings.EngineerMode = EngineerBox.IsChecked == true;
         _settings.Save(SettingsPath);
     }
 
     private void ApplyEngineerMode()
     {
-        var engineer = EngineerBox.IsChecked == true;
+        var engineer = _settings.EngineerMode;
         EngineerBar.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
         Tabs.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
         OverviewCard.Visibility = engineer ? Visibility.Collapsed : Visibility.Visible;
@@ -224,7 +198,7 @@ public partial class MainWindow : Window
 
     private async void AutoTick()
     {
-        if (AutoBox.IsChecked != true || _autoPaused || _sim is not null || _connecting)
+        if (!_settings.AutoConnect || _autoPaused || _sim is not null || _connecting)
             return;
 
         await ConnectAsync(true);
@@ -326,7 +300,8 @@ public partial class MainWindow : Window
         _mapper = mapper;
 
         _sim = sim;
-        var simBridge = new SimBridge(sim, mapper, manager) { DialLightsOn = DialLightsBox.IsChecked == true };
+        var simBridge = new SimBridge(sim, mapper, manager);
+        ApplyLampSettings(simBridge);
         manager.InputChanged += (control, value) => simBridge.HandlePanelInput(control, value);
         simBridge.Written += (controller, value, ok) =>
         {
@@ -414,7 +389,7 @@ public partial class MainWindow : Window
         var online = _manager.GetStatus().Where(x => x.Online).Select(x => x.Module).ToHashSet();
         _tested.RemoveWhere(m => !online.Contains(m));
 
-        if (SelfTestBox.IsChecked != true || PanelsBox.SelectedIndex == 0)
+        if (!_settings.SelfTest || PanelsBox.SelectedIndex == 0)
             return;
 
         var fresh = online.Where(m => !_tested.Contains(m)).ToList();
@@ -573,7 +548,40 @@ public partial class MainWindow : Window
 
     private void OnEmulatorClick(object sender, RoutedEventArgs e) => ShowEmulator();
 
-    private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsPopup.IsOpen = true;
+    private SettingsWindow? _settingsWindow;
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settings, () => _bridge, OnSettingsChanged) { Owner = this };
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    private void OnSettingsChanged()
+    {
+        SaveSettings();
+        ApplyEngineerMode();
+        ApplyLampSettings(_bridge);
+        ShowDisconnected();
+    }
+
+    /// <summary>Pushes the dial light and lamp brightness settings to the running bridge.</summary>
+    private void ApplyLampSettings(SimBridge? bridge)
+    {
+        if (bridge is null)
+            return;
+
+        bridge.DialLightsFollowSim = _settings.DialLightsFollowSim;
+        bridge.DialLightsManualOn = _settings.DialLightsManualOn;
+        bridge.DialLightBrightness = _settings.DialLightBrightness;
+        bridge.LampBrightness = _settings.LampBrightness;
+    }
 
     private void ShowEmulator()
     {
@@ -624,7 +632,7 @@ public partial class MainWindow : Window
         if (_sim is not null || _connecting)
             return;
 
-        var waiting = AutoBox.IsChecked == true && !_autoPaused;
+        var waiting = _settings.AutoConnect && !_autoPaused;
         if (waiting)
         {
             SetStatus(Dot.Amber, $"Waiting for {SimName}",

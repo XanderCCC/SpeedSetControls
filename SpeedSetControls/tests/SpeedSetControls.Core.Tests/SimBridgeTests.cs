@@ -98,32 +98,72 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void Software_switch_turns_the_dial_lights_off_even_when_the_sim_allows_them()
-    {
-        var (bridge, sim, panels) = BuildDial();
-        sim.Values["MasterKey"] = 1;
-        bridge.Tick();
-
-        bridge.DialLightsOn = false;
-        bridge.Tick();
-
-        Assert.Equal(("LAMP_SPEEDO", 0), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
-        Assert.False(bridge.DialLightsLit);
-
-        bridge.DialLightsOn = true;
-        bridge.Tick();
-        Assert.Equal(("LAMP_SPEEDO", 200), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
-    }
-
-    [Fact]
-    public void Software_switch_cannot_light_the_dials_when_the_sim_says_no()
+    public void Manual_switch_is_ignored_while_following_the_sim()
     {
         var (bridge, sim, panels) = BuildDial();
         sim.Values["MasterKey"] = 0;
-        bridge.DialLightsOn = true;
+        bridge.DialLightsFollowSim = true;
+        bridge.DialLightsManualOn = true;
         bridge.Tick();
 
         Assert.DoesNotContain(panels.Sent, x => x.Control == "LAMP_SPEEDO" && x.Value > 0);
+        Assert.False(bridge.DialLightsSimAllows);
+    }
+
+    [Fact]
+    public void Manual_mode_lights_the_dials_whatever_the_sim_says_and_can_turn_them_off()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 0;
+        bridge.DialLightsFollowSim = false;
+        bridge.DialLightsManualOn = true;
+        bridge.Tick();
+        Assert.Equal(("LAMP_SPEEDO", 200), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+
+        bridge.DialLightsManualOn = false;
+        bridge.Tick();
+        Assert.Equal(("LAMP_SPEEDO", 0), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+        Assert.False(bridge.DialLightsLit);
+    }
+
+    [Fact]
+    public void Sim_state_is_reported_even_in_manual_mode()
+    {
+        var (bridge, sim, _) = BuildDial();
+        bridge.DialLightsFollowSim = false;
+        bridge.DialLightsManualOn = false;
+        sim.Values["MasterKey"] = 1;
+        bridge.Tick();
+
+        Assert.True(bridge.DialLightsSimAllows);
+        Assert.False(bridge.DialLightsLit);
+    }
+
+    [Fact]
+    public void Dial_brightness_scales_the_lit_level_and_zero_turns_them_off()
+    {
+        var (bridge, sim, panels) = BuildDial();
+        sim.Values["MasterKey"] = 1;
+        bridge.DialLightBrightness = 50;
+        bridge.Tick();
+        Assert.Equal(("LAMP_SPEEDO", 100), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+
+        bridge.DialLightBrightness = 0;
+        bridge.Tick();
+        Assert.Equal(("LAMP_SPEEDO", 0), panels.Sent.Last(x => x.Control == "LAMP_SPEEDO"));
+    }
+
+    [Fact]
+    public void Lamp_brightness_scales_mapped_lamps_but_not_gauges()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["LineLight"] = 1;
+        sim.Values["MainRes"] = 10;
+        bridge.LampBrightness = 40;
+        bridge.Tick();
+
+        Assert.Contains(("LAMP_LINE", 102), panels.Sent);
+        Assert.Contains(("GAUGE_MR", 1000), panels.Sent);
     }
 
     [Fact]

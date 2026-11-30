@@ -166,9 +166,9 @@ In the emulator you can't click two buttons at once with one mouse, so **Ctrl+cl
 }
 ```
 
-- The sim decides when the lights are *allowed*: while the `enabledBy` controller reads 0.5 or more (the master key is in). Leave `enabledBy` out for no sim condition.
-- The app has a **Dial lights** tick box (remembered in `settings.json`). Ticked, the lights follow the sim; unticked, they are off whatever the sim says.
-- Lit only when both agree. The sim can never light them against the tick box, and the tick box can never light them with the key out.
-- If the sim can't be read, the lights stay off.
+- The sim says when the lights are *on*: while the `enabledBy` controller reads 0.5 or more. Leave `enabledBy` out for no sim condition.
+- In **Settings** there are two tick boxes. **Controlled by the sim** (default): the sim decides. Untick it and **Dial lights on** becomes a manual switch. While the sim is in charge, that second box is greyed out and shows what the sim is doing (ticked = on).
+- **Dial light brightness** and **Lamp brightness** (button and indicator lamps) are faders, 0 to 100 percent. Only lamps whose hardware can dim respond; the brake gauge light is a plain on/off bulb.
+- If the sim can't be read, the lights stay off while following the sim.
 
 **Per sim:** in Train Simulator Classic the dial lights are switched on the touch screen train control unit, which is the `InstrumentLights` controller (0/1), so the Classic mapping uses `"enabledBy": "InstrumentLights"`. The Train Sim World files use the master key until a TSW instrument-light control is found (add it to the dump check).

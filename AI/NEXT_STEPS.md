@@ -33,7 +33,7 @@
 
 - Emulator unit readouts (mph / bar) and a nine-notch handle picker. New optional `unit` and `notches` fields in `config\sim-mapping.json`.
 - Debug window (button in the main window) and file logging: every protocol line (TX/RX, including PING/PONG), sim writes and app messages go to `logs\speedsetcontrols-<date>.log` beside the exe. The newest 20 files are kept.
-- Run `dotnet build` then `dotnet test tests\SpeedSetControls.Core.Tests` (251 expected; the new app-settings tests are included), then try the emulator and the Debug window.
+- Run `dotnet build` then `dotnet test tests\SpeedSetControls.Core.Tests` (255 expected; the new app-settings tests are included), then try the emulator and the Debug window.
 
 ## Door clusters (30 Nov, needs build and test)
 
@@ -63,5 +63,5 @@
 ## Renamed and Settings (30 Nov, later)
 
 - The project is now **SpeedSetControls**. Use the new folder `D:\Speed Set\Class375\AI\SpeedSetControls`. Delete the old `CabDesk` folder (including its bin and obj) so nothing stale is built. The exe is `SpeedSetControls.exe`.
-- Connect automatically, Panel self-test, Dial lights and Engineer tools now live behind the **Settings** button in the main window.
-- Dial lights: the sim (Classic: InstrumentLights on the touch screen; TSW: master key) allows them, the Dial lights tick box switches them.
+- Connect automatically, Panel self-test, Dial lights (follow the sim, or a manual switch, plus a brightness fader), Lamp brightness and Engineer tools now live in the **Settings** window (button in the main window).
+- Dial lights: "Controlled by the sim" (Classic: InstrumentLights on the touch screen; TSW: master key) or a manual on/off box that is greyed out while the sim is in charge.

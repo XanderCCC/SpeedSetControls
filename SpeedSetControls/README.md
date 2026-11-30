@@ -12,7 +12,7 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 
 ## What the app does
 
-- **Power button** (top left): red = desk off, press to connect; green = running, press for a **safe shutdown** (lamps off, needles eased to zero, then disconnect, optionally closing the app).
+- **Power button** (top left): red = desk off (start with Connect); green = running, press for a **safe shutdown** (lamps off, needles eased to zero, then disconnect, optionally closing the app).
 - **Connects automatically** once you press Connect, and reconnects if the sim drops. It always starts disconnected unless you turn on *Connect when the app starts*.
 - **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware. You can unplug and replug emulated panels to test the health checks.
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.

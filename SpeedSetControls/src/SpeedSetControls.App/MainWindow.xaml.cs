@@ -781,7 +781,7 @@ public partial class MainWindow : Window
 
     private bool _shuttingDown;
 
-    // The power button: red = desk off (press to connect), green = desk running (press to shut down safely),
+    // The power button: red = desk off (use Connect to start), green = desk running (press to shut down safely),
     // amber = busy.
     private void UpdatePower()
     {
@@ -791,10 +791,10 @@ public partial class MainWindow : Window
                 ? Color.FromRgb(0x2E, 0xA0, 0x43)
                 : Color.FromRgb(0xCC, 0x3B, 0x3B);
         PowerButton.Background = new SolidColorBrush(colour);
-        PowerButton.IsEnabled = !_shuttingDown && !_connecting;
+        PowerButton.IsEnabled = _sim is not null && !_shuttingDown && !_connecting;
         PowerButton.ToolTip = _sim is not null
             ? "Desk is on. Press to shut it down safely: lamps off, needles to zero, then disconnect."
-            : "Desk is off. Press to connect.";
+            : "Desk is off. Use the Connect button to start.";
     }
 
     private async void OnPowerClick(object sender, RoutedEventArgs e)
@@ -802,12 +802,9 @@ public partial class MainWindow : Window
         if (_shuttingDown || _connecting)
             return;
 
+        // The power button only shuts the desk down. Connecting is done with the Connect button (or auto-connect).
         if (_sim is null)
-        {
-            _autoPaused = false;
-            await ConnectAsync(false);
             return;
-        }
 
         await SafeShutdownAsync();
     }

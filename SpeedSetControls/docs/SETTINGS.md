@@ -4,7 +4,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 ## Power button (top left of the main window)
 
-- **Red**: the desk is off. Press it to connect (the same as Connect).
+- **Red**: the desk is off. The button does nothing then; start the desk with the Connect button (or auto-connect).
 - **Green**: the desk is running. Press it for a safe shutdown: every lamp goes off, the gauge needles ease down to zero over about 1.5 seconds, the app waits a moment for the panels to act, then disconnects. Auto-connect is paused so nothing reconnects.
 - **Amber**: busy (connecting or shutting down).
 - Settings > General > **Close the app after a safe shutdown** closes the window once the shutdown has finished.

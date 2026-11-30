@@ -15,11 +15,11 @@
         <!-- Status: the one thing a driver needs to see -->
         <Border Grid.Row="0" Background="White" CornerRadius="10" Padding="18,14" BorderBrush="#DDD" BorderThickness="1">
             <DockPanel LastChildFill="True">
-                <Button x:Name="ConnectButton" DockPanel.Dock="Right" Content="Connect" Width="120" Height="38"
+                <Button x:Name="ConnectButton" DockPanel.Dock="Right" Content="Connect sim" Width="120" Height="38"
                         FontSize="14" VerticalAlignment="Center" Click="OnConnectClick" />
                 <Button x:Name="PowerButton" DockPanel.Dock="Left" Width="54" Height="54" Margin="0,0,16,0"
                         Background="#CC3B3B" Cursor="Hand" Click="OnPowerClick" VerticalAlignment="Center"
-                        ToolTip="Desk is off. Press to connect.">
+                        ToolTip="Desk is off. Press to start it.">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Grid>

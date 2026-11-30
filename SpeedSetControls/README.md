@@ -12,8 +12,8 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 
 ## What the app does
 
-- **Power button** (top left): red = desk off (start with Connect); green = running, press for a **safe shutdown** (lamps off, needles eased to zero, then disconnect, optionally closing the app).
-- **Connects automatically** once you press Connect, and reconnects if the sim drops. It always starts disconnected unless you turn on *Connect when the app starts*.
+- **Power button** (top left) is the **desk**: red = off, press to start it (opens the panels, runs the self-test); green = on, press for a **safe shutdown** (lamps off, needles eased to zero, then the panels close, optionally closing the app). It never touches the sim.
+- **Connect sim** is separate from the desk: it connects automatically once pressed, and reconnects if the sim drops. Nothing starts at launch unless you turn on *Start the desk when the app starts* and/or *Connect to the sim when the app starts*. The log says when a panel goes offline.
 - **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware. You can unplug and replug emulated panels to test the health checks.
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
 - **Test page** with a health dot per panel, sliders for every lamp and gauge, and live inputs.
@@ -77,7 +77,7 @@ dotnet test tests/SpeedSetControls.Core.Tests
 dotnet run --project src/SpeedSetControls.App
 ```
 
-**Trying it against a sim:** start the sim and load a Class 375 (scenario or free roam), run the app, pick the simulator, press the green/red power button or *Connect*. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option) and the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
+**Trying it against a sim:** start the sim and load a Class 375 (scenario or free roam), run the app, pick the simulator, press the red power button to start the desk, then *Connect sim*. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option) and the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
 
 **Panels.** The *Panels* box chooses what plays the desk: *None* (sim only), *Emulator* (three clickable panels on screen) or *USB panels* (scans the serial ports every few seconds and identifies each panel by its `ID` reply). After connecting, each panel's switch positions are sent to the sim, so the desk is the authority.
 

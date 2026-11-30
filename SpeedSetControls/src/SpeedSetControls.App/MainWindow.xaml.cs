@@ -51,7 +51,8 @@ public partial class MainWindow : Window
     private ISimBackend? _sim;
     private SimBridge? _bridge;
     private CancellationTokenSource? _cts;
-    private ConnectionManager? _manager;
+    private ConnectionManager? _manager;      // the desk: set while the desk is on, independent of the sim
+    private readonly SwitchableOutput _deskOutput = new(); // sim bridge -> whichever desk is on right now
     private SimMapper? _mapper;
     private FileLogger? _fileLog;
     private DebugWindow? _debugWindow;
@@ -120,12 +121,18 @@ public partial class MainWindow : Window
         ShowDisconnected();
         _autoTimer.Start();
 
-        if (_settings.ConnectOnLaunch)
+        if (_settings.StartDeskOnLaunch || _settings.ConnectOnLaunch)
         {
             Loaded += async (_, _) =>
             {
-                _autoPaused = false;
-                await ConnectAsync(true);
+                if (_settings.StartDeskOnLaunch)
+                    StartDesk();
+
+                if (_settings.ConnectOnLaunch)
+                {
+                    _autoPaused = false;
+                    await ConnectAsync(true);
+                }
             };
         }
     }
@@ -363,33 +370,13 @@ public partial class MainWindow : Window
             Log($"  DLL: {rd.LoadedDllPath}");
         ReportIssues(config.Validate(_catalogue, sim.Controllers.Select(c => c.Name)));
 
-        var manager = new ConnectionManager(_catalogue);
-        ApplyManagerSettings(manager);
-        manager.Log += text => Dispatcher.InvokeAsync(() => Log(text));
-        manager.StatusChanged += () => Dispatcher.InvokeAsync(() =>
-        {
-            UpdateStatus();
-            CheckSelfTest();
-        });
-        manager.Traffic += (who, outgoing, line) =>
-        {
-            var category = outgoing ? "TX" : "RX";
-            _fileLog?.Write(category, $"{who}: {line}");
-            if (_debugWindow is not null)
-                Dispatcher.InvokeAsync(() => _debugWindow?.AddLine(category, $"{who}: {line}"));
-        };
-        _manager = manager;
         _mapper = mapper;
 
         _sim = sim;
-        var simBridge = new SimBridge(sim, mapper, manager);
+        var simBridge = new SimBridge(sim, mapper, _deskOutput);
         ApplyLampSettings(simBridge);
-        manager.InputChanged += (control, value) =>
-        {
-            lock (_lastInputs)
-                _lastInputs[control] = value;
-            simBridge.HandlePanelInput(control, value);
-        };
+        if (_selfTesting || _testWindow is not null)
+            simBridge.OutputsHeld = true; // the desk is busy with its own test: the sim waits
         simBridge.Written += (controller, value, ok) =>
         {
             var text = $"WRITE {controller} = {value:0.####} ({(ok ? "sim accepted" : "sim REFUSED")})";
@@ -414,15 +401,11 @@ public partial class MainWindow : Window
         _ = Task.Run(() => bridge.RunAsync(config.PollHz, token));
         _uiTimer.Start();
 
-        ConnectButton.Content = "Disconnect";
+        ConnectButton.Content = "Disconnect sim";
         ConnectButton.IsEnabled = true;
         DumpButton.IsEnabled = true;
         RecordButton.IsEnabled = true;
-        SelfTestButton.IsEnabled = true;
-        TestPageButton.IsEnabled = true;
-        PanelsBox.IsEnabled = false;
         BackendBox.IsEnabled = false;
-        StartPanels(manager);
         UpdateStatus();
         _connecting = false;
         UpdatePower();
@@ -432,19 +415,11 @@ public partial class MainWindow : Window
     private static string? Override(string? fromSettings, string? fromMapping) =>
         string.IsNullOrWhiteSpace(fromSettings) ? fromMapping : fromSettings.Trim();
 
+    /// <summary>Disconnects from the sim. The desk (panels) stays on, with lamps off and needles at zero.</summary>
     private void Disconnect()
     {
         StopRecording();
         RecordButton.IsEnabled = false;
-        SelfTestButton.IsEnabled = false;
-        TestPageButton.IsEnabled = false;
-        _testWindow?.Close();
-        _testCts?.Cancel();
-        _tested.Clear();
-        lock (_lastInputs)
-            _lastInputs.Clear();
-        StopPanels();
-        PanelsBox.IsEnabled = true;
         BackendBox.IsEnabled = true;
         _uiTimer.Stop();
         _cts?.Cancel();
@@ -454,11 +429,94 @@ public partial class MainWindow : Window
         _sim?.Dispose();
         _sim = null;
 
-        ConnectButton.Content = "Connect";
+        ZeroOutputs();
+
+        ConnectButton.Content = "Connect sim";
         ConnectButton.IsEnabled = true;
         DumpButton.IsEnabled = false;
-        Log("Disconnected.");
+        Log("Disconnected from the sim.");
         ShowDisconnected();
+    }
+
+    /// <summary>All lamps off and all needles to zero, straight away.</summary>
+    private void ZeroOutputs()
+    {
+        var manager = _manager;
+        if (manager is null)
+            return;
+
+        foreach (var control in _catalogue.Controls.Where(c => c.Kind is ControlKind.Led or ControlKind.Gauge))
+            manager.SetOutput(control.Name, 0);
+    }
+
+    /// <summary>Starts the desk: opens the panels (emulator or USB) and runs the self-test. Nothing to do with the sim.</summary>
+    private void StartDesk()
+    {
+        if (_manager is not null || _shuttingDown)
+            return;
+
+        if (_mapper is null && _config is not null)
+        {
+            try
+            {
+                _mapper = new SimMapper(_catalogue, _config); // lets the emulator show sim units before the sim is connected
+            }
+            catch (Exception ex)
+            {
+                Log($"Mapping error: {ex.Message}");
+            }
+        }
+
+        var manager = new ConnectionManager(_catalogue);
+        ApplyManagerSettings(manager);
+        manager.Log += text => Dispatcher.InvokeAsync(() => Log(text));
+        manager.StatusChanged += () => Dispatcher.InvokeAsync(() =>
+        {
+            UpdateStatus();
+            CheckSelfTest();
+        });
+        manager.Traffic += (who, outgoing, line) =>
+        {
+            var category = outgoing ? "TX" : "RX";
+            _fileLog?.Write(category, $"{who}: {line}");
+            if (_debugWindow is not null)
+                Dispatcher.InvokeAsync(() => _debugWindow?.AddLine(category, $"{who}: {line}"));
+        };
+        manager.InputChanged += (control, value) =>
+        {
+            lock (_lastInputs)
+                _lastInputs[control] = value;
+            _bridge?.HandlePanelInput(control, value); // no sim yet: the press is simply not sent anywhere
+        };
+
+        _manager = manager;
+        _deskOutput.Target = manager;
+        PanelsBox.IsEnabled = false;
+        SelfTestButton.IsEnabled = true;
+        TestPageButton.IsEnabled = true;
+        _bridge?.ResendAll(); // a sim that is already connected fills the new panels in
+        Log("Desk started.");
+        StartPanels(manager);
+        UpdateStatus();
+        UpdatePower();
+    }
+
+    /// <summary>Stops the desk: closes the panels (they are told lamps off, needles to zero). The sim connection is untouched.</summary>
+    private void StopDesk()
+    {
+        _testCts?.Cancel();
+        _testWindow?.Close();
+        _tested.Clear();
+        lock (_lastInputs)
+            _lastInputs.Clear();
+
+        _deskOutput.Target = null;
+        StopPanels();
+        PanelsBox.IsEnabled = true;
+        SelfTestButton.IsEnabled = false;
+        TestPageButton.IsEnabled = false;
+        Log("Desk stopped.");
+        UpdatePower();
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -507,18 +565,18 @@ public partial class MainWindow : Window
         }
 
         var manager = _manager;
-        var bridge = _bridge;
-        if (manager is null || bridge is null)
+        if (manager is null)
             return;
 
         // The sim must not fight the sliders while the page is open.
-        bridge.OutputsHeld = true;
+        if (_bridge is not null)
+            _bridge.OutputsHeld = true;
         var window = new TestWindow(_catalogue, manager, () => OnSelfTestClick(this, new RoutedEventArgs()));
         window.Closed += (_, _) =>
         {
             _testWindow = null;
-            if (!_selfTesting)
-                bridge.OutputsHeld = false;
+            if (!_selfTesting && _bridge is not null)
+                _bridge.OutputsHeld = false;
         };
         _testWindow = window;
         window.Show();
@@ -536,8 +594,7 @@ public partial class MainWindow : Window
     private async Task RunSelfTestAsync(List<ModuleId?> modules)
     {
         var manager = _manager;
-        var bridge = _bridge;
-        if (manager is null || bridge is null || _selfTesting)
+        if (manager is null || _selfTesting)
             return;
 
         _selfTesting = true;
@@ -545,7 +602,8 @@ public partial class MainWindow : Window
         _testCts = new CancellationTokenSource();
         var token = _testCts.Token;
         Log("Panel self-test: lamps held on, blink, slow gauge sweeps...");
-        bridge.OutputsHeld = true;
+        if (_bridge is not null)
+            _bridge.OutputsHeld = true;
         try
         {
             foreach (var module in modules)
@@ -558,9 +616,10 @@ public partial class MainWindow : Window
         }
         finally
         {
-            bridge.OutputsHeld = _testWindow is not null; // else the sim's values go back to the panels on the next poll
+            if (_bridge is not null)
+                _bridge.OutputsHeld = _testWindow is not null; // else the sim's values go back to the panels on the next poll
             _selfTesting = false;
-            SelfTestButton.IsEnabled = _sim is not null;
+            SelfTestButton.IsEnabled = _manager is not null;
         }
 
         CheckSelfTest(); // a panel may have come online while this ran
@@ -781,42 +840,42 @@ public partial class MainWindow : Window
 
     private bool _shuttingDown;
 
-    // The power button: red = desk off (use Connect to start), green = desk running (press to shut down safely),
-    // amber = busy.
+    // The power button is the desk (the panels), not the sim: red = desk off (press to start it), green = desk on
+    // (press to shut it down safely), amber = shutting down. The Connect button is the sim.
     private void UpdatePower()
     {
-        var colour = _shuttingDown || _connecting
+        var colour = _shuttingDown
             ? Color.FromRgb(0xE0, 0xA0, 0x10)
-            : _sim is not null
+            : _manager is not null
                 ? Color.FromRgb(0x2E, 0xA0, 0x43)
                 : Color.FromRgb(0xCC, 0x3B, 0x3B);
         PowerButton.Background = new SolidColorBrush(colour);
-        PowerButton.IsEnabled = _sim is not null && !_shuttingDown && !_connecting;
-        PowerButton.ToolTip = _sim is not null
-            ? "Desk is on. Press to shut it down safely: lamps off, needles to zero, then disconnect."
-            : "Desk is off. Use the Connect button to start.";
+        PowerButton.IsEnabled = !_shuttingDown;
+        PowerButton.ToolTip = _manager is not null
+            ? "Desk is on. Press to shut it down safely: lamps off, needles to zero, then the panels close."
+            : "Desk is off. Press to start it: opens the panels. Connecting to the sim is separate.";
     }
 
     private async void OnPowerClick(object sender, RoutedEventArgs e)
     {
-        if (_shuttingDown || _connecting)
+        if (_shuttingDown)
             return;
 
-        // The power button only shuts the desk down. Connecting is done with the Connect button (or auto-connect).
-        if (_sim is null)
+        if (_manager is null)
+        {
+            StartDesk();
             return;
+        }
 
         await SafeShutdownAsync();
     }
 
-    /// <summary>Lamps off, needles eased down to zero, then disconnect. Closes the app afterwards if Settings says so.</summary>
+    /// <summary>Lamps off, needles eased down to zero, then the desk stops. The sim connection is left alone. Closes the app afterwards if Settings says so.</summary>
     private async Task SafeShutdownAsync()
     {
         _shuttingDown = true;
-        _autoPaused = true; // never reconnect behind the user's back
-        ConnectButton.IsEnabled = false;
         SetStatus(Dot.Amber, "Shutting the desk down safely...", "Lamps off, needles to zero.");
-        Log("Safe shutdown: lamps off, needles to zero, then disconnect.");
+        Log("Safe shutdown: lamps off, needles to zero, then the desk stops.");
 
         try
         {
@@ -825,11 +884,12 @@ public partial class MainWindow : Window
 
             var bridge = _bridge;
             var manager = _manager;
-            if (bridge is not null && manager is not null)
+            if (manager is not null)
             {
-                bridge.OutputsHeld = true; // the sim must not move anything while this runs
+                if (bridge is not null)
+                    bridge.OutputsHeld = true; // the sim must not move anything while this runs
 
-                var start = bridge.Snapshot()
+                var start = (bridge?.Snapshot() ?? Array.Empty<BridgeRow>())
                     .Where(r => r.PanelValue.HasValue)
                     .ToDictionary(r => r.Control, r => r.PanelValue!.Value, StringComparer.Ordinal);
                 var gauges = _catalogue.Controls.Where(c => c.Kind == ControlKind.Gauge).ToList();
@@ -860,7 +920,9 @@ public partial class MainWindow : Window
             Log($"Safe shutdown: {ex.Message}");
         }
 
-        Disconnect();
+        StopDesk();
+        if (_bridge is not null)
+            _bridge.OutputsHeld = false; // the target is gone, so this just discards; a desk started later gets everything again
         _shuttingDown = false;
         UpdatePower();
         SetStatus(Dot.Grey, "Desk shut down safely", "Lamps are off and needles are at zero. Safe to switch the desk off.");
@@ -877,10 +939,25 @@ public partial class MainWindow : Window
         _ => "the test sim",
     };
 
-    // Not connected: say what is going on and what the user can do.
+    // The desk half of the status line.
+    private string DeskText()
+    {
+        if (_manager is null)
+            return "Desk is off: press the power button to start it.";
+
+        if (PanelsBox.SelectedIndex == 0)
+            return "Desk is on. No panels selected.";
+
+        var online = _manager.GetStatus().Where(x => x.Online).Select(x => x.Module.ToWire()).ToList();
+        return online.Count == 0
+            ? "Desk is on. Panels: none online yet."
+            : $"Desk is on. Panels online: {string.Join(", ", online)}";
+    }
+
+    // Not connected to the sim: say what is going on and what the user can do.
     private void ShowDisconnected()
     {
-        if (_sim is not null || _connecting)
+        if (_sim is not null || _connecting || _shuttingDown)
             return;
 
         var waiting = _settings.AutoConnect && !_autoPaused;
@@ -888,14 +965,14 @@ public partial class MainWindow : Window
         {
             SetStatus(Dot.Amber, $"Waiting for {SimName}",
                 BackendBox.SelectedIndex == 2
-                    ? "Start Train Sim World and load a train. The desk connects by itself as soon as the game is ready."
-                    : $"Start {SimName}. The desk connects by itself as soon as it is ready.");
-            HintText.Text = $"Nothing to do here: start {SimName} and drive. Connecting is automatic.";
+                    ? $"Start Train Sim World and load a train. It connects by itself as soon as the game is ready.  {DeskText()}"
+                    : $"Start {SimName}. It connects by itself as soon as it is ready.  {DeskText()}");
+            HintText.Text = $"Power button = the desk (panels). Connecting to {SimName} is automatic: start it and drive.";
         }
         else
         {
-            SetStatus(Dot.Grey, "Not connected", "Choose the simulator and panels, then press Connect.");
-            HintText.Text = "Choose the simulator and panels, then press Connect. With Connect automatically ticked it keeps trying until the sim is up.";
+            SetStatus(Dot.Grey, "Sim not connected", $"Choose the simulator, then press Connect sim.  {DeskText()}");
+            HintText.Text = "The power button starts the desk (panels); Connect sim links the simulator. With Connect automatically ticked it keeps trying until the sim is up.";
         }
     }
 
@@ -956,29 +1033,26 @@ public partial class MainWindow : Window
     private void UpdateStatus()
     {
         if (_sim is null)
+        {
+            ShowDisconnected();
             return;
+        }
 
-        var detail = "";
-        var allPanels = true;
-        if (PanelsBox.SelectedIndex != 0 && _manager is not null)
+        var allPanels = _manager is not null;
+        if (_manager is not null && PanelsBox.SelectedIndex != 0)
         {
             var status = _manager.GetStatus();
-            var online = status.Where(x => x.Online).Select(x => x.Module.ToWire()).ToList();
-            allPanels = online.Count == status.Count && online.Count > 0;
-            detail = online.Count == 0
-                ? "Panels: none online yet."
-                : $"Panels online: {string.Join(", ", online)}";
-        }
-        else
-        {
-            detail = "No panels selected.";
+            allPanels = status.Count > 0 && status.All(x => x.Online);
         }
 
+        var detail = DeskText();
         if (_mappingName.Length > 0)
             detail += $"  Mapping: {_mappingName}";
 
         SetStatus(allPanels ? Dot.Green : Dot.Amber, $"Connected to {_sim.Name}", detail);
-        HintText.Text = $"You are connected to {_sim.Name}. Drive from the desk; the lamps and gauges follow the sim.";
+        HintText.Text = _manager is null
+            ? $"You are connected to {_sim.Name}. Press the power button to start the desk."
+            : $"You are connected to {_sim.Name}. Drive from the desk; the lamps and gauges follow the sim.";
     }
 
     private void RefreshLive()

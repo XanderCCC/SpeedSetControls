@@ -438,6 +438,17 @@ public class ConnectionTests
     }
 
     [Fact]
+    public void Manager_logs_when_a_panel_goes_offline()
+    {
+        var rig = new ManagerRig();
+        var left = rig.Add(ModuleId.Left);
+
+        left.Dispose(); // cable pulled
+
+        Assert.Contains(rig.Log, l => l.Contains("LEFT panel went OFFLINE"));
+    }
+
+    [Fact]
     public void Manager_shutdown_leaves_panels_in_a_safe_state()
     {
         var rig = new ManagerRig();

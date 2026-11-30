@@ -103,9 +103,12 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Box("Connect automatically", _s.AutoConnect,
             "Keeps trying in the background until the sim is up, and reconnects if the connection drops.",
             v => _s.AutoConnect = v));
-        p.Children.Add(Box("Connect when the app starts", _s.ConnectOnLaunch,
-            "Presses Connect for you at launch. Off by default, so the app always starts disconnected.",
+        p.Children.Add(Box("Connect to the sim when the app starts", _s.ConnectOnLaunch,
+            "Presses Connect (the sim) for you at launch. Off by default, so the app always starts disconnected.",
             v => _s.ConnectOnLaunch = v));
+        p.Children.Add(Box("Start the desk when the app starts", _s.StartDeskOnLaunch,
+            "Presses the power button for you at launch: opens the panels and runs the self-test. Independent of the sim.",
+            v => _s.StartDeskOnLaunch = v));
 
         p.Children.Add(Heading("Starting and stopping"));
         var startup = Box("Start with Windows", _s.StartWithWindows,

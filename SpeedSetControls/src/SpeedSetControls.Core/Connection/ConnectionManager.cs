@@ -270,15 +270,23 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
 
     private void OnEnded(ModuleLink link, string reason)
     {
+        var wasOnline = false;
         lock (_gate)
         {
             _links.Remove(link);
             if (link.Module is { } module && _online.TryGetValue(module, out var online) && ReferenceEquals(online, link))
+            {
                 _online.Remove(module);
+                wasOnline = true;
+            }
+
             _portTried[link.PortName] = _clock();
         }
 
-        RaiseLog($"{Describe(link)}: {reason}.");
+        if (wasOnline && link.Module is { } gone)
+            RaiseLog($"{link.PortName}: {gone.ToWire()} panel went OFFLINE ({reason}).");
+        else
+            RaiseLog($"{Describe(link)}: {reason}.");
         StatusChanged?.Invoke();
     }
 

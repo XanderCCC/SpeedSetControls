@@ -4,8 +4,8 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 ## Power button (top left of the main window)
 
-- **Red**: the desk is off. The button does nothing then; start the desk with the Connect button (or auto-connect).
-- **Green**: the desk is running. Press it for a safe shutdown: every lamp goes off, the gauge needles ease down to zero over about 1.5 seconds, the app waits a moment for the panels to act, then disconnects. Auto-connect is paused so nothing reconnects.
+- **Red**: the desk is off. Press it to start the desk: the panels open and the self-test runs. This does not connect to the sim; that is the **Connect sim** button (or auto-connect).
+- **Green**: the desk is running. Press it for a safe shutdown: every lamp goes off, the gauge needles ease down to zero over about 1.5 seconds, the app waits a moment for the panels to act, then closes the panels. The sim connection is left as it is.
 - **Amber**: busy (connecting or shutting down).
 - Settings > General > **Close the app after a safe shutdown** closes the window once the shutdown has finished.
 
@@ -13,7 +13,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 | Tab | What is on it |
 |---|---|
-| General | Connect automatically, Connect when the app starts (off by default), Start with Windows (published exe only), Start minimised, Close the app after a safe shutdown, Restore all defaults. |
+| General | Connect automatically, Connect to the sim when the app starts (off by default), Start the desk when the app starts (off by default), Start with Windows (published exe only), Start minimised, Close the app after a safe shutdown, Restore all defaults. |
 | Simulator | TSW address and API key file, RailDriver DLL path (blank = what the mapping file says), mapping choice (Automatic, or a specific `sim-mapping*.json`). Applies at the next Connect. |
 | Panels and lights | Panel self-test, the COM ports the app may or may not open, panel timeout, door hold time, dial lights (follow the sim, or a manual switch, plus brightness), lamp brightness, and a live panel and port status. |
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |

@@ -34,6 +34,9 @@ public sealed class AppSettings
     /// <summary>Press Connect for the user when the app starts.</summary>
     public bool ConnectOnLaunch { get; set; }
 
+    /// <summary>Start the desk (open the panels) as soon as the app starts. Separate from connecting to the sim.</summary>
+    public bool StartDeskOnLaunch { get; set; }
+
     public bool StartWithWindows { get; set; }
 
     public bool StartMinimised { get; set; }

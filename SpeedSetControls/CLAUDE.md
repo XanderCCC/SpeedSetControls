@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 270 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 273 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt
@@ -47,6 +47,7 @@ and the rename from CabDesk to SpeedSetControls.
 - Gauges are sent as `G <control> 0..1000` (per-mille of full travel); curves in the mapping do the scaling.
 - Keep logic that can be tested in `SpeedSetControls.Core` with no UI and no threads where possible; add tests with every behaviour change.
 - No real panels exist yet. Everything has been tested with the emulator against the real sims.
+- The desk (power button, panels, `_manager`) and the sim (Connect sim button, `_sim`, `_bridge`) start and stop independently; `SwitchableOutput` joins them.
 - Settings that change behaviour live in `AppSettings`; the Settings window edits it and `MainWindow.OnSettingsChanged` saves and applies it.
 
 ## Two other agents work in the parent folder `D:\Speed Set\Class375\AI`

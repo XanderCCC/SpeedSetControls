@@ -53,3 +53,8 @@
 - No real hardware exists yet. Handle notch calibration and confirming the real dial end stops wait for the physical desk.
 - Grok's pin-map Google doc was being updated for the notch LEDs and the third gauge; check it when convenient.
 - Second-man doors, line lamp and depot whistle still need testing with *Record changes* on.
+
+## For release (user's idea, 30 Nov)
+- A proper **Settings page**: simulator and panels defaults, connect automatically, panel self-test, TSW key file and address, RailDriver DLL path, which train mapping to use (auto or pick one), log folder, start with Windows.
+- **One "Developer mode" tick box** in it that turns on everything for engineers: engineer tools (live values, log, dump, record), test page, debug window, simulate plugging panels, run self-test. Off by default, so a normal user only sees the status card, Connect, and Settings.
+- Needs: move the existing engineer toggle and plug simulator under that box, add the settings fields to `AppSettings`, a publish profile for a single `.exe` and an installer.

@@ -64,4 +64,30 @@ public class PanelSelfTestTests
         foreach (var control in Catalogue.Controls.Where(c => c.IsOutput))
             Assert.Equal(control.Min, output.Calls.Last(c => c.Control == control.Name).Value);
     }
+
+    [Fact]
+    public async Task All_lamps_are_held_on_for_two_seconds_before_anything_else()
+    {
+        var output = new Recorder();
+        var firstDelayAt = -1;
+        var firstDelay = TimeSpan.Zero;
+
+        Task Capture(TimeSpan span, CancellationToken _)
+        {
+            if (firstDelayAt < 0)
+            {
+                firstDelayAt = output.Calls.Count;
+                firstDelay = span;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        await PanelSelfTest.RunAsync(Catalogue, output, null, CancellationToken.None, Capture);
+
+        Assert.Equal(TimeSpan.FromSeconds(2), firstDelay);
+        var lamps = Catalogue.Controls.Where(c => c.Kind == ControlKind.Led).Select(c => c.Name).ToHashSet();
+        var heldOn = output.Calls.Take(firstDelayAt).Where(c => c.Value > 0).Select(c => c.Control).ToHashSet();
+        Assert.True(lamps.SetEquals(heldOn));
+    }
 }

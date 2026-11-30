@@ -5,11 +5,23 @@ using CabDesk.Core.Protocol;
 namespace CabDesk.Core.Connection;
 
 /// <summary>
-/// Power-on style check of the desk's outputs: every lamp lights together, every gauge sweeps full scale and back,
-/// then the lamps chase one at a time so a dead or mis-wired one stands out. Everything ends at zero.
+/// Power-on style check of the desk's outputs: every lamp is held on for two seconds, released, then blinks a few
+/// times; then every gauge makes slow full sweeps of its range. Everything ends at zero.
 /// </summary>
 public static class PanelSelfTest
 {
+    private static readonly TimeSpan HoldLamps = TimeSpan.FromSeconds(2);
+    private const int BlinkCount = 3;
+    private const int SweepCount = 2;
+    private const int SweepSteps = 50;
+    private static readonly TimeSpan SweepStep = TimeSpan.FromMilliseconds(70); // 50 steps = 3.5 s each way
+
+    private static void SetGauges(IPanelOutput output, List<ControlDefinition> gauges, int step)
+    {
+        foreach (var gauge in gauges)
+            output.SetOutput(gauge.Name, gauge.Min + (gauge.Max - gauge.Min) * step / SweepSteps);
+    }
+
     /// <summary>Runs the sequence for one module, or for all of them when <paramref name="module"/> is null.</summary>
     /// <param name="delay">Pause between steps; tests pass a no-op so they run instantly.</param>
     public static async Task RunAsync(
@@ -26,37 +38,43 @@ public static class PanelSelfTest
 
         try
         {
-            // 1. all lamps on together
+            // 1. every lamp held on for two seconds, then released
             foreach (var lamp in lamps)
                 output.SetOutput(lamp.Name, lamp.Max);
-            await delay(TimeSpan.FromMilliseconds(900), cancellationToken);
+            await delay(HoldLamps, cancellationToken);
 
             foreach (var lamp in lamps)
                 output.SetOutput(lamp.Name, lamp.Min);
+            await delay(TimeSpan.FromMilliseconds(500), cancellationToken);
 
-            // 2. gauges sweep up and back down together
-            const int steps = 20;
-            for (var i = 1; i <= steps; i++)
+            // 2. all lamps blink together
+            for (var i = 0; i < BlinkCount; i++)
             {
-                foreach (var gauge in gauges)
-                    output.SetOutput(gauge.Name, gauge.Min + (gauge.Max - gauge.Min) * i / steps);
-                await delay(TimeSpan.FromMilliseconds(60), cancellationToken);
+                foreach (var lamp in lamps)
+                    output.SetOutput(lamp.Name, lamp.Max);
+                await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
+                foreach (var lamp in lamps)
+                    output.SetOutput(lamp.Name, lamp.Min);
+                await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
             }
 
-            await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
-            for (var i = steps - 1; i >= 0; i--)
+            // 3. gauges: slow full sweeps, up to full scale and back to zero, together
+            for (var sweep = 0; sweep < SweepCount; sweep++)
             {
-                foreach (var gauge in gauges)
-                    output.SetOutput(gauge.Name, gauge.Min + (gauge.Max - gauge.Min) * i / steps);
-                await delay(TimeSpan.FromMilliseconds(60), cancellationToken);
-            }
+                for (var i = 1; i <= SweepSteps; i++)
+                {
+                    SetGauges(output, gauges, i);
+                    await delay(SweepStep, cancellationToken);
+                }
 
-            // 3. lamp chase, one at a time
-            foreach (var lamp in lamps)
-            {
-                output.SetOutput(lamp.Name, lamp.Max);
-                await delay(TimeSpan.FromMilliseconds(150), cancellationToken);
-                output.SetOutput(lamp.Name, lamp.Min);
+                await delay(TimeSpan.FromMilliseconds(400), cancellationToken);
+                for (var i = SweepSteps - 1; i >= 0; i--)
+                {
+                    SetGauges(output, gauges, i);
+                    await delay(SweepStep, cancellationToken);
+                }
+
+                await delay(TimeSpan.FromMilliseconds(400), cancellationToken);
             }
         }
         finally

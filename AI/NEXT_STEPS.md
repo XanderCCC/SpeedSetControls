@@ -33,7 +33,7 @@
 
 - Emulator unit readouts (mph / bar) and a nine-notch handle picker. New optional `unit` and `notches` fields in `config\sim-mapping.json`.
 - Debug window (button in the main window) and file logging: every protocol line (TX/RX, including PING/PONG), sim writes and app messages go to `logs\cabdesk-<date>.log` beside the exe. The newest 20 files are kept.
-- Run `dotnet build` then `dotnet test tests\CabDesk.Core.Tests` (242 expected; the new app-settings tests are included), then try the emulator and the Debug window.
+- Run `dotnet build` then `dotnet test tests\CabDesk.Core.Tests` (243 expected; the new app-settings tests are included), then try the emulator and the Debug window.
 
 ## Door clusters (30 Nov, needs build and test)
 

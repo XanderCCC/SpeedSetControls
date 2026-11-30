@@ -465,7 +465,7 @@ public partial class MainWindow : Window
         SelfTestButton.IsEnabled = false;
         _testCts = new CancellationTokenSource();
         var token = _testCts.Token;
-        Log("Panel self-test: lamps on, gauge sweep, lamp chase...");
+        Log("Panel self-test: lamps held on, blink, slow gauge sweeps...");
         bridge.OutputsHeld = true;
         try
         {

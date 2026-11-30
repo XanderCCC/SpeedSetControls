@@ -43,7 +43,7 @@
             <CheckBox x:Name="AutoBox" Content="Connect automatically" Margin="18,0,0,0" VerticalAlignment="Center"
                       ToolTip="Keeps trying in the background until the sim is up, and reconnects if the connection drops." />
             <CheckBox x:Name="SelfTestBox" Content="Panel self-test" Margin="18,0,0,0" VerticalAlignment="Center"
-                      ToolTip="When a USB panel comes online: light every lamp, sweep every gauge, then chase the lamps one by one." />
+                      ToolTip="When a USB panel comes online: hold every lamp on for 2 seconds, blink them, then sweep every gauge slowly through its full range." />
             <Button x:Name="EmulatorButton" Content="Show emulator" Margin="18,0,0,0" Padding="12,3"
                     IsEnabled="False" Click="OnEmulatorClick" />
             <ToggleButton x:Name="EngineerBox" Content="Engineer tools" Margin="8,0,0,0" Padding="12,3"

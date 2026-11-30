@@ -40,7 +40,7 @@ public partial class MainWindow : Window
 
     private bool MappingForced =>
         !string.IsNullOrEmpty(Path.GetFileName(_settings.MappingFile ?? ""))
-        && File.Exists(Path.Combine(AppContext.BaseDirectory, Path.GetFileName(_settings.MappingFile)));
+        && File.Exists(Path.Combine(AppContext.BaseDirectory, Path.GetFileName(_settings.MappingFile)!));
 
     private static readonly string SettingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
 

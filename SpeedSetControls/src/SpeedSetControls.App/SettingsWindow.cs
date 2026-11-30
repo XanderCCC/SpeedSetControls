@@ -51,6 +51,10 @@ public sealed class SettingsWindow : Window
             "On: the sim decides when the dial lights are on (Classic: instrument lights on the touch screen; TSW: master key). Off: you decide with the box below.",
             v =>
             {
+                // Handing control to the user: keep the lights exactly as the sim had them (the box shows that state).
+                if (!v)
+                    _settings.DialLightsManualOn = _manualOn.IsChecked == true;
+
                 _settings.DialLightsFollowSim = v;
                 Refresh();
             });

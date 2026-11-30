@@ -1,0 +1,99 @@
+<Window x:Class="CabDesk.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cab Desk" Height="720" Width="980" MinWidth="720" MinHeight="420"
+        Background="#F3F3F3"
+        Closing="OnClosing">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Status: the one thing a driver needs to see -->
+        <Border Grid.Row="0" Background="White" CornerRadius="10" Padding="18,14" BorderBrush="#DDD" BorderThickness="1">
+            <DockPanel LastChildFill="True">
+                <Button x:Name="ConnectButton" DockPanel.Dock="Right" Content="Connect" Width="120" Height="38"
+                        FontSize="14" VerticalAlignment="Center" Click="OnConnectClick" />
+                <Ellipse x:Name="StatusDot" DockPanel.Dock="Left" Width="20" Height="20" Fill="#9A9A9A"
+                         VerticalAlignment="Center" Margin="0,0,14,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="StatusText" FontSize="20" FontWeight="SemiBold" Text="Not connected" />
+                    <TextBlock x:Name="DetailText" FontSize="13" Foreground="#555" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Everyday settings -->
+        <WrapPanel Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Simulator" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox x:Name="BackendBox" Width="170" SelectedIndex="0" VerticalAlignment="Center">
+                <ComboBoxItem Content="Test sim" />
+                <ComboBoxItem Content="Train Simulator Classic" />
+                <ComboBoxItem Content="Train Sim World" />
+            </ComboBox>
+            <TextBlock Text="Panels" VerticalAlignment="Center" Margin="18,0,8,0" />
+            <ComboBox x:Name="PanelsBox" Width="120" SelectedIndex="0" VerticalAlignment="Center">
+                <ComboBoxItem Content="None" />
+                <ComboBoxItem Content="Emulator" />
+                <ComboBoxItem Content="USB panels" />
+            </ComboBox>
+            <CheckBox x:Name="AutoBox" Content="Connect automatically" Margin="18,0,0,0" VerticalAlignment="Center"
+                      ToolTip="Keeps trying in the background until the sim is up, and reconnects if the connection drops." />
+            <CheckBox x:Name="SelfTestBox" Content="Panel self-test" Margin="18,0,0,0" VerticalAlignment="Center"
+                      ToolTip="When a USB panel comes online: light every lamp, sweep every gauge, then chase the lamps one by one." />
+            <Button x:Name="EmulatorButton" Content="Show emulator" Margin="18,0,0,0" Padding="12,3"
+                    IsEnabled="False" Click="OnEmulatorClick" />
+            <ToggleButton x:Name="EngineerBox" Content="Engineer tools" Margin="8,0,0,0" Padding="12,3"
+                          ToolTip="Live values, log, controller dump and change recording" />
+        </WrapPanel>
+
+        <!-- Engineer toolbar -->
+        <WrapPanel x:Name="EngineerBar" Grid.Row="2" Margin="0,10,0,0" Visibility="Collapsed">
+            <Button x:Name="DumpButton" Content="Dump controllers" Padding="10,3" IsEnabled="False" Click="OnDumpClick" />
+            <ToggleButton x:Name="RecordButton" Content="Record changes" Margin="8,0,0,0" Padding="10,3"
+                          IsEnabled="False" Click="OnRecordClick"
+                          ToolTip="Logs every change to a cab control while you operate it in the sim" />
+            <ToggleButton x:Name="PlugSimBox" Content="Simulate plugging panels" Margin="14,0,0,0" Padding="10,3"
+                          Click="OnPlugSimClick"
+                          ToolTip="Emulator only: unplug and replug emulated panels while connected, to test offline handling, health checks and the self-test" />
+            <StackPanel x:Name="PlugPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="10,0,0,0">
+                <TextBlock Text="Plugged in:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <CheckBox x:Name="PlugLeft" Content="LEFT" Tag="Left" IsChecked="True" Margin="0,0,8,0" VerticalAlignment="Center" Click="OnPlugClick" />
+                <CheckBox x:Name="PlugCentre" Content="CENTRE" Tag="Centre" IsChecked="True" Margin="0,0,8,0" VerticalAlignment="Center" Click="OnPlugClick" />
+                <CheckBox x:Name="PlugRight" Content="RIGHT" Tag="Right" IsChecked="True" Margin="0,0,8,0" VerticalAlignment="Center" Click="OnPlugClick" />
+            </StackPanel>
+            <Button x:Name="SelfTestButton" Content="Run self-test" Margin="8,0,0,0" Padding="10,3" IsEnabled="False"
+                    Click="OnSelfTestClick" ToolTip="Lights every lamp and sweeps every gauge on the panels now" />
+            <Button x:Name="TestPageButton" Content="Test page" Margin="8,0,0,0" Padding="10,3" IsEnabled="False"
+                    Click="OnTestPageClick" ToolTip="Drive every lamp and gauge by hand and watch every button, switch and selector respond" />
+            <Button Content="Debug window" Margin="8,0,0,0" Padding="10,3" Click="OnDebugClick"
+                    ToolTip="Live protocol traffic and sim writes. Everything is also saved in the logs folder beside the exe." />
+            <Button Content="Reload mapping" Margin="8,0,0,0" Padding="10,3" Click="OnReloadClick" />
+        </WrapPanel>
+
+        <!-- Driver view -->
+        <Border x:Name="OverviewCard" Grid.Row="3" Margin="0,14,0,0" Background="White" CornerRadius="10" Padding="18"
+                BorderBrush="#DDD" BorderThickness="1" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock x:Name="HintText" FontSize="14" TextWrapping="Wrap" />
+                <TextBlock Text="Last event" FontSize="11" Foreground="#888" Margin="0,16,0,2" />
+                <TextBlock x:Name="LastMessage" FontSize="12" Foreground="#444" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Engineer view -->
+        <TabControl x:Name="Tabs" Grid.Row="3" Margin="0,12,0,0" Visibility="Collapsed">
+            <TabItem Header="Live values">
+                <TextBox x:Name="LiveBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Padding="6"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+            </TabItem>
+            <TabItem Header="Log">
+                <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" Padding="6"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

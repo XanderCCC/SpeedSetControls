@@ -1,0 +1,916 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using CabDesk.Core.Connection;
+using CabDesk.Core.Definitions;
+using CabDesk.Core.Emulation;
+using CabDesk.Core.Logging;
+using CabDesk.Core.Mapping;
+using CabDesk.Core.Protocol;
+using CabDesk.Core.Settings;
+using CabDesk.Core.Sim;
+using CabDesk.Core.Sim.RailDriver;
+using CabDesk.Core.Sim.Tsw;
+
+namespace CabDesk.App;
+
+/// <summary>
+/// Main window. Simple view: one status card (connected or not, which panels are online) and a Connect button, with
+/// automatic connecting and reconnecting. Engineer tools (live values, log, dump, record) are one toggle away.
+/// </summary>
+public partial class MainWindow : Window
+{
+    // Train Simulator Classic (RailDriver) and the test sim share one mapping; TSW's HTTP API has its own, because
+    // its controller names are API paths.
+    private string MappingPath => Path.Combine(
+        AppContext.BaseDirectory,
+        BackendBox.SelectedIndex == 2 ? "sim-mapping-tsw.json" : "sim-mapping.json");
+
+    private static readonly string SettingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
+
+    private readonly PanelCatalogue _catalogue = PanelCatalogue.LoadDefault();
+    private readonly DispatcherTimer _uiTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+
+    private MappingConfig? _config;
+    private ISimBackend? _sim;
+    private SimBridge? _bridge;
+    private CancellationTokenSource? _cts;
+    private ConnectionManager? _manager;
+    private SimMapper? _mapper;
+    private FileLogger? _fileLog;
+    private DebugWindow? _debugWindow;
+    private EmulatorWindow? _emuWindow;
+    private readonly List<EmulatedModule> _emuModules = new();
+
+    // Automatic connecting: keep trying until the sim is up, and reconnect if it drops. A manual Disconnect pauses
+    // it until Connect is pressed again.
+    private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private bool _connecting;
+    private bool _autoPaused = true; // nothing connects until the user presses Connect
+    private int _failedAttempts;
+    private string _mappingName = "";
+    private readonly AppSettings _settings;
+    private bool _loading = true;
+
+    // Panel self-test: runs once per module each time it comes online (USB panels), or on demand.
+    private readonly HashSet<ModuleId> _tested = new();
+    private bool _selfTesting;
+    private CancellationTokenSource? _testCts;
+
+    // "Record changes": log every change to a cab control, so operating the cab is all that is needed to see its values.
+    private readonly DispatcherTimer _recordTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private Dictionary<string, double>? _recordLast;
+    private string[] _recordNames = Array.Empty<string>();
+    private string? _recordFile;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        try
+        {
+            _fileLog = new FileLogger(Path.Combine(AppContext.BaseDirectory, "logs"));
+            Log($"Logging to {_fileLog.FilePath}");
+        }
+        catch (Exception ex)
+        {
+            Log($"File logging is off: {ex.Message}");
+        }
+
+        _settings = AppSettings.Load(SettingsPath);
+        BackendBox.SelectedIndex = _settings.Backend;
+        PanelsBox.SelectedIndex = _settings.Panels;
+        AutoBox.IsChecked = _settings.AutoConnect;
+        SelfTestBox.IsChecked = _settings.SelfTest;
+        EngineerBox.IsChecked = _settings.EngineerMode;
+        ApplyEngineerMode();
+        _loading = false;
+
+        _uiTimer.Tick += (_, _) => RefreshLive();
+        _recordTimer.Tick += (_, _) => RecordTick();
+        _autoTimer.Tick += (_, _) => AutoTick();
+        LoadMapping();
+
+        BackendBox.SelectionChanged += (_, _) =>
+        {
+            SaveSettings();
+            if (_sim is null)
+                LoadMapping();
+            ShowDisconnected();
+        };
+        PanelsBox.SelectionChanged += (_, _) => SaveSettings();
+        SelfTestBox.Click += (_, _) => SaveSettings();
+        AutoBox.Click += (_, _) =>
+        {
+            SaveSettings();
+            ShowDisconnected();
+        };
+        EngineerBox.Click += (_, _) =>
+        {
+            ApplyEngineerMode();
+            SaveSettings();
+        };
+
+        ShowDisconnected();
+        _autoTimer.Start();
+    }
+
+    private void SaveSettings()
+    {
+        if (_loading)
+            return;
+
+        _settings.Backend = Math.Max(0, BackendBox.SelectedIndex);
+        _settings.Panels = Math.Max(0, PanelsBox.SelectedIndex);
+        _settings.AutoConnect = AutoBox.IsChecked == true;
+        _settings.SelfTest = SelfTestBox.IsChecked == true;
+        _settings.EngineerMode = EngineerBox.IsChecked == true;
+        _settings.Save(SettingsPath);
+    }
+
+    private void ApplyEngineerMode()
+    {
+        var engineer = EngineerBox.IsChecked == true;
+        EngineerBar.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
+        Tabs.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
+        OverviewCard.Visibility = engineer ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void LoadMapping()
+    {
+        try
+        {
+            _config = MappingConfig.Load(MappingPath);
+            Log($"Loaded mapping: {MappingPath}");
+            Log($"  {_config.Entries.Count} mappings, poll {_config.PollHz} Hz");
+        }
+        catch (Exception ex)
+        {
+            _config = null;
+            Log($"Could not load mapping '{MappingPath}': {ex.Message}");
+        }
+    }
+
+    // Each TSW train can expose different controls, so there is one sim-mapping-tsw*.json per train. Use the one whose
+    // controllers best match what the connected train actually offers.
+    private string _lastPickedMapping = "";
+
+    private MappingConfig PickTswMapping(MappingConfig current, ISimBackend sim)
+    {
+        var present = sim.Controllers.Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        var best = current;
+        var bestFile = Path.GetFileName(MappingPath);
+        var bestScore = current.Entries.Count(e => present.Contains(e.Controller));
+
+        foreach (var file in Directory.GetFiles(AppContext.BaseDirectory, "sim-mapping-tsw*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var candidate = MappingConfig.Load(file);
+                var score = candidate.Entries.Count(e => present.Contains(e.Controller));
+                Log($"  {Path.GetFileName(file)}: {score} of {candidate.Entries.Count} mapped controllers exist on this train");
+                if (score > bestScore)
+                {
+                    best = candidate;
+                    bestFile = Path.GetFileName(file);
+                    bestScore = score;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"  {Path.GetFileName(file)}: skipped ({ex.Message})");
+            }
+        }
+
+        Log($"Using mapping {bestFile} for this train.");
+        _lastPickedMapping = bestFile;
+        return best;
+    }
+
+    private void OnReloadClick(object sender, RoutedEventArgs e)
+    {
+        if (_sim is not null)
+        {
+            Log("Disconnect first, then reload the mapping.");
+            return;
+        }
+
+        LoadMapping();
+        ShowDisconnected();
+    }
+
+    private async void OnConnectClick(object sender, RoutedEventArgs e)
+    {
+        if (_sim is not null)
+        {
+            _autoPaused = true; // the user chose to disconnect: do not reconnect behind their back
+            Disconnect();
+            return;
+        }
+
+        _autoPaused = false;
+        await ConnectAsync(false);
+    }
+
+    private async void AutoTick()
+    {
+        if (AutoBox.IsChecked != true || _autoPaused || _sim is not null || _connecting)
+            return;
+
+        await ConnectAsync(true);
+    }
+
+    private async Task ConnectAsync(bool automatic)
+    {
+        if (_connecting || _sim is not null)
+            return;
+
+        if (_config is null)
+        {
+            LoadMapping(); // maybe the file was fixed since
+            if (_config is null)
+            {
+                _autoPaused = true; // retrying every few seconds cannot fix a bad file; Connect or Reload resumes
+                Log($"No valid mapping loaded; fix {Path.GetFileName(MappingPath)} and press Connect.");
+                SetStatus(Dot.Red, "Mapping file problem", $"Could not read {Path.GetFileName(MappingPath)}. Engineer tools > Log has the details.");
+                return;
+            }
+        }
+
+        _connecting = true;
+        var config = _config;
+        ISimBackend sim = BackendBox.SelectedIndex switch
+        {
+            1 => new RailDriverBackend(config.RailDriverDllPath),
+            2 => new TswBackend(config.TswBaseUrl, config.TswKeyFile),
+            _ => new TestSimBackend(config.Entries.Select(m => m.Controller)),
+        };
+
+        ConnectButton.IsEnabled = false;
+        SetStatus(Dot.Amber, $"Connecting to {sim.Name}...", "");
+
+        try
+        {
+            await Task.Run(sim.Connect);
+        }
+        catch (Exception ex)
+        {
+            sim.Dispose();
+            _failedAttempts++;
+
+            // Automatic retries every few seconds would flood the log: say it on the first failure, then now and then.
+            if (!automatic || _failedAttempts == 1 || _failedAttempts % 10 == 0)
+            {
+                var suffix = automatic ? $"\nStill trying every few seconds (attempt {_failedAttempts})." : "";
+                Log($"{sim.Name}: could not connect.\n{ex.Message}{suffix}");
+            }
+
+            _connecting = false;
+            ConnectButton.IsEnabled = true;
+            ShowDisconnected();
+            return;
+        }
+
+        if (sim is TswBackend)
+            config = PickTswMapping(config, sim);
+        _mappingName = sim is TswBackend ? _lastPickedMapping : "";
+
+        SimMapper mapper;
+        try
+        {
+            mapper = new SimMapper(_catalogue, config);
+        }
+        catch (Exception ex)
+        {
+            Log($"Mapping error: {ex.Message}");
+            sim.Dispose();
+            _connecting = false;
+            ConnectButton.IsEnabled = true;
+            _autoPaused = true; // retrying cannot fix a bad mapping file
+            SetStatus(Dot.Red, "Mapping file problem", ex.Message);
+            return;
+        }
+
+        _failedAttempts = 0;
+        Log($"Connected to {sim.Name}: {sim.Controllers.Count} controllers.");
+        if (sim is RailDriverBackend rd)
+            Log($"  DLL: {rd.LoadedDllPath}");
+        ReportIssues(config.Validate(_catalogue, sim.Controllers.Select(c => c.Name)));
+
+        var manager = new ConnectionManager(_catalogue);
+        manager.Log += text => Dispatcher.InvokeAsync(() => Log(text));
+        manager.StatusChanged += () => Dispatcher.InvokeAsync(() =>
+        {
+            UpdateStatus();
+            CheckSelfTest();
+        });
+        manager.Traffic += (who, outgoing, line) =>
+        {
+            var category = outgoing ? "TX" : "RX";
+            _fileLog?.Write(category, $"{who}: {line}");
+            if (_debugWindow is not null)
+                Dispatcher.InvokeAsync(() => _debugWindow?.AddLine(category, $"{who}: {line}"));
+        };
+        _manager = manager;
+        _mapper = mapper;
+
+        _sim = sim;
+        var simBridge = new SimBridge(sim, mapper, manager);
+        manager.InputChanged += (control, value) => simBridge.HandlePanelInput(control, value);
+        simBridge.Written += (controller, value, ok) =>
+        {
+            var text = $"WRITE {controller} = {value:0.####} ({(ok ? "sim accepted" : "sim REFUSED")})";
+            _fileLog?.Write("SIM", text);
+            Dispatcher.BeginInvoke(() =>
+            {
+                _debugWindow?.AddLine("SIM", text);
+                if (_recordTimer.IsEnabled)
+                    ShowOnScreen(text);
+            });
+        };
+        _bridge = simBridge;
+        _bridge.Faulted += ex => Dispatcher.Invoke(() =>
+        {
+            Log($"Polling stopped: {ex.Message}");
+            Disconnect(); // automatic mode reconnects on the next tick
+        });
+
+        _cts = new CancellationTokenSource();
+        var bridge = _bridge;
+        var token = _cts.Token;
+        _ = Task.Run(() => bridge.RunAsync(config.PollHz, token));
+        _uiTimer.Start();
+
+        ConnectButton.Content = "Disconnect";
+        ConnectButton.IsEnabled = true;
+        DumpButton.IsEnabled = true;
+        RecordButton.IsEnabled = true;
+        SelfTestButton.IsEnabled = true;
+        TestPageButton.IsEnabled = true;
+        PanelsBox.IsEnabled = false;
+        BackendBox.IsEnabled = false;
+        StartPanels(manager);
+        UpdateStatus();
+        _connecting = false;
+    }
+
+    private void Disconnect()
+    {
+        StopRecording();
+        RecordButton.IsEnabled = false;
+        SelfTestButton.IsEnabled = false;
+        TestPageButton.IsEnabled = false;
+        _testWindow?.Close();
+        _testCts?.Cancel();
+        _tested.Clear();
+        StopPanels();
+        PanelsBox.IsEnabled = true;
+        BackendBox.IsEnabled = true;
+        _uiTimer.Stop();
+        _cts?.Cancel();
+        _cts = null;
+        _bridge = null;
+
+        _sim?.Dispose();
+        _sim = null;
+
+        ConnectButton.Content = "Connect";
+        ConnectButton.IsEnabled = true;
+        DumpButton.IsEnabled = false;
+        Log("Disconnected.");
+        ShowDisconnected();
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        _autoTimer.Stop();
+        _autoPaused = true;
+        StopPanels();
+        _recordTimer.Stop();
+        _uiTimer.Stop();
+        _cts?.Cancel();
+        _sim?.Dispose();
+        _debugWindow?.Close();
+        _fileLog?.Dispose();
+    }
+
+    // USB panels: when a module comes online (or comes back after a replug), run the self-test on it once.
+    private void CheckSelfTest()
+    {
+        if (_manager is null || _selfTesting)
+            return;
+
+        var online = _manager.GetStatus().Where(x => x.Online).Select(x => x.Module).ToHashSet();
+        _tested.RemoveWhere(m => !online.Contains(m));
+
+        if (SelfTestBox.IsChecked != true || PanelsBox.SelectedIndex == 0)
+            return;
+
+        var fresh = online.Where(m => !_tested.Contains(m)).ToList();
+        if (fresh.Count == 0)
+            return;
+
+        foreach (var module in fresh)
+            _tested.Add(module);
+        _ = RunSelfTestAsync(fresh.Cast<ModuleId?>().ToList());
+    }
+
+    private TestWindow? _testWindow;
+
+    private void OnTestPageClick(object sender, RoutedEventArgs e)
+    {
+        if (_testWindow is not null)
+        {
+            _testWindow.Activate();
+            return;
+        }
+
+        var manager = _manager;
+        var bridge = _bridge;
+        if (manager is null || bridge is null)
+            return;
+
+        // The sim must not fight the sliders while the page is open.
+        bridge.OutputsHeld = true;
+        var window = new TestWindow(_catalogue, manager, () => OnSelfTestClick(this, new RoutedEventArgs()));
+        window.Closed += (_, _) =>
+        {
+            _testWindow = null;
+            if (!_selfTesting)
+                bridge.OutputsHeld = false;
+        };
+        _testWindow = window;
+        window.Show();
+        Log("Test page open: the sim is not driving the panels until it is closed.");
+    }
+
+    private void OnSelfTestClick(object sender, RoutedEventArgs e)
+    {
+        if (_manager is null || _selfTesting)
+            return;
+
+        _ = RunSelfTestAsync(new List<ModuleId?> { null });
+    }
+
+    private async Task RunSelfTestAsync(List<ModuleId?> modules)
+    {
+        var manager = _manager;
+        var bridge = _bridge;
+        if (manager is null || bridge is null || _selfTesting)
+            return;
+
+        _selfTesting = true;
+        SelfTestButton.IsEnabled = false;
+        _testCts = new CancellationTokenSource();
+        var token = _testCts.Token;
+        Log("Panel self-test: lamps on, gauge sweep, lamp chase...");
+        bridge.OutputsHeld = true;
+        try
+        {
+            foreach (var module in modules)
+                await PanelSelfTest.RunAsync(_catalogue, manager, module, token);
+            Log("Panel self-test finished.");
+        }
+        catch (OperationCanceledException)
+        {
+            Log("Panel self-test cancelled.");
+        }
+        finally
+        {
+            bridge.OutputsHeld = _testWindow is not null; // else the sim's values go back to the panels on the next poll
+            _selfTesting = false;
+            SelfTestButton.IsEnabled = _sim is not null;
+        }
+
+        CheckSelfTest(); // a panel may have come online while this ran
+    }
+
+    private CheckBox PlugBox(ModuleId id) => id switch
+    {
+        ModuleId.Left => PlugLeft,
+        ModuleId.Centre => PlugCentre,
+        _ => PlugRight,
+    };
+
+    private bool IsPlugged(ModuleId id) => PlugBox(id).IsChecked == true;
+
+    private void OnPlugSimClick(object sender, RoutedEventArgs e) =>
+        PlugPanel.Visibility = PlugSimBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+    // Builds an emulated panel and returns the host end of its (in-memory) USB cable.
+    private InMemoryTransport CreateEmulatedModule(ModuleId id)
+    {
+        var (host, device) = InMemoryTransport.CreatePair($"{id.ToWire()} emulator");
+        var emulated = new EmulatedModule(id, _catalogue, device);
+        emulated.Start();
+        _emuModules.Add(emulated);
+        return host;
+    }
+
+    // Plug or unplug an emulated panel while connected, like pulling its USB cable.
+    private void OnPlugClick(object sender, RoutedEventArgs e)
+    {
+        // Before connecting this just chooses which panels start plugged in.
+        if (_manager is null || sender is not CheckBox { Tag: string tag } box || !Enum.TryParse<ModuleId>(tag, out var id))
+            return;
+
+        if (box.IsChecked == true)
+        {
+            if (_emuModules.Any(m => m.Id == id))
+                return;
+            Log($"{id.ToWire()} emulated panel plugged in.");
+            _manager.AddTransport(CreateEmulatedModule(id));
+        }
+        else
+        {
+            var module = _emuModules.FirstOrDefault(m => m.Id == id);
+            if (module is null)
+                return;
+            Log($"{id.ToWire()} emulated panel unplugged.");
+            _emuModules.Remove(module);
+            module.Dispose(); // closes the cable: the link ends and the panel shows offline
+        }
+
+        RebuildEmulatorWindow();
+    }
+
+    // The emulator window shows the panels that are plugged in; rebuild it in the same place when that changes.
+    private void RebuildEmulatorWindow()
+    {
+        var old = _emuWindow;
+        Rect? bounds = old is null ? null : new Rect(old.Left, old.Top, old.Width, old.Height);
+        old?.Close();
+        _emuWindow = null;
+
+        if (_emuModules.Count == 0)
+        {
+            EmulatorButton.IsEnabled = false;
+            return;
+        }
+
+        ShowEmulator();
+        EmulatorButton.IsEnabled = true;
+        if (bounds is { } r && _emuWindow is not null)
+        {
+            _emuWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+            _emuWindow.Left = r.Left;
+            _emuWindow.Top = r.Top;
+            _emuWindow.Width = r.Width;
+            _emuWindow.Height = r.Height;
+        }
+    }
+
+    private void OnEmulatorClick(object sender, RoutedEventArgs e) => ShowEmulator();
+
+    private void ShowEmulator()
+    {
+        if (_emuWindow is not null)
+        {
+            _emuWindow.Activate();
+            return;
+        }
+
+        if (_emuModules.Count == 0)
+            return;
+
+        var window = new EmulatorWindow(_emuModules, _mapper);
+        window.Closed += (_, _) =>
+        {
+            _emuWindow = null;
+            EmulatorButton.IsEnabled = _emuModules.Count > 0;
+        };
+        _emuWindow = window;
+        window.Show();
+    }
+
+    private enum Dot { Grey, Amber, Green, Red }
+
+    private void SetStatus(Dot dot, string text, string detail)
+    {
+        StatusDot.Fill = new SolidColorBrush(dot switch
+        {
+            Dot.Green => Color.FromRgb(0x2E, 0xA0, 0x43),
+            Dot.Amber => Color.FromRgb(0xE0, 0xA0, 0x10),
+            Dot.Red => Color.FromRgb(0xCC, 0x3B, 0x3B),
+            _ => Color.FromRgb(0x9A, 0x9A, 0x9A),
+        });
+        StatusText.Text = text;
+        DetailText.Text = detail;
+    }
+
+    private string SimName => BackendBox.SelectedIndex switch
+    {
+        1 => "Train Simulator Classic",
+        2 => "Train Sim World",
+        _ => "the test sim",
+    };
+
+    // Not connected: say what is going on and what the user can do.
+    private void ShowDisconnected()
+    {
+        if (_sim is not null || _connecting)
+            return;
+
+        var waiting = AutoBox.IsChecked == true && !_autoPaused;
+        if (waiting)
+        {
+            SetStatus(Dot.Amber, $"Waiting for {SimName}",
+                BackendBox.SelectedIndex == 2
+                    ? "Start Train Sim World and load a train. The desk connects by itself as soon as the game is ready."
+                    : $"Start {SimName}. The desk connects by itself as soon as it is ready.");
+            HintText.Text = $"Nothing to do here: start {SimName} and drive. Connecting is automatic.";
+        }
+        else
+        {
+            SetStatus(Dot.Grey, "Not connected", "Choose the simulator and panels, then press Connect.");
+            HintText.Text = "Choose the simulator and panels, then press Connect. With Connect automatically ticked it keeps trying until the sim is up.";
+        }
+    }
+
+    private void OnDebugClick(object sender, RoutedEventArgs e)
+    {
+        if (_debugWindow is not null)
+        {
+            _debugWindow.Activate();
+            return;
+        }
+
+        var window = new DebugWindow(_fileLog?.FilePath, _fileLog?.Folder);
+        window.Closed += (_, _) => _debugWindow = null;
+        _debugWindow = window;
+        window.Show();
+    }
+
+    private void StartPanels(ConnectionManager manager)
+    {
+        switch (PanelsBox.SelectedIndex)
+        {
+            case 1:
+            {
+                foreach (var id in Enum.GetValues<ModuleId>().Where(IsPlugged))
+                {
+                    manager.AddTransport(CreateEmulatedModule(id));
+                    _tested.Add(id); // present from the start: no self-test, only panels plugged in later get one
+                }
+
+                ShowEmulator();
+                EmulatorButton.IsEnabled = _emuModules.Count > 0;
+                break;
+            }
+
+            case 2:
+                manager.EnableSerialScan(true);
+                Log("Looking for panels on the USB serial ports...");
+                break;
+        }
+
+        manager.Start();
+    }
+
+    private void StopPanels()
+    {
+        _manager?.Shutdown();
+        _manager = null;
+
+        foreach (var module in _emuModules)
+            module.Dispose();
+        _emuModules.Clear();
+
+        _emuWindow?.Close();
+        _emuWindow = null;
+        EmulatorButton.IsEnabled = false;
+    }
+
+    private void UpdateStatus()
+    {
+        if (_sim is null)
+            return;
+
+        var detail = "";
+        var allPanels = true;
+        if (PanelsBox.SelectedIndex != 0 && _manager is not null)
+        {
+            var status = _manager.GetStatus();
+            var online = status.Where(x => x.Online).Select(x => x.Module.ToWire()).ToList();
+            allPanels = online.Count == status.Count && online.Count > 0;
+            detail = online.Count == 0
+                ? "Panels: none online yet."
+                : $"Panels online: {string.Join(", ", online)}";
+        }
+        else
+        {
+            detail = "No panels selected.";
+        }
+
+        if (_mappingName.Length > 0)
+            detail += $"  Mapping: {_mappingName}";
+
+        SetStatus(allPanels ? Dot.Green : Dot.Amber, $"Connected to {_sim.Name}", detail);
+        HintText.Text = $"You are connected to {_sim.Name}. Drive from the desk; the lamps and gauges follow the sim.";
+    }
+
+    private void RefreshLive()
+    {
+        if (_bridge is null)
+            return;
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"{"Panel control",-18}{"Sim controller",-28}{"Sim value",14}  {"-> panel",8}");
+        sb.AppendLine(new string('-', 70));
+        foreach (var row in _bridge.Snapshot())
+        {
+            var sim = row.SimValue is { } v ? v.ToString("0.####") : "-";
+            var panel = row.PanelValue is { } p ? p.ToString() : "-";
+            sb.AppendLine($"{row.Control,-18}{row.Controller,-28}{sim,14}  {panel,8}");
+        }
+
+        LiveBox.Text = sb.ToString();
+    }
+
+    private async void OnDumpClick(object sender, RoutedEventArgs e)
+    {
+        var sim = _sim;
+        if (sim is null)
+            return;
+
+        DumpButton.IsEnabled = false;
+        var isTsw = sim is TswBackend;
+        var path = Path.Combine(AppContext.BaseDirectory, isTsw ? "tsw-controllers-dump.txt" : "controllers-dump.txt");
+        var controllers = sim.Controllers.ToList();
+        Log($"Dumping {controllers.Count} controllers to {path} ...");
+
+        try
+        {
+            // Off the UI thread: each TSW read is an HTTP call, and there can be hundreds.
+            var (text, failed) = await Task.Run(() =>
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine($"# {sim.Name}: {controllers.Count} controllers (name, min, max, current)");
+                var misses = 0;
+                var consecutive = 0;
+                foreach (var c in controllers)
+                {
+                    if (sim.TryRead(c.Name, out var current))
+                    {
+                        consecutive = 0;
+                        sb.AppendLine($"{c.Name,-32}{c.Min,12:0.####}{c.Max,12:0.####}{current,14:0.####}");
+                    }
+                    else
+                    {
+                        misses++;
+                        sb.AppendLine($"{c.Name,-32}{c.Min,12:0.####}{c.Max,12:0.####}{"(no value)",14}");
+                        if (++consecutive >= 15)
+                        {
+                            sb.AppendLine("# stopped: 15 reads in a row failed");
+                            break;
+                        }
+                    }
+                }
+
+                return (sb.ToString(), misses);
+            });
+
+            File.WriteAllText(path, text);
+            Log($"Dumped {controllers.Count} controllers to {path} ({failed} without a value)");
+            if (!isTsw)
+                Log(text.TrimEnd());
+        }
+        catch (Exception ex)
+        {
+            Log($"Could not dump: {ex.Message}");
+        }
+        finally
+        {
+            DumpButton.IsEnabled = _sim is not null;
+        }
+    }
+
+    // Controllers that move on their own (audio, pressures, meters, screens) would drown out the ones you operate.
+    private static bool IsNoise(string name) =>
+        name.StartsWith("AUD_", StringComparison.Ordinal)
+        || name.StartsWith("IDU", StringComparison.Ordinal)
+        || name.StartsWith("GSMR", StringComparison.Ordinal)
+        || (name.StartsWith("My", StringComparison.Ordinal) && name != "MyHorn" && !name.Contains("AWS", StringComparison.Ordinal))
+        || name is "Ammeter" or "Current" or "VirtualAmmeter" or "Adhesion" or "AuxAirPressure" or "SaveCount"
+            or "CarSlider" or "DestinationControl";
+
+    private void OnRecordClick(object sender, RoutedEventArgs e)
+    {
+        if (RecordButton.IsChecked == true)
+            StartRecording();
+        else
+            StopRecording();
+    }
+
+    private void StartRecording()
+    {
+        if (_bridge is null || _sim is null)
+        {
+            RecordButton.IsChecked = false;
+            return;
+        }
+
+        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !IsNoise(n)).ToArray();
+        _recordLast = _bridge.ReadValues(_recordNames);
+        _recordFile = Path.Combine(AppContext.BaseDirectory, $"changes-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        Log($"Recording changes to {_recordFile}");
+        Log("  Operate the cab controls one at a time and pause a second between them. Press Record changes again to stop.");
+        _recordTimer.Start();
+    }
+
+    private void StopRecording()
+    {
+        if (!_recordTimer.IsEnabled)
+            return;
+
+        _recordTimer.Stop();
+        _recordLast = null;
+        RecordButton.IsChecked = false;
+        Log($"Stopped recording. Changes saved in {_recordFile}");
+    }
+
+    private bool _recordBusy;
+
+    private async void RecordTick()
+    {
+        var bridge = _bridge;
+        if (bridge is null || _recordLast is null || _recordBusy)
+            return;
+
+        // A full pass over a TSW cab takes seconds: read off the UI thread and skip ticks while one is running.
+        _recordBusy = true;
+        Dictionary<string, double> now;
+        try
+        {
+            var names = _recordNames;
+            now = await Task.Run(() => bridge.ReadValues(names));
+        }
+        finally
+        {
+            _recordBusy = false;
+        }
+
+        if (_recordLast is null)
+            return; // stopped while reading
+
+        var lines = new List<string>();
+        foreach (var (name, value) in now)
+        {
+            if (!_recordLast.TryGetValue(name, out var before))
+            {
+                _recordLast[name] = value;
+                continue;
+            }
+
+            // Fractional controls (handle, regulator-style) creep; ignore sub-1% wobble.
+            if (Math.Abs(value - before) < 0.01)
+                continue;
+
+            _recordLast[name] = value;
+            lines.Add($"{name,-28}{before,10:0.####} -> {value:0.####}");
+        }
+
+        if (lines.Count == 0)
+            return;
+
+        var stamp = DateTime.Now.ToString("HH:mm:ss.fff");
+        foreach (var line in lines)
+            Log(line);
+
+        try
+        {
+            File.AppendAllLines(_recordFile!, lines.Select(l => $"[{stamp}] {l}"));
+        }
+        catch (Exception ex)
+        {
+            Log($"Could not write {_recordFile}: {ex.Message}");
+            StopRecording();
+        }
+    }
+
+    private void ReportIssues(IReadOnlyList<MappingIssue> issues)
+    {
+        foreach (var issue in issues.Where(i => i.Severity != IssueSeverity.Info))
+            Log($"  {issue.Severity.ToString().ToUpperInvariant()}: {issue.Message}");
+
+        var check = issues.Count(i => i.Severity == IssueSeverity.Info && i.Message.Contains("check in game"));
+        var unmapped = issues.Count(i => i.Severity == IssueSeverity.Info && i.Message.Contains("no sim controller mapped"));
+        Log($"  {check} mappings to check in game, {unmapped} panel controls without a sim controller (see docs/MAPPING.md).");
+    }
+
+    private void Log(string message)
+    {
+        _fileLog?.Write("APP", message);
+        LastMessage.Text = message;
+        _debugWindow?.AddLine("APP", message);
+        ShowOnScreen(message);
+    }
+
+    private void ShowOnScreen(string message)
+    {
+        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        LogBox.ScrollToEnd();
+    }
+}

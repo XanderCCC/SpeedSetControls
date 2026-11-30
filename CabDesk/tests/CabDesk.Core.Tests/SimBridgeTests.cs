@@ -1,0 +1,368 @@
+using CabDesk.Core.Definitions;
+using CabDesk.Core.Mapping;
+using CabDesk.Core.Sim;
+
+namespace CabDesk.Core.Tests;
+
+public class SimBridgeTests
+{
+    private const string Json = """
+        { "mappings": [
+            { "control": "GAUGE_MR",   "controller": "MainRes",  "curve": [[0,0],[10,1000]] },
+            { "control": "LAMP_LINE",  "controller": "LineLight" },
+            { "control": "MASTER_KEY", "controller": "MasterKey" },
+            { "control": "SM_DOOR_RELEASE", "controller": "DoorL", "curve": [[0,0],[1,1]] },
+            { "control": "SM_DOOR_RELEASE", "controller": "DoorR", "curve": [[0,0],[1,1]] }
+        ] }
+        """;
+
+    private sealed class FakeSim : ISimBackend
+    {
+        public Dictionary<string, double> Values { get; } = new();
+        public List<(string Controller, double Value)> Writes { get; } = new();
+        public bool Connected { get; set; } = true;
+
+        public string Name => "Fake";
+        public bool IsConnected => Connected;
+        public IReadOnlyList<SimController> Controllers => Array.Empty<SimController>();
+        public void Connect() => Connected = true;
+        public void Disconnect() => Connected = false;
+        public void Dispose() { }
+
+        public bool TryRead(string controller, out double value) => Values.TryGetValue(controller, out value);
+
+        public bool TryWrite(string controller, double value)
+        {
+            Writes.Add((controller, value));
+            return true;
+        }
+    }
+
+    private sealed class ParallelFakeSim : ISimBackend, IParallelReadBackend
+    {
+        public string Name => "ParallelFake";
+        public bool IsConnected => true;
+        public IReadOnlyList<SimController> Controllers => Array.Empty<SimController>();
+        public void Connect() { }
+        public void Disconnect() { }
+        public void Dispose() { }
+        public bool TryRead(string controller, out double value)
+        {
+            value = controller.Length;
+            return controller != "Nope";
+        }
+        public bool TryWrite(string controller, double value) => true;
+    }
+
+    private sealed class RecordingPanels : IPanelOutput
+    {
+        public List<(string Control, int Value)> Sent { get; } = new();
+        public void SetOutput(string control, int value) => Sent.Add((control, value));
+    }
+
+    private static (SimBridge Bridge, FakeSim Sim, RecordingPanels Panels) Build()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        return (new SimBridge(sim, mapper, panels), sim, panels);
+    }
+
+    [Fact]
+    public void Toggle_button_flips_a_latching_sim_control_on_each_press_and_ignores_release()
+    {
+        var sim = new FakeSim();
+        var json = """{ "mappings": [ { "control": "CAB_LIGHT", "controller": "CabLights", "toggle": true } ] }""";
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(json));
+        var bridge = new SimBridge(sim, mapper, new RecordingPanels());
+        sim.Values["CabLights"] = 1;
+
+        bridge.HandlePanelInput("CAB_LIGHT", 1);
+        sim.Values["CabLights"] = sim.Writes[^1].Value;
+        bridge.HandlePanelInput("CAB_LIGHT", 0);
+        bridge.HandlePanelInput("CAB_LIGHT", 1);
+
+        Assert.Equal(new[] { 0.0, 1.0 }, sim.Writes.Select(w => w.Value).ToArray());
+    }
+
+    private const string ChordJson = """
+        { "mappings": [
+            { "control": "DS_ALL_RELEASE", "controller": "DoorL", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 } },
+            { "control": "DS_ALL_RELEASE", "controller": "DoorR", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 } }
+        ] }
+        """;
+
+    private static (SimBridge Bridge, FakeSim Sim, Action<TimeSpan> Advance) BuildChord()
+    {
+        var sim = new FakeSim();
+        var now = new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero);
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(ChordJson));
+        var bridge = new SimBridge(sim, mapper, new RecordingPanels(), () => now);
+        return (bridge, sim, step => { now += step; bridge.Tick(); });
+    }
+
+    [Fact]
+    public void Chord_sends_nothing_until_both_buttons_have_been_held_for_the_hold_time()
+    {
+        var (bridge, sim, advance) = BuildChord();
+
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 1);
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromMilliseconds(500));
+        Assert.Empty(sim.Writes);
+
+        advance(TimeSpan.FromMilliseconds(500));
+        Assert.Contains(("DoorL", 1.0), sim.Writes);
+        Assert.Contains(("DoorR", 1.0), sim.Writes);
+        Assert.Equal(2, sim.Writes.Count);
+    }
+
+    [Fact]
+    public void Chord_drops_as_soon_as_either_button_is_released_and_does_not_repeat_while_held()
+    {
+        var (bridge, sim, advance) = BuildChord();
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 1);
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromSeconds(1));
+        advance(TimeSpan.FromSeconds(1)); // still held: no further writes
+        Assert.Equal(2, sim.Writes.Count);
+
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 0); // let go of the enable button
+
+        Assert.Equal(new[] { ("DoorL", 1.0), ("DoorR", 1.0), ("DoorL", 0.0), ("DoorR", 0.0) }, sim.Writes.ToArray());
+    }
+
+    [Fact]
+    public void Chord_with_only_one_button_never_does_anything()
+    {
+        var (bridge, sim, advance) = BuildChord();
+
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromSeconds(5));
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 0);
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 1);
+        advance(TimeSpan.FromSeconds(5));
+
+        Assert.Empty(sim.Writes);
+    }
+
+    [Fact]
+    public void Chord_released_early_never_fires_and_the_hold_time_restarts_on_the_next_try()
+    {
+        var (bridge, sim, advance) = BuildChord();
+        bridge.HandlePanelInput("DS_DOOR_RELEASE", 1);
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromMilliseconds(900));
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 0);
+        Assert.Empty(sim.Writes);
+
+        bridge.HandlePanelInput("DS_ALL_RELEASE", 1);
+        advance(TimeSpan.FromMilliseconds(900)); // 900 ms into the new press, not 1800
+        Assert.Empty(sim.Writes);
+
+        advance(TimeSpan.FromMilliseconds(100));
+        Assert.Equal(2, sim.Writes.Count);
+    }
+
+    [Fact]
+    public void ReadValues_returns_only_controllers_the_sim_can_read()
+    {
+        var (bridge, sim, _) = Build();
+        sim.Values["DoorL"] = 1;
+        sim.Values["MasterKey"] = 0.5;
+
+        var values = bridge.ReadValues(new[] { "DoorL", "MasterKey", "Nope" });
+
+        Assert.Equal(2, values.Count);
+        Assert.Equal(1, values["DoorL"]);
+        Assert.Equal(0.5, values["MasterKey"]);
+    }
+
+    [Fact]
+    public void ReadValues_reads_in_parallel_when_the_backend_allows_it()
+    {
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        var bridge = new SimBridge(new ParallelFakeSim(), mapper, new RecordingPanels());
+        var names = Enumerable.Range(0, 200).Select(i => "Control" + i).Append("Nope").ToList();
+
+        var values = bridge.ReadValues(names);
+
+        Assert.Equal(200, values.Count);
+        Assert.Equal("Control7".Length, values["Control7"]);
+        Assert.False(values.ContainsKey("Nope"));
+    }
+
+    [Fact]
+    public void ReadValues_is_empty_when_not_connected()
+    {
+        var (bridge, sim, _) = Build();
+        sim.Values["DoorL"] = 1;
+        sim.Connected = false;
+
+        Assert.Empty(bridge.ReadValues(new[] { "DoorL" }));
+    }
+
+    [Fact]
+    public void Tick_sends_scaled_values_for_every_mapped_output()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 8.5;
+        sim.Values["LineLight"] = 1;
+
+        bridge.Tick();
+
+        Assert.Contains(("GAUGE_MR", 850), panels.Sent);
+        Assert.Contains(("LAMP_LINE", 255), panels.Sent);
+        Assert.Equal(2, panels.Sent.Count);
+    }
+
+    [Fact]
+    public void Tick_only_sends_changes()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 8.5;
+        sim.Values["LineLight"] = 0;
+
+        bridge.Tick();
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(2, panels.Sent.Count);
+
+        sim.Values["MainRes"] = 9.0;
+        bridge.Tick();
+
+        Assert.Equal(3, panels.Sent.Count);
+        Assert.Equal(("GAUGE_MR", 900), panels.Sent[^1]);
+    }
+
+    [Fact]
+    public void Tiny_sim_changes_below_one_permille_are_not_resent()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 8.500;
+        bridge.Tick();
+        var before = panels.Sent.Count;
+
+        sim.Values["MainRes"] = 8.503; // 850.3 per-mille still rounds to 850
+
+        bridge.Tick();
+
+        Assert.Equal(before, panels.Sent.Count);
+    }
+
+    [Fact]
+    public void ResendAll_pushes_every_output_again()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 8.5;
+        sim.Values["LineLight"] = 1;
+        bridge.Tick();
+        panels.Sent.Clear();
+
+        bridge.ResendAll();
+        bridge.Tick();
+
+        Assert.Equal(2, panels.Sent.Count);
+    }
+
+    [Fact]
+    public void Controllers_the_sim_does_not_report_are_skipped()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["LineLight"] = 1; // MainRes missing
+
+        bridge.Tick();
+
+        Assert.Equal(new[] { ("LAMP_LINE", 255) }, panels.Sent.ToArray());
+    }
+
+    [Fact]
+    public void Tick_does_nothing_while_the_sim_is_disconnected()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 8.5;
+        sim.Connected = false;
+
+        bridge.Tick();
+
+        Assert.Empty(panels.Sent);
+    }
+
+    [Fact]
+    public void Panel_input_is_written_to_the_sim()
+    {
+        var (bridge, sim, _) = Build();
+
+        bridge.HandlePanelInput("MASTER_KEY", 1);
+
+        Assert.Equal(new[] { ("MasterKey", 1.0) }, sim.Writes.ToArray());
+    }
+
+    [Fact]
+    public void Panel_input_can_fan_out_to_several_controllers()
+    {
+        var (bridge, sim, _) = Build();
+
+        bridge.HandlePanelInput("SM_DOOR_RELEASE", 1);
+
+        Assert.Contains(("DoorL", 1.0), sim.Writes);
+        Assert.Contains(("DoorR", 1.0), sim.Writes);
+        Assert.Equal(2, sim.Writes.Count);
+    }
+
+    [Fact]
+    public void Unmapped_panel_input_writes_nothing()
+    {
+        var (bridge, sim, _) = Build();
+
+        bridge.HandlePanelInput("DRA", 1);
+
+        Assert.Empty(sim.Writes);
+    }
+
+    [Fact]
+    public void Panel_input_is_ignored_while_the_sim_is_disconnected()
+    {
+        var (bridge, sim, _) = Build();
+        sim.Connected = false;
+
+        bridge.HandlePanelInput("MASTER_KEY", 1);
+
+        Assert.Empty(sim.Writes);
+    }
+
+    [Fact]
+    public void Snapshot_reports_latest_sim_and_panel_values()
+    {
+        var (bridge, sim, _) = Build();
+        sim.Values["MainRes"] = 8.5;
+
+        bridge.Tick();
+        var rows = bridge.Snapshot();
+
+        var mr = rows.Single(r => r.Control == "GAUGE_MR");
+        Assert.Equal("MainRes", mr.Controller);
+        Assert.Equal(8.5, mr.SimValue);
+        Assert.Equal(850, mr.PanelValue);
+
+        var line = rows.Single(r => r.Control == "LAMP_LINE");
+        Assert.Null(line.SimValue);   // sim never reported it
+        Assert.Null(line.PanelValue);
+    }
+
+    [Fact]
+    public async Task RunAsync_ticks_until_cancelled()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["MainRes"] = 5;
+        using var cts = new CancellationTokenSource();
+
+        var run = bridge.RunAsync(50, cts.Token);
+        for (var i = 0; i < 100 && panels.Sent.Count == 0; i++)
+            await Task.Delay(20);
+        cts.Cancel();
+        await run;
+
+        Assert.Contains(("GAUGE_MR", 500), panels.Sent);
+    }
+}

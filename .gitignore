@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+# files the app writes next to the exe
+logs/
+changes-*.txt
+*-dump.txt
+settings.json

@@ -1,0 +1,307 @@
+using System.IO.Ports;
+using CabDesk.Core.Definitions;
+using CabDesk.Core.Mapping;
+using CabDesk.Core.Protocol;
+
+namespace CabDesk.Core.Connection;
+
+/// <param name="Module">Which panel.</param>
+/// <param name="Online">True once it has identified itself.</param>
+/// <param name="Port">Port or emulator name while online.</param>
+/// <param name="Firmware">Version reported in its ID line.</param>
+public sealed record ModuleStatus(ModuleId Module, bool Online, string? Port, string? Firmware);
+
+/// <summary>
+/// Owns every panel connection. Panels are found by the ID they report, never by COM port number, so USB sockets
+/// don't matter. Works with real serial ports (<see cref="EnableSerialScan"/>) and in-memory transports for the emulator
+/// (<see cref="AddTransport"/>). Implements <see cref="IPanelOutput"/> so the sim bridge can drive lamps and gauges,
+/// and raises <see cref="InputChanged"/> for every panel input so the bridge can write it to the sim.
+/// Latest output values are kept and replayed when a panel (re)connects.
+/// </summary>
+public sealed class ConnectionManager : IPanelOutput, IDisposable
+{
+    private static readonly TimeSpan ScanInterval = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan RetryPortAfter = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(250);
+
+    private readonly PanelCatalogue _catalogue;
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly object _gate = new();
+    private readonly List<ModuleLink> _links = new();
+    private readonly Dictionary<ModuleId, ModuleLink> _online = new();
+    private readonly Dictionary<string, int> _outputs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _portTried = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _warnedControls = new(StringComparer.Ordinal);
+
+    private Timer? _timer;
+    private int _ticking;
+    private bool _scanSerial;
+    private bool _disposed;
+    private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
+
+    public ConnectionManager(PanelCatalogue catalogue, Func<DateTimeOffset>? clock = null)
+    {
+        _catalogue = catalogue;
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>Connection events and module diagnostics, as text. Raised on background threads.</summary>
+    public event Action<string>? Log;
+
+    /// <summary>Every raw protocol line, for debugging: link description, true = sent to the module, the line. Raised on background threads.</summary>
+    public event Action<string, bool, string>? Traffic;
+
+    /// <summary>A panel input changed (including the SYNC replay after connecting): control name, value.</summary>
+    public event Action<string, int>? InputChanged;
+
+    /// <summary>A panel came online or went away.</summary>
+    public event Action? StatusChanged;
+
+    /// <summary>Scan USB serial ports for panels (every few seconds while any are missing).</summary>
+    public void EnableSerialScan(bool enabled)
+    {
+        lock (_gate)
+            _scanSerial = enabled;
+    }
+
+    /// <summary>Starts the background tick (handshake retries, PINGs, timeouts, serial scan).</summary>
+    public void Start()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _timer is not null)
+                return;
+            _timer = new Timer(_ => Tick(), null, TickInterval, TickInterval);
+        }
+    }
+
+    /// <summary>Links a transport (emulator pipe or serial port) and starts the handshake.</summary>
+    public void AddTransport(IModuleTransport transport)
+    {
+        var link = new ModuleLink(transport, _catalogue, TryAccept, _clock);
+        link.Identified += OnIdentified;
+        link.InputReceived += OnInput;
+        link.Diagnostic += OnDiagnostic;
+        link.Traffic += (l, outgoing, line) => Traffic?.Invoke(Describe(l), outgoing, line);
+        link.Ended += OnEnded;
+
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                link.Dispose();
+                return;
+            }
+
+            _links.Add(link);
+        }
+
+        link.Start();
+    }
+
+    public IReadOnlyList<ModuleStatus> GetStatus()
+    {
+        lock (_gate)
+        {
+            return Enum.GetValues<ModuleId>()
+                .Select(id => _online.TryGetValue(id, out var link)
+                    ? new ModuleStatus(id, true, link.PortName, link.Firmware)
+                    : new ModuleStatus(id, false, null, null))
+                .ToList();
+        }
+    }
+
+    /// <summary>Sets a lamp (0..255) or gauge (0..1000). Remembered, and sent now if its panel is online.</summary>
+    public void SetOutput(string control, int value)
+    {
+        var def = _catalogue.Find(control);
+        if (def is null || !def.IsOutput)
+        {
+            bool first;
+            lock (_gate)
+                first = _warnedControls.Add(control);
+            if (first)
+                RaiseLog($"Ignoring output for '{control}': not a lamp or gauge in the catalogue.");
+            return;
+        }
+
+        value = Math.Clamp(value, def.Min, def.Max);
+
+        ModuleLink? link;
+        lock (_gate)
+        {
+            _outputs[control] = value;
+            _online.TryGetValue(def.Module, out link);
+        }
+
+        link?.Send(ToCommand(def, value));
+    }
+
+    /// <summary>One step of the background work. The timer calls this; tests call it directly with a fake clock.</summary>
+    public void Tick()
+    {
+        if (Interlocked.Exchange(ref _ticking, 1) == 1)
+            return;
+
+        try
+        {
+            ModuleLink[] links;
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
+                links = _links.ToArray();
+            }
+
+            foreach (var link in links)
+                link.Tick();
+
+            ScanSerialIfDue();
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _ticking, 0);
+        }
+    }
+
+    /// <summary>Puts every panel in a safe state (lamps off, gauges to zero), then closes all connections.</summary>
+    public void Shutdown()
+    {
+        ModuleLink[] links;
+        Timer? timer;
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            timer = _timer;
+            _timer = null;
+            links = _links.ToArray();
+            _links.Clear();
+            _online.Clear();
+        }
+
+        timer?.Dispose();
+
+        foreach (var link in links)
+        {
+            if (link.State == LinkState.Online && link.Module is { } module)
+            {
+                link.Send(new AllOffCommand());
+                foreach (var gauge in _catalogue.ForModule(module).Where(c => c.Kind == ControlKind.Gauge))
+                    link.Send(new GaugeCommand(gauge.Name, 0));
+            }
+
+            link.Dispose();
+        }
+
+        StatusChanged?.Invoke();
+    }
+
+    public void Dispose() => Shutdown();
+
+    private bool TryAccept(ModuleId module)
+    {
+        lock (_gate)
+            return !_online.ContainsKey(module);
+    }
+
+    private void OnIdentified(ModuleLink link)
+    {
+        if (link.Module is not { } module)
+            return;
+
+        List<ControlDefinition> pending;
+        lock (_gate)
+        {
+            _online[module] = link;
+            pending = _outputs.Keys
+                .Select(name => _catalogue.Find(name))
+                .Where(def => def is not null && def.Module == module)
+                .Select(def => def!)
+                .ToList();
+        }
+
+        RaiseLog($"{link.PortName}: {module.ToWire()} online (firmware {link.Firmware}).");
+
+        foreach (var def in pending)
+        {
+            int value;
+            lock (_gate)
+                value = _outputs[def.Name];
+            link.Send(ToCommand(def, value));
+        }
+
+        StatusChanged?.Invoke();
+    }
+
+    private void OnInput(ModuleLink link, InputMessage input)
+    {
+        bool current;
+        lock (_gate)
+            current = link.Module is { } module && _online.TryGetValue(module, out var online) && ReferenceEquals(online, link);
+
+        if (current)
+            InputChanged?.Invoke(input.Control, input.Value);
+    }
+
+    private void OnDiagnostic(ModuleLink link, string text) => RaiseLog($"{Describe(link)}: {text}");
+
+    private void OnEnded(ModuleLink link, string reason)
+    {
+        lock (_gate)
+        {
+            _links.Remove(link);
+            if (link.Module is { } module && _online.TryGetValue(module, out var online) && ReferenceEquals(online, link))
+                _online.Remove(module);
+            _portTried[link.PortName] = _clock();
+        }
+
+        RaiseLog($"{Describe(link)}: {reason}.");
+        StatusChanged?.Invoke();
+    }
+
+    private void ScanSerialIfDue()
+    {
+        var now = _clock();
+        lock (_gate)
+        {
+            if (!_scanSerial || now - _lastScan < ScanInterval || _online.Count >= Enum.GetValues<ModuleId>().Length)
+                return;
+            _lastScan = now;
+        }
+
+        string[] ports;
+        try
+        {
+            ports = SerialPort.GetPortNames();
+        }
+        catch
+        {
+            return;
+        }
+
+        Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
+        foreach (var port in ports)
+        {
+            lock (_gate)
+            {
+                var busy = _links.Any(l => l.PortName == port);
+                var triedRecently = _portTried.TryGetValue(port, out var tried) && now - tried < RetryPortAfter;
+                if (busy || triedRecently)
+                    continue;
+                _portTried[port] = now;
+            }
+
+            AddTransport(new SerialModuleTransport(port));
+        }
+    }
+
+    private static Message ToCommand(ControlDefinition def, int value) =>
+        def.Kind == ControlKind.Gauge ? new GaugeCommand(def.Name, value) : new LedCommand(def.Name, value);
+
+    private static string Describe(ModuleLink link) =>
+        link.Module is { } module ? $"{link.PortName} ({module.ToWire()})" : link.PortName;
+
+    private void RaiseLog(string text) => Log?.Invoke(text);
+}

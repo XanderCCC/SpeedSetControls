@@ -1,0 +1,102 @@
+{
+  "_comment": "Links each panel control (panels.json) to a TSC controller name (Armstrong Powerhouse Class 375, via raildriver64.dll). See docs/MAPPING.md. 'curve' = [from, to] points, interpolated and held flat past the ends: for panel inputs it converts panel value -> sim value, for outputs sim value -> panel value (gauges 0..1000, LEDs 0..255). 'check': true marks a guess to verify in game.",
+
+  "settings": {
+    "pollHz": 20,
+    "railDriverDllPath": "E:\\SteamLibrary\\steamapps\\common\\RailWorks\\plugins"
+  },
+
+  "mappings": [
+
+    { "control": "MASTER_KEY", "controller": "MasterKey" },
+
+    { "control": "REVERSER", "controller": "VirtualReverser", "curve": [[0, 0], [3, 3]],
+      "note": "Confirmed in game (changes log): VirtualReverser 0=OFF 1=F 2=N 3=R, same order as the panel selector." },
+
+    { "control": "HANDLE", "controller": "ThrottleAndBrake", "curve": [[0, -1], [1023, 1]],
+      "notches": [ { "name": "E", "value": -1 }, { "name": "B3", "value": -0.75 }, { "name": "B2", "value": -0.5 }, { "name": "B1", "value": -0.25 },
+                   { "name": "OFF", "value": 0 },
+                   { "name": "P1", "value": 0.25 }, { "name": "P2", "value": 0.5 }, { "name": "P3", "value": 0.75 }, { "name": "P4", "value": 1 } ],
+      "check": true, "note": "Sim range confirmed: -1 (E) to +1 (power 4), notches at every 0.25 (-1 E, -0.75/-0.5/-0.25 brake 3/2/1, 0 off, 0.25..1 power 1-4). Still a straight line over the raw handle range; calibrate the nine detent readings and replace with a stepped curve." },
+
+    { "control": "BRAKE_HOLD", "controller": "BrakeHold" },
+
+    { "control": "DS_ALL_RELEASE", "controller": "DoorReleaseLeft", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "Real-train rule: Door Release is held, then All Release (or SDO Release) is pressed with it; one button alone does nothing. The sim only sees the release after both have been held for a second, and it drops when either is let go. DS_DOOR_RELEASE itself has no sim control (it is the enable). DoorReleaseLeft/Right are momentary in the sim (seen 0 -> 1 -> 0)." },
+    { "control": "DS_ALL_RELEASE", "controller": "DoorReleaseRight", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "See the left-hand entry." },
+    { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseLeft", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed. One button closes both sides." },
+    { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseRight", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed." },
+    { "control": "LAMP_DS_DOOR_CLOSE", "controller": "DoorInterlockLight", "check": true,
+      "note": "Guess: the door close / interlock lamp follows the sim's DoorInterlockLight (0..1). Not seen lit yet; check in game." },
+
+    { "control": "CAB_LIGHT", "controller": "CabLightsPush", "toggle": true,
+      "note": "Confirmed in game: CabLightsPush is a latching state (1 = on), each press of the cab button flips it. The desk button is momentary, so 'toggle' flips the sim value on every press and ignores the release." },
+
+    { "control": "WHISTLE", "controller": "DepotWhistle",
+      "note": "The real whistle is an air whistle and DepotWhistle is the sim's. Not yet seen changing in a recording." },
+
+    { "control": "COUPLE", "controller": "Coupler" },
+
+    { "control": "LAMP_LINE", "controller": "LineLight",
+      "check": true, "note": "Real lamp = line supply available through the pantograph or third-rail shoe. LineLight read 0 in every dump, even while the train was powered and drawing about 230 A, so it may not be this lamp, or it may be inverted. Watch the line lamp in the cab." },
+
+    { "control": "SUNFLOWER", "controller": "AWS",
+      "note": "Mirrors the cab's sunflower: AWS is 1 after the self test and stays 1 (user saw the sunflower stay on), drops to 0 in the warning and when the reverser is off. Not the warning count." },
+
+    { "control": "GAUGE_SPEEDO", "controller": "MySpeedometerMPH", "curve": [[0, 0], [120, 1000]], "unit": "mph",
+      "check": true, "note": "Value is mph. The cab's speedometer face runs 0-120 mph (screenshot), so full needle travel = 120. Confirm your dial's end stop matches." },
+
+
+    { "control": "GAUGE_MR", "controller": "MyMainReservoirPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
+      "check": true, "note": "Bar. The cab's m.r./b.c. dial runs 0-10 bar with two needles on one face (screenshot). Confirm your dial's end stop matches." },
+
+    { "control": "GAUGE_BC", "controller": "MyBrakeCylinderPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
+      "check": true, "note": "Bar. Same 0-10 bar face as the main reservoir needle (the sim's own brake cylinder range is only 0-7, so this needle stays in the lower part of the dial)." },
+
+    { "control": "DRA",          "controller": "DRA", "note": "The panel plunger latches, so the sim sees a steady 0 or 1." },
+    { "control": "SAND",         "controller": "SanderButton" },
+    { "control": "AWS_RESET",    "controller": "MyAWSReset",
+      "note": "Cab-side button, like MyHorn. Recording showed the sim's own AWSReset only pulses as a result of MyAWSReset travelling 0 to 1; writing AWSReset directly did not clear the warning." },
+
+    { "control": "SPEEDSET_BTN", "controller": "SpeedSetButton",
+      "note": "Confirmed in game: momentary 0 -> 1 -> 0." },
+    { "control": "SPEEDSET_SW", "controller": "SpeedSetSw", "curve": [[0, -1], [1, 0], [2, 1]],
+      "note": "3-position rotary. Confirmed in game: +1 held raises SpeedSetNeedle, 0 at rest. DOWN=-1 lowers it (not seen moving the needle yet)." },
+
+    { "control": "UNCOUPLE", "controller": "UnCoupler" },
+
+    { "control": "HORN", "controller": "MyHorn", "curve": [[0, 0], [1, 1], [2, -1]],
+      "note": "Confirmed in game: lever UP = +1 (high tone), DOWN = -1 (low tone)." },
+
+    { "control": "WIPER", "controller": "WiperSwitch", "curve": [[0, 0], [3, 3]],
+      "note": "Confirmed in game: WiperSwitch 0..3 steps OFF, INT, SLOW, FAST like the panel rotary." },
+
+    { "control": "EMERGENCY_STOP", "controller": "EmergencyStop" }
+  ],
+
+  "unmapped": [
+    {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). No sim control found yet; the doc marks it latching and disconnected."},
+    {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim control found yet; may do nothing in the sim."},
+    {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. No sim lamp output found yet."},
+    {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
+    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
+    {"control": "LAMP_DRA", "note": "DRA lamp. No sim lamp output found yet (the DRA switch is mapped)."},
+    {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
+    { "control": "FAULT_ACK",       "note": "No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only)." },
+    { "control": "TPWS_ACK",        "note": "No TPWS controllers in the dump. AWSReset may serve as acknowledge; check in game." },
+    { "control": "TPWS_OVERRIDE",   "note": "No Train Stop Override controller in the dump." },
+    { "control": "LAMP_TPWS_BRAKE", "note": "No TPWS lamp controllers in the dump." },
+    { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },
+    { "control": "LAMP_MCB_VCB",    "note": "Only AUD_VCB (audio) in the dump; no MCB/VCB lamp." },
+    { "control": "DS_SDO_RELEASE", "note": "Selective door opening: on the real train and in TSW, not in Train Simulator Classic or RailDriver, so there is nothing to drive. Pressed with Door Release held, like All Release." },
+    { "control": "SM_SDO_RELEASE", "note": "See DS_SDO_RELEASE." },
+    { "control": "DS_DOOR_RELEASE", "note": "The enable button of the release chord. It has no sim control of its own; DS_ALL_RELEASE reads it." },
+    { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump." },
+    { "control": "SM_DOOR_RELEASE", "note": "Second-man door cluster is untested in the sim. DoorsOpenCloseLeft/Right (0..1) may be the sim's second-man controls; the real SDO rule is not in Train Simulator Classic." },
+    { "control": "SM_ALL_RELEASE",  "note": "See SM_DOOR_RELEASE." },
+    { "control": "SM_DOOR_CLOSE",   "note": "See SM_DOOR_RELEASE." },
+    { "control": "LAMP_SM_DOORS_OPEN",   "note": "See SM_DOOR_RELEASE." },
+    { "control": "LAMP_SM_DOOR_CLOSE",   "note": "See SM_DOOR_RELEASE." }
+  ]
+}

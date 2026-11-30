@@ -1,0 +1,267 @@
+using CabDesk.Core.Sim;
+
+namespace CabDesk.Core.Mapping;
+
+/// <summary>Where sim-driven values go: the connection manager (real or emulated panels) implements this.</summary>
+public interface IPanelOutput
+{
+    /// <summary>Sets an LED/lamp (0..255) or gauge (0..1000) output by control name.</summary>
+    void SetOutput(string control, int value);
+}
+
+/// <summary>Discards everything. Useful when only the sim side is being exercised.</summary>
+public sealed class NullPanelOutput : IPanelOutput
+{
+    public void SetOutput(string control, int value)
+    {
+    }
+}
+
+/// <summary>One row of <see cref="SimBridge.Snapshot"/>.</summary>
+public sealed record BridgeRow(string Control, string Controller, double? SimValue, int? PanelValue);
+
+/// <summary>
+/// Joins a sim backend and the panels using a <see cref="SimMapper"/>.
+/// Sim → panel: <see cref="Tick"/> reads every mapped controller and sends only values that changed.
+/// Panel → sim: <see cref="HandlePanelInput"/> writes the translated value(s).
+/// All backend access happens under one lock, so backends needn't be thread-safe.
+/// </summary>
+public sealed class SimBridge
+{
+    private readonly ISimBackend _sim;
+    private readonly SimMapper _mapper;
+    private readonly IPanelOutput _panels;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, double> _simValues = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _sent = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _down = new(StringComparer.Ordinal);
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly DateTimeOffset?[] _chordSince;
+    private readonly bool[] _chordOn;
+
+    public SimBridge(ISimBackend sim, SimMapper mapper, IPanelOutput panels, Func<DateTimeOffset>? clock = null)
+    {
+        _sim = sim;
+        _mapper = mapper;
+        _panels = panels;
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _chordSince = new DateTimeOffset?[mapper.Chords.Count];
+        _chordOn = new bool[mapper.Chords.Count];
+    }
+
+    /// <summary>Raised once if the polling loop in <see cref="RunAsync"/> dies from an exception.</summary>
+    public event Action<Exception>? Faulted;
+
+    /// <summary>Raised after every write to the sim (controller, value, whether the sim accepted it). For diagnostics.</summary>
+    public event Action<string, double, bool>? Written;
+
+    /// <summary>A panel input changed. Call from the connection manager for every <c>I</c> message.</summary>
+    public void HandlePanelInput(string control, int value)
+    {
+        var writes = _mapper.TranslateInput(control, value);
+
+        lock (_gate)
+        {
+            _down[control] = value; // chords need to know what is held, mapped or not
+
+            if (!_sim.IsConnected)
+                return;
+
+            foreach (var write in writes)
+            {
+                var target = write.Value;
+                if (write.Toggle && _sim.TryRead(write.Controller, out var current))
+                    target = Math.Abs(current - write.Value) < Math.Abs(current) ? 0 : write.Value;
+
+                Write(write.Controller, target);
+            }
+
+            EvaluateChords();
+        }
+    }
+
+    private void Write(string controller, double value)
+    {
+        var ok = _sim.TryWrite(controller, value);
+        Written?.Invoke(controller, value, ok);
+    }
+
+    /// <summary>
+    /// Chords (see <see cref="MappingEntry.Chord"/>): switch on once both buttons have been held for the hold time,
+    /// off as soon as either is released. Call with the gate held.
+    /// </summary>
+    private void EvaluateChords()
+    {
+        var chords = _mapper.Chords;
+        if (chords.Count == 0)
+            return;
+
+        var now = _clock();
+        for (var i = 0; i < chords.Count; i++)
+        {
+            var entry = chords[i];
+            var chord = entry.Chord!;
+            var both = _down.GetValueOrDefault(entry.Control) != 0 && _down.GetValueOrDefault(chord.With) != 0;
+
+            if (!both)
+            {
+                _chordSince[i] = null;
+                if (_chordOn[i])
+                {
+                    _chordOn[i] = false;
+                    var off = _mapper.ChordWrite(entry, active: false);
+                    Write(off.Controller, off.Value);
+                }
+
+                continue;
+            }
+
+            _chordSince[i] ??= now;
+            if (!_chordOn[i] && now - _chordSince[i]!.Value >= TimeSpan.FromMilliseconds(chord.HoldMs))
+            {
+                _chordOn[i] = true;
+                var on = _mapper.ChordWrite(entry, active: true);
+                Write(on.Controller, on.Value);
+            }
+        }
+    }
+
+    /// <summary>
+    /// While true the bridge keeps reading the sim but sends nothing to the panels (the self-test uses them). Setting it
+    /// back to false makes the next <see cref="Tick"/> send every output again.
+    /// </summary>
+    public bool OutputsHeld
+    {
+        get => _outputsHeld;
+        set
+        {
+            lock (_gate)
+            {
+                _outputsHeld = value;
+                if (!value)
+                    _sent.Clear();
+            }
+        }
+    }
+
+    private bool _outputsHeld;
+
+    /// <summary>Forget what was sent so the next <see cref="Tick"/> pushes every output again (call after a panel reconnects).</summary>
+    public void ResendAll()
+    {
+        lock (_gate)
+            _sent.Clear();
+    }
+
+    /// <summary>Reads the sim once and sends changed outputs to the panels.</summary>
+    public void Tick()
+    {
+        lock (_gate)
+        {
+            if (!_sim.IsConnected)
+                return;
+
+            EvaluateChords();
+
+            if (_outputsHeld)
+                return;
+
+            foreach (var binding in _mapper.Outputs)
+            {
+                if (!_sim.TryRead(binding.Controller, out var simValue))
+                    continue;
+
+                var name = binding.Control.Name;
+                _simValues[name] = simValue;
+
+                var panelValue = _mapper.TranslateOutput(binding, simValue);
+                if (_sent.TryGetValue(name, out var last) && last == panelValue)
+                    continue;
+
+                _sent[name] = panelValue;
+                _panels.SetOutput(name, panelValue);
+            }
+        }
+    }
+
+    /// <summary>Runs <see cref="Tick"/> at <paramref name="hz"/> until cancelled.</summary>
+    public async Task RunAsync(int hz, CancellationToken cancellationToken)
+    {
+        var period = TimeSpan.FromMilliseconds(1000.0 / Math.Clamp(hz, 1, 100));
+        using var timer = new PeriodicTimer(period);
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+                Tick();
+        }
+        catch (OperationCanceledException)
+        {
+            // normal shutdown
+        }
+        catch (Exception ex)
+        {
+            Faulted?.Invoke(ex);
+        }
+    }
+
+    private const int ParallelReads = 8;
+
+    /// <summary>Reads the named controllers. Unknown or unreadable ones are left out.</summary>
+    public Dictionary<string, double> ReadValues(IEnumerable<string> controllers)
+    {
+        var names = controllers as IReadOnlyCollection<string> ?? controllers.ToList();
+
+        // HTTP backends can answer many requests at once, which turns a multi-second pass over a TSW cab into a
+        // fraction of that. They are read without the bridge lock, so panel presses and the output poll are never held up.
+        if (_sim is IParallelReadBackend)
+        {
+            var found = new System.Collections.Concurrent.ConcurrentDictionary<string, double>(StringComparer.Ordinal);
+            Parallel.ForEach(
+                names,
+                new ParallelOptions { MaxDegreeOfParallelism = ParallelReads },
+                name =>
+                {
+                    if (_sim.IsConnected && _sim.TryRead(name, out var value))
+                        found[name] = value;
+                });
+            return new Dictionary<string, double>(found, StringComparer.Ordinal);
+        }
+
+        var result = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        // One lock per read, not one for the whole pass: panel presses and the output poll must not wait for the
+        // whole pass over the sim.
+        foreach (var name in names)
+        {
+            lock (_gate)
+            {
+                if (!_sim.IsConnected)
+                    return result;
+
+                if (_sim.TryRead(name, out var value))
+                    result[name] = value;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Latest sim value and panel value for every mapped output, for monitor windows.</summary>
+    public IReadOnlyList<BridgeRow> Snapshot()
+    {
+        lock (_gate)
+        {
+            var rows = new List<BridgeRow>(_mapper.Outputs.Count);
+            foreach (var binding in _mapper.Outputs)
+            {
+                var name = binding.Control.Name;
+                double? simValue = _simValues.TryGetValue(name, out var s) ? s : null;
+                int? panelValue = _sent.TryGetValue(name, out var p) ? p : null;
+                rows.Add(new BridgeRow(name, binding.Controller, simValue, panelValue));
+            }
+
+            return rows;
+        }
+    }
+}

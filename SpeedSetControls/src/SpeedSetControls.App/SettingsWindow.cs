@@ -77,6 +77,7 @@ public sealed class SettingsWindow : Window
         tabs.Items.Add(Tab("Simulator", BuildSimulator()));
         tabs.Items.Add(Tab("Panels and lights", BuildPanels()));
         tabs.Items.Add(Tab("Calibration", BuildCalibration()));
+        tabs.Items.Add(Tab("Realism", BuildRealism()));
         tabs.Items.Add(Tab("Logs", BuildLogs()));
 
         var close = new Button { Content = "Close", Padding = new Thickness(18, 4, 18, 4), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 12, 10), IsDefault = true };
@@ -121,6 +122,11 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Box("Close the app after a safe shutdown", _s.CloseAfterShutdown,
             "The green power button shuts the desk down safely (lamps off, needles eased to zero). With this on, the app closes once that has finished.",
             v => _s.CloseAfterShutdown = v));
+
+        p.Children.Add(Heading("Developer"));
+        p.Children.Add(Box("Developer mode", _s.DeveloperMode,
+            "Shows the developer tools on the main window: live values, log, controller dump, change recording, test page, debug window, self-test and the emulator plug simulation.",
+            v => _s.DeveloperMode = v));
 
         p.Children.Add(Heading("Everything"));
         var reset = new Button { Content = "Restore all defaults", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -283,7 +289,7 @@ public sealed class SettingsWindow : Window
         p.Children.Add(IntRow("Dead band: ignore handle movements smaller than (0 to 100 counts)", _s.HandleDeadband, 0, 100, v => _s.HandleDeadband = v));
 
         p.Children.Add(Heading("Gauge needles"));
-        p.Children.Add(Note("Find where each needle sits on its printed zero and its printed full mark (the sliders on the Test page in Engineer tools drive a needle directly, 0 to 1000), "
+        p.Children.Add(Note("Find where each needle sits on its printed zero and its printed full mark (the sliders on the Test page in Developer mode drive a needle directly, 0 to 1000), "
             + "then enter them here. The sim's values are then spread across exactly that span."));
         foreach (var gauge in _host.Catalogue.Controls.Where(c => c.Kind == ControlKind.Gauge))
         {
@@ -308,14 +314,22 @@ public sealed class SettingsWindow : Window
         return p;
     }
 
+    private StackPanel BuildRealism()
+    {
+        var p = Page();
+        p.Children.Add(Heading("Brake gauges"));
+        p.Children.Add(Box("Brake gauge needle weight", _s.RealismBrakeGauges,
+            "The main reservoir and brake cylinder needles move with some weight: they chase the sim's value instead of jumping, and rise and fall at their own speeds. Off by default. No waver is added.",
+            v => _s.RealismBrakeGauges = v));
+        p.Children.Add(SecondsFader("Apply (rising)", _s.BrakeGaugeApplySeconds, v => _s.BrakeGaugeApplySeconds = v));
+        p.Children.Add(SecondsFader("Release (falling)", _s.BrakeGaugeReleaseSeconds, v => _s.BrakeGaugeReleaseSeconds = v));
+        p.Children.Add(Note("The time is how long the needle takes to cross the whole dial. The needle motors already smooth each move, so small values are fine."));
+        return p;
+    }
+
     private StackPanel BuildLogs()
     {
         var p = Page();
-        p.Children.Add(Heading("Engineer"));
-        p.Children.Add(Box("Engineer tools", _s.EngineerMode,
-            "Live values, log, controller dump, change recording, test page and emulator plug simulation.",
-            v => _s.EngineerMode = v));
-
         p.Children.Add(Heading("Log files"));
         p.Children.Add(TextRow("Folder for log files (blank = a logs folder beside the app)", _s.LogFolder, v => _s.LogFolder = v, Browse.Folder));
         p.Children.Add(IntRow("Number of log files to keep", _s.LogKeepFiles, 1, 200, v => _s.LogKeepFiles = v));
@@ -499,6 +513,27 @@ public sealed class SettingsWindow : Window
         {
             var v = (int)Math.Round(e.NewValue);
             text.Text = $"{v}%";
+            set(v);
+            _host.Changed();
+        };
+        panel.Children.Add(text);
+        panel.Children.Add(name);
+        panel.Children.Add(slider);
+        return panel;
+    }
+
+    private UIElement SecondsFader(string label, double value, Action<double> set)
+    {
+        var panel = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var text = new TextBlock { Text = $"{value:0.0} s", Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(text, Dock.Right);
+        var name = new TextBlock { Text = label, Width = 140, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(name, Dock.Left);
+        var slider = new Slider { Minimum = 0.2, Maximum = 20, Value = value, TickFrequency = 1, VerticalAlignment = VerticalAlignment.Center };
+        slider.ValueChanged += (_, e) =>
+        {
+            var v = Math.Round(e.NewValue, 1);
+            text.Text = $"{v:0.0} s";
             set(v);
             _host.Changed();
         };

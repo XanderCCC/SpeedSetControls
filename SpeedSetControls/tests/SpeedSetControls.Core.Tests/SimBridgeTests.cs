@@ -592,4 +592,91 @@ public class SimBridgeTests
 
         Assert.Contains(("GAUGE_MR", 500), panels.Sent);
     }
+
+    [Fact]
+    public void Needle_weight_slows_the_brake_gauges_and_leaves_other_outputs_alone()
+    {
+        var now = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        var bridge = new SimBridge(sim, mapper, panels, () => now);
+        bridge.SetNeedleWeight(new[] { "GAUGE_MR" }, 4, 8); // 250 per second up, 125 down
+
+        sim.Values["MainRes"] = 0;
+        sim.Values["LineLight"] = 0;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 0), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+
+        now = now.AddSeconds(1);
+        sim.Values["MainRes"] = 10; // full scale
+        sim.Values["LineLight"] = 1;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 250), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+        Assert.True(panels.Sent.Last(x => x.Control == "LAMP_LINE").Value > 0);
+
+        now = now.AddSeconds(10);
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 1000), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+
+        now = now.AddSeconds(1);
+        sim.Values["MainRes"] = 0;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 875), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+    }
+
+    [Fact]
+    public void Gauges_jump_straight_to_the_sim_value_when_needle_weight_is_off()
+    {
+        var now = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        var bridge = new SimBridge(sim, mapper, panels, () => now);
+
+        sim.Values["MainRes"] = 0;
+        bridge.Tick();
+        now = now.AddMilliseconds(50);
+        sim.Values["MainRes"] = 10;
+        bridge.Tick();
+        Assert.Equal(("GAUGE_MR", 1000), panels.Sent.Last(x => x.Control == "GAUGE_MR"));
+    }
+
+    [Fact]
+    public void Sim_is_reported_lost_once_after_a_run_of_polls_that_read_nothing()
+    {
+        var (bridge, sim, _) = Build();
+        var lost = 0;
+        bridge.SimLost += () => lost++;
+
+        sim.Values["MainRes"] = 1;
+        bridge.Tick();
+        sim.Values.Clear(); // the train changed: every old controller path stops answering
+        for (var i = 0; i < SimBridge.StalledTicksBeforeLost - 1; i++)
+            bridge.Tick();
+        Assert.Equal(0, lost);
+
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(1, lost);
+    }
+
+    [Fact]
+    public void A_single_good_read_resets_the_lost_sim_count()
+    {
+        var (bridge, sim, _) = Build();
+        var lost = 0;
+        bridge.SimLost += () => lost++;
+
+        for (var round = 0; round < 3; round++)
+        {
+            sim.Values.Clear();
+            for (var i = 0; i < SimBridge.StalledTicksBeforeLost - 1; i++)
+                bridge.Tick();
+            sim.Values["MainRes"] = 1;
+            bridge.Tick();
+        }
+
+        Assert.Equal(0, lost);
+    }
 }

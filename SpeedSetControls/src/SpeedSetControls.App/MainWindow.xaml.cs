@@ -19,7 +19,7 @@ namespace SpeedSetControls.App;
 
 /// <summary>
 /// Main window. Simple view: one status card (connected or not, which panels are online) and a Connect button, with
-/// automatic connecting and reconnecting. Engineer tools (live values, log, dump, record) are one toggle away.
+/// automatic connecting and reconnecting. Developer mode (live values, log, dump, record) are one toggle away.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -100,7 +100,7 @@ public partial class MainWindow : Window
         RestoreWindowPlacement();
         BackendBox.SelectedIndex = _settings.Backend;
         PanelsBox.SelectedIndex = _settings.Panels;
-        ApplyEngineerMode();
+        ApplyDeveloperMode();
         _loading = false;
 
         _uiTimer.Tick += (_, _) => RefreshLive();
@@ -186,12 +186,12 @@ public partial class MainWindow : Window
         _settings.Save(SettingsPath);
     }
 
-    private void ApplyEngineerMode()
+    private void ApplyDeveloperMode()
     {
-        var engineer = _settings.EngineerMode;
-        EngineerBar.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
-        Tabs.Visibility = engineer ? Visibility.Visible : Visibility.Collapsed;
-        OverviewCard.Visibility = engineer ? Visibility.Collapsed : Visibility.Visible;
+        var developer = _settings.DeveloperMode;
+        EngineerBar.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
+        Tabs.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
+        OverviewCard.Visibility = developer ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private string _loadedMappingPath = "";
@@ -293,7 +293,7 @@ public partial class MainWindow : Window
             {
                 _autoPaused = true; // retrying every few seconds cannot fix a bad file; Connect or Reload resumes
                 Log($"No valid mapping loaded; fix {Path.GetFileName(MappingPath)} and press Connect.");
-                SetStatus(Dot.Red, "Mapping file problem", $"Could not read {Path.GetFileName(MappingPath)}. Engineer tools > Log has the details.");
+                SetStatus(Dot.Red, "Mapping file problem", $"Could not read {Path.GetFileName(MappingPath)}. Developer mode > Log has the details.");
                 return;
             }
         }
@@ -393,6 +393,16 @@ public partial class MainWindow : Window
         {
             Log($"Polling stopped: {ex.Message}");
             Disconnect(); // automatic mode reconnects on the next tick
+        });
+
+        _bridge.SimLost += () => Dispatcher.Invoke(() =>
+        {
+            if (!ReferenceEquals(_bridge, simBridge))
+                return;
+
+            Log("The sim stopped answering (the train changed, or you left the cab). Disconnecting; "
+                + (_settings.AutoConnect ? "reconnecting as soon as a cab is available." : "press Connect sim when you are back in a cab."));
+            Disconnect();
         });
 
         _cts = new CancellationTokenSource();
@@ -739,7 +749,7 @@ public partial class MainWindow : Window
     private void OnSettingsChanged()
     {
         SaveSettings();
-        ApplyEngineerMode();
+        ApplyDeveloperMode();
         ApplyLampSettings(_bridge);
         ApplyManagerSettings(_manager);
         StartupRegistration.Apply(_settings.StartWithWindows);
@@ -789,6 +799,11 @@ public partial class MainWindow : Window
         bridge.LampBrightness = _settings.LampBrightness;
         bridge.ChordHoldMs = _settings.DoorHoldMs;
         bridge.SetHandleCalibration(_settings.HandleInvert, _settings.HandleDeadband, _settings.HandleDetents);
+
+        bridge.SetNeedleWeight(
+            _settings.RealismBrakeGauges ? SimBridge.BrakeGauges : Array.Empty<string>(),
+            _settings.BrakeGaugeApplySeconds,
+            _settings.BrakeGaugeReleaseSeconds);
 
         bridge.ClearGaugeTrims();
         foreach (var (control, trim) in _settings.GaugeTrims)

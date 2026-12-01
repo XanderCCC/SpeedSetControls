@@ -154,6 +154,35 @@ public sealed class SimBridge
         return _mapper.TranslateInput(HandleControl, value);
     }
 
+    private readonly HashSet<string> _weightedGauges = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, NeedleSmoother> _smoothers = new(StringComparer.Ordinal);
+    private double _needleApplySeconds = 3.0;
+    private double _needleReleaseSeconds = 5.0;
+
+    /// <summary>The gauges that get needle weight (the brake gauges: main reservoir and brake cylinder).</summary>
+    public static readonly string[] BrakeGauges = { "GAUGE_MR", "GAUGE_BC" };
+
+    /// <summary>
+    /// Realism: the named gauges chase the sim's value at a limited speed instead of jumping. An empty list turns it off.
+    /// </summary>
+    /// <param name="controls">Gauge control names to apply it to.</param>
+    /// <param name="applySeconds">Seconds for a full-scale rise.</param>
+    /// <param name="releaseSeconds">Seconds for a full-scale fall.</param>
+    public void SetNeedleWeight(IEnumerable<string> controls, double applySeconds, double releaseSeconds)
+    {
+        lock (_gate)
+        {
+            _weightedGauges.Clear();
+            foreach (var control in controls)
+                _weightedGauges.Add(control);
+
+            _needleApplySeconds = applySeconds;
+            _needleReleaseSeconds = releaseSeconds;
+            _smoothers.Clear();
+            _sent.Clear();
+        }
+    }
+
     private readonly Dictionary<string, (int Zero, int Full)> _gaugeTrims = new(StringComparer.Ordinal);
     private int? _chordHoldMs;
 
@@ -327,15 +356,26 @@ public sealed class SimBridge
             if (_outputsHeld)
                 return;
 
+            var attempted = 0;
+            var succeeded = 0;
             foreach (var binding in _mapper.Outputs)
             {
+                attempted++;
                 if (!_sim.TryRead(binding.Controller, out var simValue))
                     continue;
+
+                succeeded++;
 
                 var name = binding.Control.Name;
                 _simValues[name] = simValue;
 
                 var panelValue = _mapper.TranslateOutput(binding, simValue);
+                if (_weightedGauges.Contains(name) && binding.Control.Kind == ControlKind.Gauge)
+                {
+                    if (!_smoothers.TryGetValue(name, out var smoother))
+                        _smoothers[name] = smoother = new NeedleSmoother(_needleApplySeconds, _needleReleaseSeconds, ProtocolConstants.GaugeMax);
+                    panelValue = (int)Math.Round(smoother.Step(panelValue, _clock()), MidpointRounding.AwayFromZero);
+                }
                 if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)
                     panelValue = (int)Math.Round(panelValue * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
                 if (binding.Control.Kind == ControlKind.Gauge && _gaugeTrims.TryGetValue(name, out var trim))
@@ -349,7 +389,40 @@ public sealed class SimBridge
                 _panels.SetOutput(name, panelValue);
             }
 
+            WatchForLostSim(attempted, succeeded);
             UpdateDialLights();
+        }
+    }
+
+    /// <summary>How many polls in a row must read nothing at all before the sim counts as lost.</summary>
+    public const int StalledTicksBeforeLost = 15;
+
+    private int _blindTicks;
+    private bool _lostRaised;
+
+    /// <summary>
+    /// Raised once when every mapped controller has failed to read for <see cref="StalledTicksBeforeLost"/> polls in a row.
+    /// In TSW that is what a change of train, or leaving the cab, looks like: the old controller paths stop answering.
+    /// The app reacts by disconnecting so that it can reconnect and pick the mapping that suits the new train.
+    /// </summary>
+    public event Action? SimLost;
+
+    private void WatchForLostSim(int attempted, int succeeded)
+    {
+        if (attempted == 0)
+            return;
+
+        if (succeeded > 0)
+        {
+            _blindTicks = 0;
+            _lostRaised = false;
+            return;
+        }
+
+        if (++_blindTicks >= StalledTicksBeforeLost && !_lostRaised)
+        {
+            _lostRaised = true;
+            SimLost?.Invoke();
         }
     }
 

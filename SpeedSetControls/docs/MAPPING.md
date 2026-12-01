@@ -127,7 +127,7 @@ TSW has its own mapping file, `config\sim-mapping-tsw.json` (copied next to the 
 
 1. Start Train Simulator World with the launch option `-HTTPAPI` (Steam: right-click the game, Properties, Launch Options). The first run writes `CommAPIKey.txt` under `Documents\My Games\TrainSimWorld...\Saved\Config`; the app finds it by itself, or you can set `settings.tswKeyFile`. The key changes when the game restarts.
 2. Load a scenario and sit in the cab of the loco.
-3. In the app choose **Train Sim World**. With **Connect automatically** ticked (the default) it connects by itself as soon as the game is ready, and reconnects if the connection drops. Turn on **Engineer tools**, then press **Dump controllers**. That writes `tsw-controllers-dump.txt` beside the exe, listing every cab control and its current value.
+3. In the app choose **Train Sim World**. With **Connect automatically** ticked (the default) it connects by itself as soon as the game is ready, and reconnects if the connection drops. Turn on **Developer mode** (Settings > General), then press **Dump controllers**. That writes `tsw-controllers-dump.txt` beside the exe, listing every cab control and its current value.
 4. Send the dump back; the mappings for the desk's controls are filled in from it, including the SDO release buttons.
 
 The backend has been tested against the real game on a 375/3 and a 375/9.

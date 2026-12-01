@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SpeedSetControls.Core.Protocol;
 
 namespace SpeedSetControls.Core.Settings;
@@ -44,8 +45,20 @@ public sealed class AppSettings
     /// <summary>Close the app once a safe shutdown has finished.</summary>
     public bool CloseAfterShutdown { get; set; }
 
-    /// <summary>Show the engineer tools (live values, log, dump, record).</summary>
-    public bool EngineerMode { get; set; }
+    /// <summary>Developer mode: shows the live values, log, dump and record tools. (Stored as "EngineerMode" so older settings files still work.)</summary>
+    [JsonPropertyName("EngineerMode")]
+    public bool DeveloperMode { get; set; }
+
+    // ---- Realism (all off by default) ----
+
+    /// <summary>Give the main reservoir and brake cylinder needles weight: they chase the sim's value at a limited speed.</summary>
+    public bool RealismBrakeGauges { get; set; }
+
+    /// <summary>Seconds for the brake gauge needles to rise across the full scale (brake applying, pressure building).</summary>
+    public double BrakeGaugeApplySeconds { get; set; } = 3.0;
+
+    /// <summary>Seconds for the brake gauge needles to fall across the full scale (brake releasing).</summary>
+    public double BrakeGaugeReleaseSeconds { get; set; } = 5.0;
 
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
@@ -141,6 +154,8 @@ public sealed class AppSettings
         DoorHoldMs = Math.Clamp(DoorHoldMs, 0, 5000);
         HandleDeadband = Math.Clamp(HandleDeadband, 0, 100);
         LogKeepFiles = Math.Clamp(LogKeepFiles, 1, 200);
+        BrakeGaugeApplySeconds = ClampSeconds(BrakeGaugeApplySeconds, 3.0);
+        BrakeGaugeReleaseSeconds = ClampSeconds(BrakeGaugeReleaseSeconds, 5.0);
 
         TswBaseUrl ??= "";
         TswKeyFile ??= "";
@@ -171,6 +186,9 @@ public sealed class AppSettings
                 GaugeTrims.Remove(key); // a needle with no travel is a typo, not a wish
         }
     }
+
+    private static double ClampSeconds(double value, double fallback) =>
+        double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Clamp(value, 0.2, 20.0);
 
     /// <summary>Copies every setting from <paramref name="other"/> (used to restore the defaults).</summary>
     public void CopyFrom(AppSettings other)

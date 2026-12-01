@@ -18,7 +18,9 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
 - **Test page** with a health dot per panel, sliders for every lamp and gauge, and live inputs.
 - **Settings window** (tabs: General, Simulator, Panels and lights, Calibration, Logs): sim connection details and mapping choice, panel timeout, door hold time, dial lights (follow the sim or manual), lamp brightness, handle notch learning, gauge end stops, startup options, log folder. See `docs/SETTINGS.md`.
-- **Engineer tools** (a tick box in Settings): live values, log, controller dump, change recording, debug window.
+- **Developer mode** (a tick box in Settings > General): live values, log, controller dump, change recording, test page, self-test, debug window.
+- **Realism** (Settings > Realism, off by default): the main reservoir and brake cylinder needles move with weight, with separate apply and release speeds.
+- **Train changes in TSW**: if every mapped control stops answering (new train, or you left the cab) the app disconnects and, with Connect automatically on, reconnects and picks the mapping that suits the new train.
 - **Per-train mappings for TSW**, picked automatically from the controllers the loaded train offers: Class 375/3 and 375/9.
 
 ## Status
@@ -81,7 +83,7 @@ dotnet run --project src/SpeedSetControls.App
 
 **Panels.** The *Panels* box chooses what plays the desk: *None* (sim only), *Emulator* (three clickable panels on screen) or *USB panels* (scans the serial ports every few seconds and identifies each panel by its `ID` reply). After connecting, each panel's switch positions are sent to the sim, so the desk is the authority.
 
-**Engineer tools** (Settings > Logs): *Record changes* logs every change to a cab control while you operate it in the sim; *Dump controllers* writes every controller with its range and value to a text file beside the exe.
+**Developer mode** (Settings > General): *Record changes* logs every change to a cab control while you operate it in the sim; *Dump controllers* writes every controller with its range and value to a text file beside the exe.
 
 ## Open items
 

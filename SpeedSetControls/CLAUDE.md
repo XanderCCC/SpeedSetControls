@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 272 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 284 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt
@@ -28,10 +28,10 @@ and the rename from CabDesk to SpeedSetControls.
 - `src/SpeedSetControls.Core/Emulation/EmulatedModule.cs` : the module side of the protocol, used by the emulator window and tests.
 - `src/SpeedSetControls.Core/Sim` : `ISimBackend`, `TestSimBackend`, `RailDriverBackend`, `TswBackend` (HTTP API).
 - `src/SpeedSetControls.Core/Mapping` : `SimMapper` (pure translation), `SimBridge` (polling loop, writes, handle and gauge calibration,
-  dial lights, lamp brightness), `Curve`, `MappingConfig`.
+  dial lights, lamp brightness, `NeedleSmoother` brake gauge weight, `SimLost`), `Curve`, `MappingConfig`.
 - `src/SpeedSetControls.Core/Settings/AppSettings.cs` : everything saved in `settings.json`. `Normalise()` keeps hand-edited files safe.
 - `src/SpeedSetControls.Core/Logging/FileLogger.cs` : per-run log file in `logs\` beside the exe.
-- `src/SpeedSetControls.App` : WPF windows: main window (power button, status, engineer tools), panel emulator, test page,
+- `src/SpeedSetControls.App` : WPF windows: main window (power button, status, developer mode), panel emulator, test page,
   tabbed Settings window (`SettingsWindow.cs`, code only), debug window.
 - `config/sim-mapping.json` (Classic) and `sim-mapping-tsw*.json` (TSW, one per train family; auto-picked by controller overlap):
   panel control to sim controller mapping, curves, units, notches, the `dialLights` rule, and an `unmapped` list that must explain every
@@ -61,6 +61,6 @@ and the rename from CabDesk to SpeedSetControls.
 - Handle notch learning and gauge end stops are built (Settings > Calibration) but need the real hardware to try.
 - Unmapped or unconfirmed: line and MCB lamps, fault ACK, TPWS and TSO lamps, safety isolated, sand, DRA, hazard and wash buttons, speed set, blue interlock lamp, a TSW instrument-light control.
 - Whether TSW enforces Brake hold only below 3 mph (Brad says the real train does).
-- Reload the mapping when the TSW train changes mid-session.
+- TSW train change: the bridge raises `SimLost` after 15 polls that read nothing and the app disconnects and reconnects (re-picking the mapping). Untried against the real game.
 - A standalone USB game-controller mode for the handle is being planned on the firmware side; nothing to build here yet.
-- Release: a single exe and installer, and one Developer mode box in Settings (planned for after the hardware works).
+- Release: a single exe and installer.

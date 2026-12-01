@@ -65,7 +65,7 @@
             <Button x:Name="SettingsButton" Content="Settings" Margin="8,0,0,0" Padding="12,3" Click="OnSettingsClick" />
         </WrapPanel>
 
-        <!-- Engineer toolbar -->
+        <!-- Developer toolbar -->
         <WrapPanel x:Name="EngineerBar" Grid.Row="2" Margin="0,10,0,0" Visibility="Collapsed">
             <Button x:Name="DumpButton" Content="Dump controllers" Padding="10,3" IsEnabled="False" Click="OnDumpClick" />
             <ToggleButton x:Name="RecordButton" Content="Record changes" Margin="8,0,0,0" Padding="10,3"
@@ -99,7 +99,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Engineer view -->
+        <!-- Developer view -->
         <TabControl x:Name="Tabs" Grid.Row="3" Margin="0,12,0,0" Visibility="Collapsed">
             <TabItem Header="Live values">
                 <TextBox x:Name="LiveBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Padding="6"

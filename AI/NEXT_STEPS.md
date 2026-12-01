@@ -13,7 +13,7 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
    dotnet test tests\SpeedSetControls.Core.Tests
    ```
 
-   272 tests expected. The newest code (Settings window, calibration, power button, safe shutdown, desk separate from the sim) built and ran on the PC on 30 Nov. Paste any error or oddity to Claude.
+   284 tests expected. The newest code (Settings window, calibration, power button, safe shutdown, desk separate from the sim) built and ran on the PC on 30 Nov. Paste any error or oddity to Claude.
 3. **Try the app:** `dotnet run --project src\SpeedSetControls.App`.
    - Leave *Test sim* and *Emulator* selected and press the red power button. It turns green and the emulator windows appear (the desk is on; the sim is not connected yet). Then press *Connect sim*: the lamps and needles follow the test sim.
    - Open **Settings** and look at each tab. Try the dial light boxes (the manual box is greyed out while the sim is in charge), the lamp brightness fader, and Restore defaults.
@@ -22,7 +22,7 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 
 ## When the real hardware exists
 
-- Plug in the panels, set *Panels* to *USB panels*. Watch the self-test (lamps held 2 s, blink, slow gauge sweeps) and the health dots on the Test page (Engineer tools).
+- Plug in the panels, set *Panels* to *USB panels*. Watch the self-test (lamps held 2 s, blink, slow gauge sweeps) and the health dots on the Test page (Developer mode).
 - **Settings > Calibration:** learn the nine handle notches (E, B3, B2, B1, Off, P1 to P4), then set each gauge's zero and full-scale position using the Test page sliders.
 - Check which lamps actually dim (brake gauge light is on/off only).
 - Standalone PBC idea (handle as a USB game controller): firmware side, Grok's.
@@ -38,7 +38,6 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 
 ## For release (after the hardware works)
 
-- One **Developer mode** tick box in Settings that turns on all the engineer tools, test page, debug window, plug simulation and manual self-test (today they are the Engineer tools box plus buttons).
 - A publish profile for a single self-contained `SpeedSetControls.exe` and an installer, keeping the config and mapping files next to the exe.
 
 ## What is already built
@@ -47,5 +46,5 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 - Connection manager (panels found by their ID, never by COM port), panel emulator laid out like the real plates, simulated plug and unplug.
 - Sim layer: test sim, RailDriver (Classic) and TSW HTTP API, with per-train mappings for the 375/3 and 375/9.
 - Mapping with curves, door chords (Door Release held with All or SDO Release for about a second), dial lights, lamp brightness.
-- Main window with the power button, auto-connect, Engineer tools, self-test, test page with health checks.
+- Main window with the power button, auto-connect, Developer mode, self-test, test page with health checks.
 - Settings window with tabs: General, Simulator, Panels and lights, Calibration, Logs (`SpeedSetControls\docs\SETTINGS.md`).

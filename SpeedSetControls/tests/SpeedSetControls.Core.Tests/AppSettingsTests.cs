@@ -14,14 +14,14 @@ public class AppSettingsTests
         Assert.Equal(2, settings.Backend);
         Assert.Equal(1, settings.Panels);
         Assert.True(settings.AutoConnect);
-        Assert.False(settings.EngineerMode);
+        Assert.False(settings.DeveloperMode);
     }
 
     [Fact]
     public void Settings_round_trip_through_the_file()
     {
         var path = TempFile();
-        var saved = new AppSettings { Backend = 1, Panels = 2, AutoConnect = false, EngineerMode = true };
+        var saved = new AppSettings { Backend = 1, Panels = 2, AutoConnect = false, DeveloperMode = true };
 
         Assert.True(saved.Save(path));
         var loaded = AppSettings.Load(path);
@@ -29,7 +29,7 @@ public class AppSettingsTests
         Assert.Equal(1, loaded.Backend);
         Assert.Equal(2, loaded.Panels);
         Assert.False(loaded.AutoConnect);
-        Assert.True(loaded.EngineerMode);
+        Assert.True(loaded.DeveloperMode);
     }
 
     [Fact]
@@ -130,5 +130,30 @@ public class AppSettingsTests
         Assert.True(loaded.HandleInvert);
         Assert.Equal(9, loaded.HandleDetents.Length);
         Assert.Equal(960, loaded.GaugeTrims["GAUGE_SPEEDO"].Full);
+    }
+
+    [Fact]
+    public void Developer_mode_is_still_read_from_the_old_engineer_mode_setting()
+    {
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, """{ "EngineerMode": true }""");
+
+        Assert.True(AppSettings.Load(path).DeveloperMode);
+    }
+
+    [Fact]
+    public void Realism_is_off_by_default_and_its_times_are_clamped()
+    {
+        Assert.False(new AppSettings().RealismBrakeGauges);
+
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, """{ "RealismBrakeGauges": true, "BrakeGaugeApplySeconds": 0, "BrakeGaugeReleaseSeconds": 500 }""");
+
+        var loaded = AppSettings.Load(path);
+        Assert.True(loaded.RealismBrakeGauges);
+        Assert.Equal(0.2, loaded.BrakeGaugeApplySeconds);
+        Assert.Equal(20.0, loaded.BrakeGaugeReleaseSeconds);
     }
 }

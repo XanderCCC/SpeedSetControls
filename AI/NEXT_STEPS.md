@@ -33,7 +33,7 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 - Blue door interlock lamp: drive from the sim (`HandleDoorInterlock`, unverified) or derive on the PC.
 - Does TSW enforce Brake hold only below 3 mph (Brad says the real train does)?
 - Reload the mapping when the TSW train changes mid-session.
-- Emulator: place the extra lamps beside their buttons and dials.
+- Emulator: compare the plates with the real 375 cab (photos or the "375 Cab for SIM" doc) and tune colours and shapes. Dial lights, DRA, safety systems isolated, hazard and wash are now placed; the dials have printed scales that glow when the dial light is on.
 - Questions for Brad are in `QUESTIONS_FOR_COUSIN.md`.
 
 ## For release (after the hardware works)

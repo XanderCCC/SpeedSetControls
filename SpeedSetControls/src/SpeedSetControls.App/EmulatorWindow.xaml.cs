@@ -189,19 +189,19 @@ public partial class EmulatorWindow : Window
                 break;
 
             case "CENTRE":
-                yield return Plate(Cell("DRA", "DRA push-set / pull-reset"), null, PlateDark);
+                yield return Plate(Row(Cell("DRA", "DRA push-set / pull-reset"), Cell("LAMP_DRA", "DRA lamp", size: 30)), null, PlateDark);
                 yield return Plate(
                     Dial("mph", placed, new (string, Func<double, double>, Color, string)[]
                     {
                         ("GAUGE_SPEEDO", f => 240 + 240 * f, Colors.White, "Speed")
-                    }),
+                    }, "LAMP_SPEEDO", scaleMax: 120, labelStep: 20, tickStep: 10),
                     "SPEEDOMETER", Color.FromRgb(0x20, 0x20, 0x20));
                 yield return Plate(
                     Dial("bar", placed, new (string, Func<double, double>, Color, string)[]
                     {
                         ("GAUGE_MR", f => 180 + 180 * f, Colors.White, "m.r."),
                         ("GAUGE_BC", f => 180 - 180 * f, Colors.Orange, "b.c.")
-                    }),
+                    }, "LAMP_BRAKE_GAUGE", scaleMax: 10, labelStep: 2, tickStep: 1),
                     "BRAKE PRESSURE", Color.FromRgb(0x20, 0x20, 0x20));
                 yield return Plate(Row(Cell("SPEEDSET_SW", "Speed set"), Cell("SPEEDSET_BTN", "Speed set button")), null, PlateDark);
                 yield return Plate(Cell("SAND", "Traction sand", "LAMP_SAND"), null, PlateDark);
@@ -211,6 +211,7 @@ public partial class EmulatorWindow : Window
                         Cell("LAMP_TPWS_FAULT", "Temporary isolation / fault", size: 34),
                         Cell("TSO", "Train stop override", "LAMP_TSO")),
                     "TPWS", PlateDark);
+                yield return Plate(Cell("LAMP_SAFETY_ISO", "Safety systems isolated", size: 34), null, PlateDark);
                 yield return Plate(Cell("AWS_RESET", "AWS reset", size: 58), null, PlateDark);
                 break;
 
@@ -225,7 +226,8 @@ public partial class EmulatorWindow : Window
                 yield return Plate(Cell("UNCOUPLE", "Uncouple"), null, PlateDark);
                 yield return Plate(Cell("HORN", "Warning horn"), null, PlateDark);
                 yield return Plate(Cell("SM_DOOR_CLOSE", "Door close interlock", "LAMP_SM_DOOR_CLOSE"), null, PlateDark);
-                yield return Plate(Cell("WIPER", "Wash / wipe"), null, PlateDark);
+                yield return Plate(Row(Cell("WIPER", "Wash / wipe"), Cell("WASH_BTN", "Wash")), null, PlateDark);
+                yield return Plate(Cell("HAZARD_BTN", "Hazard lights"), null, PlateDark);
                 yield return Plate(Cell("EMERGENCY_STOP", "Emergency stop"), null, PlateDark);
                 break;
         }
@@ -260,6 +262,10 @@ public partial class EmulatorWindow : Window
         };
     }
 
+    private static readonly Color DialMarkOff = Color.FromRgb(0x78, 0x78, 0x78);
+    private static readonly Color DialMarkOn = Color.FromRgb(0xFF, 0xE8, 0xB0);
+    private static readonly Color DialGlow = Color.FromRgb(0x5A, 0x40, 0x18);
+
     private static Color Lerp(Color a, Color b, double t) => Color.FromRgb(
         (byte)(a.R + (b.R - a.R) * t),
         (byte)(a.G + (b.G - a.G) * t),
@@ -267,7 +273,7 @@ public partial class EmulatorWindow : Window
 
     private static (Color Off, Color On) LampColours(string name) => name switch
     {
-        "LAMP_DS_DOORS_OPEN" or "LAMP_SM_DOORS_OPEN" or "LAMP_TPWS_BRAKE" => (Color.FromRgb(0x6A, 0x12, 0x12), Color.FromRgb(0xFF, 0x30, 0x30)),
+        "LAMP_DS_DOORS_OPEN" or "LAMP_SM_DOORS_OPEN" or "LAMP_TPWS_BRAKE" or "LAMP_SAFETY_ISO" or "LAMP_FAULT_ACK" => (Color.FromRgb(0x6A, 0x12, 0x12), Color.FromRgb(0xFF, 0x30, 0x30)),
         "LAMP_DS_DOOR_CLOSE" or "LAMP_SM_DOOR_CLOSE" => (Color.FromRgb(0x14, 0x1E, 0x6E), Color.FromRgb(0x5A, 0x78, 0xFF)),
         "SUNFLOWER" => (Color.FromRgb(0x22, 0x22, 0x22), Color.FromRgb(0xFF, 0xD7, 0x00)),
         "LAMP_LINE" => (Color.FromRgb(0x4A, 0x3A, 0x10), Color.FromRgb(0xFF, 0xC0, 0x40)),
@@ -374,18 +380,77 @@ public partial class EmulatorWindow : Window
     }
 
     /// <summary>A dial with one or more needles driven by gauge outputs (0..1000), plus a readout line each.</summary>
-    private UIElement Dial(string unitText, HashSet<string> placed, (string Name, Func<double, double> Angle, Color Needle, string Label)[] needles)
+    private UIElement Dial(
+        string unitText,
+        HashSet<string> placed,
+        (string Name, Func<double, double> Angle, Color Needle, string Label)[] needles,
+        string? lampName = null,
+        double scaleMax = 0,
+        double labelStep = 0,
+        double tickStep = 0)
     {
         const double size = 150;
         var canvas = new Canvas { Width = size, Height = size };
-        canvas.Children.Add(new Ellipse
+        var face = new Ellipse
         {
             Width = size,
             Height = size,
             Fill = Brushes.Black,
             Stroke = new SolidColorBrush(Color.FromRgb(0x70, 0x70, 0x70)),
             StrokeThickness = 3
-        });
+        };
+        canvas.Children.Add(face);
+
+        // Printed scale. Dim while the dial light is off; with it on the markings glow and the face is warmly backlit.
+        var markBrush = new SolidColorBrush(DialMarkOff);
+        if (scaleMax > 0 && tickStep > 0)
+        {
+            var centre = size / 2;
+            foreach (var (_, angleOf, _, _) in needles)
+            {
+                for (var v = 0.0; v <= scaleMax + 1e-9; v += tickStep)
+                {
+                    var theta = angleOf(v / scaleMax) * Math.PI / 180.0;
+                    var major = labelStep > 0 && Math.Abs(v / labelStep - Math.Round(v / labelStep)) < 1e-6;
+                    var inner = centre - (major ? 14 : 9);
+                    canvas.Children.Add(new Line
+                    {
+                        X1 = centre + Math.Sin(theta) * inner,
+                        Y1 = centre - Math.Cos(theta) * inner,
+                        X2 = centre + Math.Sin(theta) * (centre - 5),
+                        Y2 = centre - Math.Cos(theta) * (centre - 5),
+                        Stroke = markBrush,
+                        StrokeThickness = major ? 2 : 1
+                    });
+
+                    if (!major)
+                        continue;
+
+                    var label = new TextBlock
+                    {
+                        Text = v.ToString("0.#"),
+                        Width = 22,
+                        TextAlignment = TextAlignment.Center,
+                        FontSize = 9,
+                        Foreground = markBrush
+                    };
+                    Canvas.SetLeft(label, centre + Math.Sin(theta) * (centre - 26) - 11);
+                    Canvas.SetTop(label, centre - Math.Cos(theta) * (centre - 26) - 7);
+                    canvas.Children.Add(label);
+                }
+            }
+        }
+
+        if (lampName is not null)
+        {
+            placed.Add(lampName);
+            _outputViews[lampName] = value =>
+            {
+                var t = Math.Clamp(value / 255.0, 0, 1);
+                markBrush.Color = Lerp(DialMarkOff, DialMarkOn, t);
+                face.Fill = new RadialGradientBrush(Lerp(Colors.Black, DialGlow, t), Colors.Black) { RadiusX = 0.75, RadiusY = 0.75 };
+            };
+        }
 
         var unit = new TextBlock { Text = unitText, Foreground = Brushes.LightGray, FontSize = 13, FontWeight = FontWeights.Bold };
         Canvas.SetLeft(unit, size / 2 - 14);

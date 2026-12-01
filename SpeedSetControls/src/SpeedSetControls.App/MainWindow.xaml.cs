@@ -1173,15 +1173,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // Controllers that move on their own (audio, pressures, meters, screens) would drown out the ones you operate.
-    private static bool IsNoise(string name) =>
-        name.StartsWith("AUD_", StringComparison.Ordinal)
-        || name.StartsWith("IDU", StringComparison.Ordinal)
-        || name.StartsWith("GSMR", StringComparison.Ordinal)
-        || (name.StartsWith("My", StringComparison.Ordinal) && name != "MyHorn" && !name.Contains("AWS", StringComparison.Ordinal))
-        || name is "Ammeter" or "Current" or "VirtualAmmeter" or "Adhesion" or "AuxAirPressure" or "SaveCount"
-            or "CarSlider" or "DestinationControl";
-
     private void OnRecordClick(object sender, RoutedEventArgs e)
     {
         if (RecordButton.IsChecked == true)
@@ -1198,7 +1189,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !IsNoise(n)).ToArray();
+        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !RecordingNoise.IsNoise(n)).ToArray();
         _recordLast = _bridge.ReadValues(_recordNames);
         _recordFile = Path.Combine(AppContext.BaseDirectory, $"changes-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
         Log($"Recording changes to {_recordFile}");

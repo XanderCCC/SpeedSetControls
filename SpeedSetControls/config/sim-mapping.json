@@ -51,8 +51,8 @@
     { "control": "GAUGE_MR", "controller": "MyMainReservoirPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
       "check": true, "note": "Bar. The cab's m.r./b.c. dial runs 0-10 bar with two needles on one face (screenshot). Confirm your dial's end stop matches." },
 
-    { "control": "GAUGE_BC", "controller": "MyBrakeCylinderPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
-      "check": true, "note": "Bar. Same 0-10 bar face as the main reservoir needle (the sim's own brake cylinder range is only 0-7, so this needle stays in the lower part of the dial)." },
+    { "control": "GAUGE_BC", "controller": "MyBrakeCylinderPressure", "curve": [[0, 0], [7, 1000]], "unit": "bar",
+      "check": true, "note": "Bar. The b.c. needle has its own scale on the right of the m.r./b.c. face, 0 to 7 bar with 7 at the top (reference screenshot, 1 Dec), so full travel = 7 bar. The m.r. scale on the left runs 0 to 10. Confirm your dial's end stop matches." },
 
     { "control": "DRA",          "controller": "DRA", "note": "The panel plunger latches, so the sim sees a steady 0 or 1." },
     { "control": "SAND",         "controller": "SanderButton" },

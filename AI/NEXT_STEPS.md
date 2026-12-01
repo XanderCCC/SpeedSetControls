@@ -50,3 +50,9 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 - Mapping with curves, door chords (Door Release held with All or SDO Release for about a second), dial lights, lamp brightness.
 - Main window with the power button, auto-connect, Developer mode, self-test, test page with health checks.
 - Settings window with tabs: General, Simulator, Panels and lights, Calibration, Logs (`SpeedSetControls\docs\SETTINGS.md`).
+
+## Later projects (backburner, 1 Dec)
+
+- **One app for different cabs and hardware.** A "desk profile" file per desk type (375, 377, 387, a standalone Class 700 power/brake controller) holding the modules and controls, the handle notch layout, the emulator plates, which gauges get brake-weight realism, and which trains and mapping files it works with. Staged path: (1) move the 375 into a profile with no behaviour change, (2) move the notch layout and the control names the code uses into it, (3) emulator plates from the profile, (4) a profile picker in Settings with calibration stored per profile, (5) add the other desks. Do it after the 375 desk has run on real hardware.
+- **Variant differences to remember.** Speed set: 375s originally had it and it was removed, 377s have it (so it must be per profile; it was removed from the 375 profile on 1 Dec, commit d684105). 387: dual voltage (AC pantograph and DC shoe), so AC/DC system select, aux on/off, overhead circuit breaker and a pantograph monitoring light; also SPAD, overspeed AWS, brake release, manual suppression, DAS and a hill start button on the cab (Flickr caption); top speed 110 mph so the speedometer face may differ. Brake hold limit differs by source: Armstrong pack 377/387 models up to 6 mph, Brad says 3 mph on the real 375.
+- **Class 700 power/brake controller** as its own small desk, reusing the protocol, handle calibration, Settings, logging and emulator.

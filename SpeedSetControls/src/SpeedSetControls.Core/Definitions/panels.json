@@ -32,8 +32,6 @@
     { "module": "CENTRE", "name": "LAMP_FAULT_ACK", "kind": "Led",    "label": "Fault acknowledge lamp" },
     { "module": "CENTRE", "name": "LAMP_DRA",       "kind": "Led",    "label": "DRA lamp" },
     { "module": "CENTRE", "name": "LAMP_TSO",       "kind": "Led",    "label": "TPWS override (TSO) lamp" },
-    { "module": "CENTRE", "name": "SPEEDSET_SW",    "kind": "Selector", "label": "Speed set rotary", "positions": ["DOWN", "OFF", "UP"] },
-    { "module": "CENTRE", "name": "SPEEDSET_BTN",   "kind": "Button", "label": "Speed set button" },
     { "module": "CENTRE", "name": "DRA",            "kind": "Switch", "label": "DRA" },
     { "module": "CENTRE", "name": "SAND",           "kind": "Button", "label": "Sand" },
     { "module": "CENTRE", "name": "FAULT_ACK",      "kind": "Button", "label": "Fault acknowledge" },

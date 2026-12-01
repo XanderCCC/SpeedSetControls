@@ -59,10 +59,6 @@
     { "control": "AWS_RESET",    "controller": "MyAWSReset",
       "note": "Cab-side button, like MyHorn. Recording showed the sim's own AWSReset only pulses as a result of MyAWSReset travelling 0 to 1; writing AWSReset directly did not clear the warning." },
 
-    { "control": "SPEEDSET_BTN", "controller": "SpeedSetButton",
-      "note": "Confirmed in game: momentary 0 -> 1 -> 0." },
-    { "control": "SPEEDSET_SW", "controller": "SpeedSetSw", "curve": [[0, -1], [1, 0], [2, 1]],
-      "note": "3-position rotary. Confirmed in game: +1 held raises SpeedSetNeedle, 0 at rest. DOWN=-1 lowers it (not seen moving the needle yet)." },
 
     { "control": "UNCOUPLE", "controller": "UnCoupler" },
 

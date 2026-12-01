@@ -323,7 +323,7 @@ public class ConnectionTests
     {
         var rig = new EmuRig(ModuleId.Centre);
 
-        Assert.Equal(1, rig.Module.GetValue("SPEEDSET_SW")); // OFF, so the sim's speed set is not nudged on connect
+        Assert.Equal(0, rig.Module.GetValue("DRA")); // DRA out
 
         var left = new EmuRig(ModuleId.Left);
         Assert.Equal(511, left.Module.GetValue("HANDLE")); // mid-travel = notch 0

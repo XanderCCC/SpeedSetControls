@@ -1,5 +1,5 @@
 {
-  "_comment": "Southeastern High Speed Class 375/9 in Train Sim World (dump 30 Nov 2026). Same cab controls as the Medway Valley 375/3 (sim-mapping-tsw.json), except: no AWS_TPWS node, so no sunflower or TPWS lamp output, and it has SpeedSet / SpeedSetAdjust. The app picks whichever sim-mapping-tsw*.json matches the connected train best.",
+  "_comment": "Southeastern High Speed Class 375/9 in Train Sim World (dump 30 Nov 2026). Same cab controls as the Medway Valley 375/3 (sim-mapping-tsw.json), except: no AWS_TPWS node, so no sunflower or TPWS lamp output. The app picks whichever sim-mapping-tsw*.json matches the connected train best.",
   "settings": {
     "pollHz": 10,
     "tswBaseUrl": "http://127.0.0.1:31270",
@@ -30,9 +30,7 @@
     {"control": "WIPER", "controller": "CurrentDrivableActor/Wiper.InputValue", "curve": [[0, 0], [1, -0.5], [2, -0.5], [3, -1]], "check": true, "note": "From recording: input 0 = off, -0.5 and -1 start the blades (slower / faster), +0.5 did not move them (probably wash). The real cab has OFF / INTERMITTENT / FAST, so panel positions 1 and 2 both give -0.5 for now."},
     {"control": "HORN", "controller": "CurrentDrivableActor/Horn.InputValue", "curve": [[0, 0], [1, 1], [2, -1]], "note": "Confirmed: +1 = high tone, -1 = low tone (lever up / down), same as Classic."},
     {"control": "GAUGE_SPEEDO", "controller": "CurrentDrivableActor.Function.HUD_GetSpeed", "curve": [[0, 0], [53.64, 1000]], "unit": "m/s", "note": "Confirmed in recording: metres per second. Steady 50 mph read 22.5 and steady 30 mph read 13.4 (22.5 m/s = 50.3 mph). 120 mph = 53.64 m/s = full needle. IS_GetCurrentSpeedMS stayed 0 so it is not used."},
-    {"control": "GAUGE_BC", "controller": "CurrentDrivableActor.Function.HUD_GetBrakeGauge_1", "curve": [[101325, 0], [801325, 1000]], "unit": "Pa", "check": true, "note": "Recording: reads ABSOLUTE pressure in pascals (101,283 = atmosphere with the brakes off, rising to 556,541 with a brake application). So bar gauge = (Pa - 101,325) / 100,000. The b.c. scale on the real dial is 0 to 7 bar with 7 at the top (reference screenshot, 1 Dec), so 7 bar = 801,325 Pa is full travel. (The m.r. scale is 0 to 10.)"},
-    {"control": "SPEEDSET_BTN", "controller": "CurrentDrivableActor/SpeedSet.InputValue", "check": true, "note": "New on the High Speed unit (not on the 375/3): SpeedSet 0/1 read 0 in the dump. Assumed momentary like Classic."},
-    {"control": "SPEEDSET_SW", "controller": "CurrentDrivableActor/SpeedSetAdjust.InputValue", "curve": [[0, -1], [1, 0], [2, 1]], "check": true, "note": "New on the High Speed unit: SpeedSetAdjust read 0 (notch index -1). Assumed -1 / 0 / +1 like the Classic 3-position switch; verify which way raises the set speed."}
+    {"control": "GAUGE_BC", "controller": "CurrentDrivableActor.Function.HUD_GetBrakeGauge_1", "curve": [[101325, 0], [801325, 1000]], "unit": "Pa", "check": true, "note": "Recording: reads ABSOLUTE pressure in pascals (101,283 = atmosphere with the brakes off, rising to 556,541 with a brake application). So bar gauge = (Pa - 101,325) / 100,000. The b.c. scale on the real dial is 0 to 7 bar with 7 at the top (reference screenshot, 1 Dec), so 7 bar = 801,325 Pa is full travel. (The m.r. scale is 0 to 10.)"}
   ],
   "dialLights": {
     "enabledBy": "CurrentDrivableActor/MasterKey.InputValue",

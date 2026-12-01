@@ -29,11 +29,11 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 
 ## Still open
 
-- Controls with no sim control found yet: line and MCB lamps, fault acknowledge, TPWS and TSO lamps, safety isolated, sand, DRA, hazard and wash, speed set, and a TSW instrument-light control for the dial lights (TSW uses the master key for now).
+- Controls with no sim control found yet: line and MCB lamps, fault acknowledge, TPWS and TSO lamps, safety isolated, sand, DRA, hazard and wash, and a TSW instrument-light control for the dial lights (TSW uses the master key for now).
 - Blue door interlock lamp: drive from the sim (`HandleDoorInterlock`, unverified) or derive on the PC.
 - Does TSW enforce Brake hold only below 3 mph (Brad says the real train does)?
 - Reload the mapping when the TSW train changes mid-session.
-- Speed set: the user says 375s originally had it and it was later removed, so check with Brad whether the real desk has it; if not, the speed set controls can go.
+- Speed set is removed from the PC app (1 Dec): 375s originally had it but it was later removed. The firmware still reports `SPEEDSET_SW` and `SPEEDSET_BTN` until Grok drops them; the app just logs and ignores them.
 - Brake dial: the real face has m.r. 0 to 10 bar on the left and b.c. 0 to 7 bar on the right, so the b.c. mapping is now 7 bar = full travel. Make sure the physical b.c. face is printed that way.
 - Emulator: compare the plates with the real 375 cab (photos or the "375 Cab for SIM" doc) and tune colours and shapes. Dial lights, DRA, safety systems isolated, hazard and wash are now placed; the dials have printed scales that glow when the dial light is on.
 - Questions for Brad are in `QUESTIONS_FOR_COUSIN.md`.

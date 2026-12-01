@@ -204,7 +204,6 @@ public partial class EmulatorWindow : Window
                     }, "LAMP_BRAKE_GAUGE", new[] { 10.0, 7.0 }, labelStep: 1, tickStep: 0.5,
                     pivotOffsets: new[] { -9.0, 9.0 }, needleTop: 0.26),
                     "BRAKE PRESSURE", Color.FromRgb(0x20, 0x20, 0x20));
-                yield return Plate(Row(Cell("SPEEDSET_SW", "Speed set"), Cell("SPEEDSET_BTN", "Speed set button")), null, PlateDark);
                 yield return Plate(Cell("SAND", "Traction sand", "LAMP_SAND"), null, PlateDark);
                 yield return Plate(Cell("FAULT_ACK", "Train fault acknowledge", "LAMP_FAULT_ACK"), null, PlateDark);
                 yield return Plate(
@@ -293,7 +292,6 @@ public partial class EmulatorWindow : Window
         "DS_DOOR_CLOSE" or "SM_DOOR_CLOSE" => Color.FromRgb(0x14, 0x1E, 0x6E),
         "SAND" or "TSO" => Color.FromRgb(0xC8, 0x8A, 0x1A),
         "AWS_RESET" => Color.FromRgb(0xE8, 0xD8, 0x20),
-        "SPEEDSET_BTN" => Color.FromRgb(0x77, 0x77, 0x77),
         _ => Color.FromRgb(0xC0, 0x28, 0x2D)
     };
 

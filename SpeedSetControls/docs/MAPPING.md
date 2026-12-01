@@ -87,7 +87,7 @@ None of these has a matching name in the Class 375 dump.
 
 ## Mappings to check in game
 
-Confirmed in game or a clear name match, so they aren't flagged. The doors, speed set, sander, couplers, brake hold, DRA, AWS reset, reverser and wiper behaviour were all seen in the changes log:
+Confirmed in game or a clear name match, so they aren't flagged. The doors, sander, couplers, brake hold, DRA, AWS reset, reverser and wiper behaviour were all seen in the changes log:
 
 | Panel control | Sim controller |
 |---|---|
@@ -107,8 +107,6 @@ Confirmed in game or a clear name match, so they aren't flagged. The doors, spee
 | `CAB_LIGHT` | `CabLightsPush` (toggle: each press flips it) |
 | `HORN` | `MyHorn` (UP = +1 high tone, DOWN = -1 low tone) |
 | `SUNFLOWER` | `AWS` (mirrors the cab sunflower) |
-| `SPEEDSET_BTN` | `SpeedSetButton` (momentary) |
-| `SPEEDSET_SW` | `SpeedSetSw` (-1 / 0 / +1) |
 
 These are guesses or need calibrating:
 

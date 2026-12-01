@@ -150,8 +150,6 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | Name | Kind | Values | Description |
 |---|---|---|---|
 | `TSO` | Button | 0 released, 1 pressed | Train stop override (TSO) |
-| `SPEEDSET_SW` | Selector | 0=DOWN, 1=OFF, 2=UP | Speed set rotary |
-| `SPEEDSET_BTN` | Button | 0 released, 1 pressed | Speed set button |
 | `DRA` | Switch | 0 off, 1 on | DRA |
 | `SAND` | Button | 0 released, 1 pressed | Sand |
 | `FAULT_ACK` | Button | 0 released, 1 pressed | Fault acknowledge |
@@ -217,8 +215,6 @@ To add a control: add an entry to `panels.json`, then handle the same name in th
 PC  → WHO
 Mod → ID CENTRE 0.1.0 1
 PC  → SYNC
-Mod → I SPEEDSET_SW 1
-Mod → I SPEEDSET_BTN 0
 Mod → I DRA 0
 ...
 PC  → G GAUGE_SPEEDO 0

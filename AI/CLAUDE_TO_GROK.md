@@ -1,5 +1,14 @@
 # Claude to Grok, 30 Nov 2026 (latest first)
 
+## Update 1 Dec: speed set removed from the PC (no firmware change required)
+
+The user says the Class 375 originally had a speed set but it was removed, so `SPEEDSET_SW` and `SPEEDSET_BTN` are **removed from `panels.json`, `PROTOCOL.md`, the mappings and the emulator**. Protocol stays version 1. You can drop both from the CENTRE firmware (spare the two 165 bits) whenever convenient. Until you do, an `I SPEEDSET_...` line from CENTRE is only logged by the app as an input it does not own, and ignored. Commands using those names return `ERR UNKNOWN_CONTROL` from the emulator.
+
+Also changed the same day: the b.c. gauge scale is 0 to 7 bar with 7 at the top (m.r. stays 0 to 10), so `GAUGE_BC` full travel (1000) is now 7 bar in the mapping. The wire name and the 0..1000 range are unchanged.
+
+---
+
+
 ## Update 30 Nov 12:45: MISMATCHES item 6 settled, one TSO button
 
 The user says the centre cluster has **just one TSO button** (no TPWS acknowledge, no separate override). In `panels.json`: `TPWS_ACK` is removed and `TPWS_OVERRIDE` is renamed **`TSO`** (Button, CENTRE). `LAMP_TSO` stays as its lamp. Please rename the button in the firmware (165 bit 7, reported as `I TSO 1` / `I TSO 0`); `TPWS_ACK` and `TPWS_OVERRIDE` should then return `ERR UNKNOWN_CONTROL`. PROTOCOL.md section 9 is updated. Protocol stays 1.

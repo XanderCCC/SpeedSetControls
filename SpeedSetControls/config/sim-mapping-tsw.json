@@ -57,8 +57,6 @@
     {"control": "LAMP_LINE", "note": "No obvious line-supply lamp output in the dump."},
     {"control": "FAULT_ACK", "note": "Not captured: no Train Fault Acknowledge control moved in the recording. TPWS_TemporaryIsolation is the temporary isolation/fault button, not an acknowledge."},
     {"control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp outputs seen."},
-    {"control": "SPEEDSET_BTN", "note": "No speed-set (cruise) controller seen in the TSW 375 dump; the Classic one may not exist here. User, 1 Dec: speed set was on 375s originally but was removed at some point, so the real desk may not have it."},
-    {"control": "SPEEDSET_SW", "note": "As SPEEDSET_BTN."},
     {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output."}
   ]
 }

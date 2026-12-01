@@ -56,3 +56,16 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
 - **One app for different cabs and hardware.** A "desk profile" file per desk type (375, 377, 387, a standalone Class 700 power/brake controller) holding the modules and controls, the handle notch layout, the emulator plates, which gauges get brake-weight realism, and which trains and mapping files it works with. Staged path: (1) move the 375 into a profile with no behaviour change, (2) move the notch layout and the control names the code uses into it, (3) emulator plates from the profile, (4) a profile picker in Settings with calibration stored per profile, (5) add the other desks. Do it after the 375 desk has run on real hardware.
 - **Variant differences to remember.** Speed set: 375s originally had it and it was removed, 377s have it (so it must be per profile; it was removed from the 375 profile on 1 Dec, commit d684105). 387: dual voltage (AC pantograph and DC shoe), so AC/DC system select, aux on/off, overhead circuit breaker and a pantograph monitoring light; also SPAD, overspeed AWS, brake release, manual suppression, DAS and a hill start button on the cab (Flickr caption); top speed 110 mph so the speedometer face may differ. Brake hold limit differs by source: Armstrong pack 377/387 models up to 6 mph, Brad says 3 mph on the real 375.
 - **Class 700 power/brake controller** as its own small desk, reusing the protocol, handle calibration, Settings, logging and emulator.
+
+## Simulated main reservoir (idea, 1 Dec)
+
+The TSW 375 gives no main reservoir value (Simulation_MR stays at 1), so the m.r. needle sits at rest there. Plan: a small PC-side model, used only when the mapping has no m.r. reading, with a Realism tick box (off by default). Compressor cuts in and out, brake applications draw it down, it builds from low at start-up and bleeds off with the key out. Numbers come from three sources, in this order of trust: real-world info from Brad, then a recording of the Armstrong Powerhouse add-on in Classic (which does supply `MyMainReservoirPressure`), then my placeholders. Cross-check by driving the model from a TSW recording's brake cylinder values and seeing that it looks plausible.
+
+**Recording to take in Classic (Developer mode):**
+1. Tick *No filter* (the normal filter hides `My...` controllers), then press *Record changes*.
+2. Start cold with the master key out, then key in and leave it a few minutes, through at least two compressor cycles.
+3. Brake applications with a pause between: a light one, a few steps, a full service application.
+4. Key out and leave it a minute to see it bleed off.
+5. Stop and send `changes-*.txt` (it includes `MyMainReservoirPressure` and `MyBrakeCylinderPressure`, time-stamped).
+
+**Questions for Brad:** the working pressure range (compressor cut-in and cut-out), how long the build-up takes from cold, roughly how far the m.r. dips on a heavy brake application, and whether it bleeds off with the key out.

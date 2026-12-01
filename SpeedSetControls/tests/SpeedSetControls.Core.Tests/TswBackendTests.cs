@@ -215,4 +215,36 @@ public class TswBackendTests : IDisposable
 
         Assert.Contains("no cab controls", ex.Message);
     }
+
+    [Fact]
+    public void Full_dump_reads_every_endpoint_including_ones_the_normal_walk_filters_out()
+    {
+        var game = new FakeTsw();
+        game.Respond = (method, path) => path switch
+        {
+            "/list/CurrentDrivableActor" => (HttpStatusCode.OK, """{ "Nodes": [ { "Name": "Simulation" }, { "Name": "Horn" } ], "Endpoints": [] }"""),
+            "/list/CurrentDrivableActor/Horn" => (HttpStatusCode.OK, """{ "Nodes": [], "Endpoints": [ { "Name": "InputValue" }, { "Name": "Lamp.State" } ] }"""),
+            "/list/CurrentDrivableActor/Simulation" => (HttpStatusCode.OK, """{ "Nodes": [], "Endpoints": [ { "Name": "MR" } ] }"""),
+            "/get/CurrentDrivableActor/Horn.InputValue" => (HttpStatusCode.OK, """{ "Values": { "InputValue": 1 } }"""),
+            "/get/CurrentDrivableActor/Horn.Lamp.State" => (HttpStatusCode.OK, """{ "Values": { "Lamp.State": true } }"""),
+            "/get/CurrentDrivableActor/Simulation.MR" => (HttpStatusCode.OK, """{ "Values": { "MR": 7.5 } }"""),
+            _ => (HttpStatusCode.NotFound, ""),
+        };
+        using var tsw = Backend(game);
+        tsw.Connect();
+
+        var lines = tsw.DumpEverything();
+
+        Assert.Contains("CurrentDrivableActor/Horn.InputValue = 1", lines);
+        Assert.Contains("CurrentDrivableActor/Horn.Lamp.State = true", lines);
+        Assert.Contains("CurrentDrivableActor/Simulation.MR = 7.5", lines);
+        Assert.DoesNotContain(tsw.Controllers, c => c.Name.Contains("Simulation"));
+    }
+
+    [Fact]
+    public void Full_dump_needs_a_connection()
+    {
+        using var tsw = Backend(new FakeTsw());
+        Assert.Throws<SimBackendException>(() => tsw.DumpEverything());
+    }
 }

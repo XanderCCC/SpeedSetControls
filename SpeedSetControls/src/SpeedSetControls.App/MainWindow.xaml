@@ -68,6 +68,9 @@
         <!-- Developer toolbar -->
         <WrapPanel x:Name="EngineerBar" Grid.Row="2" Margin="0,10,0,0" Visibility="Collapsed">
             <Button x:Name="DumpButton" Content="Dump controllers" Padding="10,3" IsEnabled="False" Click="OnDumpClick" />
+            <Button x:Name="FullDumpButton" Content="Full TSW dump" Margin="8,0,0,0" Padding="10,3" IsEnabled="False"
+                    Click="OnFullDumpClick"
+                    ToolTip="TSW only. Reads every endpoint in the cab with no filtering. Slow (can take a minute or more); writes tsw-full-dump.txt beside the exe." />
             <ToggleButton x:Name="RecordButton" Content="Record changes" Margin="8,0,0,0" Padding="10,3"
                           IsEnabled="False" Click="OnRecordClick"
                           ToolTip="Logs every change to a cab control while you operate it in the sim" />

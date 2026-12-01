@@ -414,6 +414,7 @@ public partial class MainWindow : Window
         ConnectButton.Content = "Disconnect sim";
         ConnectButton.IsEnabled = true;
         DumpButton.IsEnabled = true;
+        FullDumpButton.IsEnabled = sim is TswBackend;
         RecordButton.IsEnabled = true;
         BackendBox.IsEnabled = false;
         UpdateStatus();
@@ -444,6 +445,7 @@ public partial class MainWindow : Window
         ConnectButton.Content = "Connect sim";
         ConnectButton.IsEnabled = true;
         DumpButton.IsEnabled = false;
+        FullDumpButton.IsEnabled = false;
         Log("Disconnected from the sim.");
         ShowDisconnected();
     }
@@ -1085,6 +1087,32 @@ public partial class MainWindow : Window
         }
 
         LiveBox.Text = sb.ToString();
+    }
+
+    private async void OnFullDumpClick(object sender, RoutedEventArgs e)
+    {
+        if (_sim is not TswBackend tsw)
+            return;
+
+        FullDumpButton.IsEnabled = false;
+        var path = Path.Combine(AppContext.BaseDirectory, "tsw-full-dump.txt");
+        Log("Full TSW dump started. This reads every endpoint and can take a minute or more; leave the game alone until it finishes.");
+
+        try
+        {
+            var lines = await Task.Run(() => tsw.DumpEverything(text => Dispatcher.Invoke(() => Log(text))));
+            var header = $"# TSW full dump, {lines.Count} endpoints (path.Endpoint = value), no filtering";
+            await File.WriteAllTextAsync(path, header + Environment.NewLine + string.Join(Environment.NewLine, lines) + Environment.NewLine);
+            Log($"Full TSW dump written: {path} ({lines.Count} endpoints).");
+        }
+        catch (Exception ex)
+        {
+            Log($"Full TSW dump failed: {ex.Message}");
+        }
+        finally
+        {
+            FullDumpButton.IsEnabled = _sim is TswBackend;
+        }
     }
 
     private async void OnDumpClick(object sender, RoutedEventArgs e)

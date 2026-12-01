@@ -172,3 +172,7 @@ In the emulator you can't click two buttons at once with one mouse, so **Ctrl+cl
 - If the sim can't be read, the lights stay off while following the sim.
 
 **Per sim:** in Train Simulator Classic the dial lights are switched on the touch screen train control unit, which is the `InstrumentLights` controller (0/1), so the Classic mapping uses `"enabledBy": "InstrumentLights"`. The Train Sim World files use the master key until a TSW instrument-light control is found (add it to the dump check).
+
+## Full TSW dump
+
+The normal TSW connection keeps only four endpoint kinds below the cab node (`InputValue`, `Function.GetCurrentOutputValue`, `Function.GetCurrentInputValue`, `Function.GetCurrentNotchIndex`), skips the whole `Simulation` subtree and stops at depth 5 or 1,500 nodes, so the normal dump can miss lamp and state endpoints. With Developer mode on, **Full TSW dump** reads every endpoint with none of those limits and writes `tsw-full-dump.txt` beside the exe (one sorted `path.Endpoint = value` line each). It can take a minute or more; use it once per train, then search the file for isolation, line, MCB and interlock states.

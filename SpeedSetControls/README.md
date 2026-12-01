@@ -18,7 +18,7 @@ Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 El
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
 - **Test page** with a health dot per panel, sliders for every lamp and gauge, and live inputs.
 - **Settings window** (tabs: General, Simulator, Panels and lights, Calibration, Logs): sim connection details and mapping choice, panel timeout, door hold time, dial lights (follow the sim or manual), lamp brightness, handle notch learning, gauge end stops, startup options, log folder. See `docs/SETTINGS.md`.
-- **Developer mode** (a tick box in Settings > General): live values, log, controller dump, change recording, test page, self-test, debug window.
+- **Developer mode** (a tick box in Settings > General): live values, log, controller dump, full TSW dump (every endpoint, no filtering, slow, writes `tsw-full-dump.txt`), change recording, test page, self-test, debug window.
 - **Realism** (Settings > Realism, off by default): the main reservoir and brake cylinder needles move with weight, with separate apply and release speeds.
 - **Train changes in TSW**: if every mapped control stops answering (new train, or you left the cab) the app disconnects and, with Connect automatically on, reconnects and picks the mapping that suits the new train.
 - **Per-train mappings for TSW**, picked automatically from the controllers the loaded train offers: Class 375/3 and 375/9.

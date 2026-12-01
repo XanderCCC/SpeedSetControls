@@ -190,6 +190,113 @@ public sealed class TswBackend : ISimBackend, IParallelReadBackend
         }
     }
 
+    /// <summary>
+    /// Lists and reads every endpoint in the cab with none of the filters the normal connection uses: all endpoint kinds, the
+    /// "Simulation" subtree, no depth limit and no node limit. Slow on a real cab (thousands of requests), so it is a one-off
+    /// diagnostic, not part of connecting. Returns one sorted line per endpoint: <c>path.Endpoint = value</c>.
+    /// </summary>
+    /// <param name="progress">Called now and then with a progress line.</param>
+    public IReadOnlyList<string> DumpEverything(Action<string>? progress = null)
+    {
+        var http = _http ?? throw new SimBackendException("Not connected to TSW.");
+        var endpoints = new List<string>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push(RootNode);
+        var nodes = 0;
+
+        while (pending.Count > 0)
+        {
+            var path = pending.Pop();
+            if (!visited.Add(path))
+                continue;
+
+            string reply;
+            HttpStatusCode status;
+            try
+            {
+                reply = Send(http, HttpMethod.Get, $"list/{path}", out status);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                continue;
+            }
+
+            if (status != HttpStatusCode.OK)
+                continue;
+
+            try
+            {
+                using var doc = JsonDocument.Parse(reply);
+                if (TryGetProperty(doc.RootElement, "Endpoints", out var list) && list.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var endpoint in list.EnumerateArray())
+                    {
+                        if (TryGetProperty(endpoint, "Name", out var name) && name.ValueKind == JsonValueKind.String)
+                            endpoints.Add($"{path}.{name.GetString()}");
+                    }
+                }
+
+                if (TryGetProperty(doc.RootElement, "Nodes", out var children) && children.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var child in children.EnumerateArray())
+                    {
+                        if (TryGetProperty(child, "Name", out var name) && name.ValueKind == JsonValueKind.String)
+                            pending.Push($"{path}/{name.GetString()}");
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Skip a node whose reply is not JSON.
+            }
+
+            if (++nodes % 100 == 0)
+                progress?.Invoke($"TSW full dump: listed {nodes} nodes, {endpoints.Count} endpoints so far...");
+        }
+
+        progress?.Invoke($"TSW full dump: {nodes} nodes, {endpoints.Count} endpoints; reading their values...");
+
+        var lines = new string[endpoints.Count];
+        var done = 0;
+        Parallel.For(0, endpoints.Count, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
+        {
+            lines[i] = $"{endpoints[i]} = {ReadRaw(http, endpoints[i])}";
+            var count = Interlocked.Increment(ref done);
+            if (count % 1000 == 0)
+                progress?.Invoke($"TSW full dump: read {count} of {lines.Length} values...");
+        });
+
+        Array.Sort(lines, StringComparer.Ordinal);
+        return lines;
+    }
+
+    private string ReadRaw(HttpClient http, string controller)
+    {
+        try
+        {
+            var text = Send(http, HttpMethod.Get, $"get/{controller}", out var status);
+            if (status != HttpStatusCode.OK)
+                return $"(HTTP {(int)status})";
+
+            using var doc = JsonDocument.Parse(text);
+            if (!TryGetProperty(doc.RootElement, "Values", out var values) || values.ValueKind != JsonValueKind.Object)
+                return "(no value)";
+
+            if (TryGetProperty(values, EndpointOf(controller), out var found))
+                return found.GetRawText();
+
+            foreach (var p in values.EnumerateObject())
+                return p.Value.GetRawText();
+
+            return "(no value)";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or ObjectDisposedException)
+        {
+            return "(unreadable)";
+        }
+    }
+
     // ─────────────── tree walk ───────────────
 
     // A real cab has ~11,000 endpoints, nearly all engine internals. Below the actor itself only these are listed,

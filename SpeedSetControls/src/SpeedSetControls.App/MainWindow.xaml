@@ -74,6 +74,8 @@
             <ToggleButton x:Name="RecordButton" Content="Record changes" Margin="8,0,0,0" Padding="10,3"
                           IsEnabled="False" Click="OnRecordClick"
                           ToolTip="Logs every change to a cab control while you operate it in the sim" />
+            <CheckBox x:Name="RecordAllBox" Content="No filter" Margin="8,0,0,0" VerticalAlignment="Center"
+                      ToolTip="Record every control that changes, including audio, meters and screens. The game clock and timers are still left out. Takes effect the next time you start recording." />
             <ToggleButton x:Name="PlugSimBox" Content="Simulate plugging panels" Margin="14,0,0,0" Padding="10,3"
                           Click="OnPlugSimClick"
                           ToolTip="Emulator only: unplug and replug emulated panels while connected, to test offline handling, health checks and the self-test" />

@@ -1189,10 +1189,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !RecordingNoise.IsNoise(n)).ToArray();
+        var noFilter = RecordAllBox.IsChecked == true;
+        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !RecordingNoise.IsNoise(n, noFilter)).ToArray();
         _recordLast = _bridge.ReadValues(_recordNames);
         _recordFile = Path.Combine(AppContext.BaseDirectory, $"changes-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
-        Log($"Recording changes to {_recordFile}");
+        Log($"Recording changes to {_recordFile}" + (noFilter ? " (no filter: audio and meters included, clock and timers still left out)" : ""));
         Log("  Operate the cab controls one at a time and pause a second between them. Press Record changes again to stop.");
         _recordTimer.Start();
     }

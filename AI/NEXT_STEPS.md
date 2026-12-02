@@ -20,6 +20,8 @@ Project: SpeedSetControls, folder `D:\Speed Set\Class375\AI\SpeedSetControls`. G
    - Press the green power button: lamps go off, needles ease to zero, the desk closes (the sim stays connected). Tick *Close the app after a safe shutdown* to see it close too.
 4. **Against a real sim:** Classic (RailDriver + Emulator) or TSW (start TSW with `-HTTPAPI`, sit in a Class 375 cab). Moving emulator controls should move the cab.
 
+See `AI/ASSUMED_ANSWERS.md` for the open Brad questions the user asked me to settle by assumption on 2 Dec.
+
 ## Stage 1 bench test (Thursday 3 Dec evening)
 
 - Needs Grok's bench build of CENTRE (buttons direct to pins, no 74HC165) and speed set dropped; note written 2 Dec in `AI/CLAUDE_TO_GROK.md`.

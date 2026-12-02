@@ -1,0 +1,18 @@
+# Assumed answers (2 Dec 2026)
+
+The user asked me to settle the open "Ask Brad" questions by common sense rather than wait for Brad. These are **assumptions, not Brad's answers**. They come from the TSW 375/3 cab photo (cab powered, nothing moving) and ordinary EMU behaviour. If Brad later says otherwise, his answer wins and the line here is changed.
+
+Brad's real answers so far (unchanged): door rule, the blue interlock lamp rule, handle notches, Brake hold only below 3 mph, needles waver only rarely, and every 375 has an anti-ice button (WhatsApp, 2 Dec).
+
+| Question | Assumed answer | Why / where it shows up |
+|---|---|---|
+| When do the Line lamp and the MCB/ADD lamp light? | Both lit while the cab is powered (master key on). Off with the key out. | Both are lit in the TSW 375/3 photo with the cab live. Derived on the PC until the Full TSW dump shows a real sim signal. |
+| Fault acknowledge button and lamp | Button acknowledges a train fault (the sim's own fault reset if it has one, otherwise no sim function). Lamp lit while a fault is active, steady, not flashing. | Common sense. Mapped from the dump if the sim exposes it. |
+| What is TSO for | Train stop override: press to override a TPWS brake demand. Lamp lit while the override is active. | Matches TPWS use and the existing mapping. |
+| Dial lights | On when the cab is powered, off when it is not. The Settings tick box still lets the user switch them. | Lit in the photo. Already built. |
+| Hazard button | Latching on/off, with the sim's hazard lights if it has them, otherwise no sim function. | Real hazard buttons latch. Needs a sim control found first. |
+| Wash button | Momentary; sim wash if it has one, otherwise no sim function. | Common sense. |
+| Main reservoir (for the simulated m.r.) | Starting guess for a typical EMU: compressor cuts in about 8 bar and out about 10 bar (the dial is 0 to 10), builds from empty in a couple of minutes, dips a little on a heavy brake application and recovers within a minute, bleeds off slowly with the key out. | Only a first guess. To be fitted from the Classic recording of the Armstrong add-on. |
+| Anti-ice button | On every 375, on the desk, no sim function. In the TSW photo it is a black rotary switch with an amber lamp under the brake gauge. | Brad (WhatsApp). Not built yet: the user wants Brad's voice note transcribed first. |
+
+Still needs Brad (cannot be settled by common sense): the scan of the power/brake handle.

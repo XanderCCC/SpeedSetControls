@@ -85,6 +85,8 @@ public sealed class SimBridge
 
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
+            if (control == "DRA")
+                UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
                 return;
@@ -193,6 +195,67 @@ public sealed class SimBridge
         }
     }
 
+    // ---- lamps worked out by the app ----
+    public const string DraLamp = "LAMP_DRA";
+    public const string DsInterlockLamp = "LAMP_DS_DOOR_CLOSE";
+    public const string SmInterlockLamp = "LAMP_SM_DOOR_CLOSE";
+
+    private readonly DoorInterlockModel _doors = new();
+    private bool _doorsLive;
+
+    /// <summary>True once the sim has given door sounds, so the interlock lamps are being worked out.</summary>
+    public bool DoorInterlockActive
+    {
+        get
+        {
+            lock (_gate)
+                return _doorsLive;
+        }
+    }
+
+    private int LampLevel(bool on) =>
+        on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
+
+    private void SendDerived(string lamp, int level)
+    {
+        if (_mapper.Outputs.Any(b => b.Control.Name == lamp))
+            return; // the mapping drives this lamp itself
+
+        // A panel's lamps start off, so an off lamp that was never sent needs nothing sent.
+        if (_sent.GetValueOrDefault(lamp, 0) == level)
+            return;
+
+        _sent[lamp] = level;
+        _panels.SetOutput(lamp, level);
+    }
+
+    /// <summary>The DRA lamp follows the DRA plunger. The blue interlock lamps follow the doors. Gate held.</summary>
+    private void UpdateDerivedLamps()
+    {
+        if (_outputsHeld || EggNow())
+            return;
+
+        SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0));
+
+        if (_sim.IsConnected)
+        {
+            var haveLeft = _sim.TryRead("DoorSoundLeft", out var left);
+            var haveRight = _sim.TryRead("DoorSoundRight", out var right);
+            if (haveLeft || haveRight)
+            {
+                _doorsLive = true;
+                _doors.Step(haveLeft ? left : null, haveRight ? right : null);
+            }
+        }
+
+        if (_doorsLive)
+        {
+            var level = LampLevel(_doors.AllClosed);
+            SendDerived(DsInterlockLamp, level);
+            SendDerived(SmInterlockLamp, level);
+        }
+    }
+
     private static readonly Lazy<(string Name, ControlKind Kind)[]> EggControls = new(() =>
         PanelCatalogue.LoadDefault().Controls
             .Where(c => c.Kind == ControlKind.Gauge || c.Kind == ControlKind.Led)
@@ -271,8 +334,8 @@ public sealed class SimBridge
     private void EggRestore()
     {
         var driven = new HashSet<string>(_mapper.Outputs.Select(b => b.Control.Name), StringComparer.Ordinal);
-        foreach (var (_, lamp) in HoldToggles)
-            driven.Add(lamp);
+        // The hold-toggle and derived lamps skip a send when their level is already 0, so they are zeroed here and
+        // re-sent by their own code on the next tick if they should be lit.
         if (_mapper.DialLights is { } dial)
             foreach (var c in dial.Controls)
                 driven.Add(c);
@@ -610,6 +673,7 @@ public sealed class SimBridge
         lock (_gate)
         {
             EvaluateHoldToggles();
+            UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
                 return;

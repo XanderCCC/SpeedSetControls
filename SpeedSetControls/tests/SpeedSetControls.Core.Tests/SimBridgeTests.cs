@@ -963,4 +963,84 @@ public class SimBridgeTests
         Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_SAND").Value);
         Assert.Equal(0, panels.Sent.Last(s => s.Control == "GAUGE_MR").Value);
     }
+
+    [Fact]
+    public void The_dra_lamp_follows_the_dra_plunger_with_no_sim_signal()
+    {
+        var (bridge, _, panels) = Build();
+
+        bridge.HandlePanelInput("DRA", 1);
+        Assert.Contains(("LAMP_DRA", 255), panels.Sent);
+
+        bridge.HandlePanelInput("DRA", 0);
+        Assert.Equal(("LAMP_DRA", 0), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+    }
+
+    [Fact]
+    public void The_blue_interlock_lamps_go_out_while_doors_are_open_and_return_when_they_have_closed()
+    {
+        var (bridge, sim, panels) = Build();
+        sim.Values["DoorSoundLeft"] = 0;
+        sim.Values["DoorSoundRight"] = 0;
+
+        bridge.Tick();
+        Assert.True(bridge.DoorInterlockActive);
+        Assert.Contains(("LAMP_DS_DOOR_CLOSE", 255), panels.Sent);
+        Assert.Contains(("LAMP_SM_DOOR_CLOSE", 255), panels.Sent);
+
+        sim.Values["DoorSoundRight"] = 1; // opening
+        bridge.Tick();
+        Assert.Equal(("LAMP_DS_DOOR_CLOSE", 0), panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE"));
+        Assert.Equal(("LAMP_SM_DOOR_CLOSE", 0), panels.Sent.Last(s => s.Control == "LAMP_SM_DOOR_CLOSE"));
+
+        sim.Values["DoorSoundRight"] = 0; // open and at rest: still dark
+        bridge.Tick();
+        Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE").Value);
+
+        sim.Values["DoorSoundRight"] = -1; // closing
+        bridge.Tick();
+        Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE").Value);
+
+        sim.Values["DoorSoundRight"] = 0; // closed and locked
+        bridge.Tick();
+        Assert.Equal(("LAMP_DS_DOOR_CLOSE", 255), panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE"));
+        Assert.Equal(("LAMP_SM_DOOR_CLOSE", 255), panels.Sent.Last(s => s.Control == "LAMP_SM_DOOR_CLOSE"));
+    }
+
+    [Fact]
+    public void The_interlock_lamps_stay_untouched_when_the_sim_gives_no_door_sounds()
+    {
+        var (bridge, _, panels) = Build();
+        bridge.Tick();
+        Assert.False(bridge.DoorInterlockActive);
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_DS_DOOR_CLOSE" || s.Control == "LAMP_SM_DOOR_CLOSE");
+    }
+
+    [Fact]
+    public void Door_interlock_model_needs_the_closing_sound_to_finish_before_it_relocks()
+    {
+        var m = new DoorInterlockModel();
+        Assert.True(m.AllClosed);
+        m.Step(0, 1);
+        Assert.False(m.AllClosed);
+        m.Step(0, 0);
+        Assert.False(m.AllClosed);
+        m.Step(0, -1);
+        Assert.False(m.AllClosed);
+        m.Step(0, 0);
+        Assert.True(m.AllClosed);
+    }
+
+    [Fact]
+    public void Door_interlock_model_watches_each_side_on_its_own()
+    {
+        var m = new DoorInterlockModel();
+        m.Step(1, 1);
+        m.Step(-1, 0); // left closing, right still open
+        m.Step(0, 0);
+        Assert.False(m.AllClosed);
+        m.Step(null, -1);
+        m.Step(null, 0);
+        Assert.True(m.AllClosed);
+    }
 }

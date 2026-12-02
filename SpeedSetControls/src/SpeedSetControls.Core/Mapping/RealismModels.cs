@@ -12,6 +12,16 @@ public sealed class MainReservoirModel
 
     private DateTimeOffset? _last;
     private bool _compressorOn;
+    private double _lastBc;
+
+    /// <summary>Compressor rate, bar per second (about 0.041 on the Armstrong 375 in the 2 Dec recording).</summary>
+    public const double CompressorRate = 0.041;
+
+    /// <summary>Slow leak, bar per second (0.005 in the recording).</summary>
+    public const double LeakRate = 0.005;
+
+    /// <summary>Air used per bar of brake cylinder rise (the recording shows roughly 0.06 to 0.09).</summary>
+    public const double UsePerBcBar = 0.07;
 
     /// <summary>Pressure assumed when the sim loads: the train is already charged.</summary>
     public const double StartBar = 7.5;
@@ -21,9 +31,6 @@ public sealed class MainReservoirModel
     /// <summary>Current pressure in bar.</summary>
     public double Bar { get; private set; }
 
-    /// <summary>Seconds the compressor needs to build from empty to the cut-out.</summary>
-    public double BuildSeconds { get; set; } = 90;
-
     /// <summary>True while the model compressor is running.</summary>
     public bool CompressorOn => _compressorOn;
 
@@ -31,6 +38,7 @@ public sealed class MainReservoirModel
     {
         _last = null;
         Bar = StartBar;
+        _lastBc = 0;
         _compressorOn = false; // charged: it runs again once the pressure has fallen to the cut-in
     }
 
@@ -41,12 +49,13 @@ public sealed class MainReservoirModel
         _last = now;
 
         if (_compressorOn)
-            Bar += CutOut / Math.Max(1, BuildSeconds) * dt;
+            Bar += CompressorRate * dt;
 
-        // Air used to charge the brake cylinders: a steady small drain that scales with how hard the brakes are on.
-        Bar -= 0.02 * Math.Clamp(brakeCylinderBar, 0, 7) * dt;
-        // And a very slow leak, as every real train has.
-        Bar -= 0.002 * dt;
+        // Air used to charge the brake cylinders: only while the cylinder pressure is rising.
+        var bc = Math.Clamp(brakeCylinderBar, 0, 7);
+        Bar -= UsePerBcBar * Math.Max(0, bc - _lastBc);
+        _lastBc = bc;
+        Bar -= LeakRate * dt;
 
         Bar = Math.Clamp(Bar, 0, CutOut);
         if (_compressorOn && Bar >= CutOut)
@@ -103,5 +112,45 @@ public sealed class SpeedoWaver
         var age = (now - _kickAt).TotalSeconds;
         var kick = age < 0.8 ? _kickSize * Math.Exp(-age * 5) * Math.Cos(age * 18) : 0;
         return Math.Clamp(perMille + wave + kick, 0, 1000);
+    }
+}
+
+/// <summary>
+/// Works out whether the doors are closed and locked (the blue interlock lamp) from the Armstrong sim's door sounds, because
+/// the sim has no usable interlock signal: <c>DoorInterlockLight</c> never moved in a recording with the doors opened and closed.
+/// What does move is <c>DoorSoundLeft</c> and <c>DoorSoundRight</c>: +1 while a side is opening, -1 while it closes, 0 at rest.
+/// A side is open from the moment it starts opening until its closing sound has finished.
+/// </summary>
+public sealed class DoorInterlockModel
+{
+    private enum Side { Closed, Open, Closing }
+
+    private Side _left = Side.Closed;
+    private Side _right = Side.Closed;
+
+    /// <summary>True when every side that has been seen is closed and locked.</summary>
+    public bool AllClosed => _left == Side.Closed && _right == Side.Closed;
+
+    public void Reset()
+    {
+        _left = Side.Closed;
+        _right = Side.Closed;
+    }
+
+    public void Step(double? leftSound, double? rightSound)
+    {
+        if (leftSound is { } l)
+            _left = Next(_left, l);
+        if (rightSound is { } r)
+            _right = Next(_right, r);
+    }
+
+    private static Side Next(Side state, double sound)
+    {
+        if (sound > 0.5)
+            return Side.Open;
+        if (sound < -0.5)
+            return Side.Closing;
+        return state == Side.Closing ? Side.Closed : state;
     }
 }

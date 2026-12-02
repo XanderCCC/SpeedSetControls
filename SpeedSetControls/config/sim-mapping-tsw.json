@@ -49,7 +49,7 @@
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. Real cab (user, 1 Dec): lit whenever the DSD/DVD, TPWS or AWS is isolated. No sim lamp output found yet; candidate is to derive it from the isolation switches (AWS_Isolation, TPWS_TemporaryIsolation), which needs a controller dump to confirm what value means isolated."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
-    {"control": "LAMP_DRA", "note": "DRA lamp. No sim lamp output found yet (the DRA switch is mapped)."},
+    {"control": "LAMP_DRA", "note": "DRA lamp. The app lights it itself from the DRA plunger (set = lit), so it needs no sim signal."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},

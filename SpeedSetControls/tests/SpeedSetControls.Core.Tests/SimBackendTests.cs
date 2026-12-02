@@ -71,7 +71,8 @@ public class TestSimBackendTests
 
 public class TestSimTrainTests
 {
-    private static readonly string[] Names = { "MasterKey", "VirtualReverser", "ThrottleAndBrake", "BrakeHold", "EmergencyStop" };
+    private static readonly string[] Names =
+        { "MasterKey", "VirtualReverser", "ThrottleAndBrake", "BrakeHold", "EmergencyStop", "DoorReleaseRight", "DOODoorCloseRight" };
 
     private sealed class Rig
     {
@@ -177,6 +178,25 @@ public class TestSimTrainTests
         r.Set("BrakeHold", 0);
         r.Run(5);
         Assert.InRange(r.Read("MyBrakeCylinderPressure"), 2, 3); // brake hold holds the train
+    }
+
+    [Fact]
+    public void Door_sounds_play_while_a_side_opens_and_closes()
+    {
+        var r = new Rig();
+        Assert.Equal(0, r.Read("DoorSoundRight"));
+
+        r.Set("DoorReleaseRight", 1);
+        Assert.Equal(1, r.Read("DoorSoundRight"));
+        r.Set("DoorReleaseRight", 0);
+        r.Run(5);
+        Assert.Equal(0, r.Read("DoorSoundRight"));
+
+        r.Set("DOODoorCloseRight", 1);
+        Assert.Equal(-1, r.Read("DoorSoundRight"));
+        r.Set("DOODoorCloseRight", 0);
+        r.Run(7);
+        Assert.Equal(0, r.Read("DoorSoundRight"));
     }
 
     [Fact]

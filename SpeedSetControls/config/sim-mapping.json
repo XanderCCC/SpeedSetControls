@@ -27,8 +27,6 @@
       "note": "See the left-hand entry." },
     { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseLeft", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed. One button closes both sides." },
     { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseRight", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed." },
-    { "control": "LAMP_DS_DOOR_CLOSE", "controller": "DoorInterlockLight", "check": true,
-      "note": "Guess: the door close / interlock lamp follows the sim's DoorInterlockLight (0..1). Not seen lit yet; check in game." },
 
     { "control": "CAB_LIGHT", "controller": "CabLightsPush", "toggle": true,
       "note": "Confirmed in game: CabLightsPush is a latching state (1 = on), each press of the cab button flips it. The desk button is momentary, so 'toggle' flips the sim value on every press and ignores the release." },
@@ -86,7 +84,7 @@
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. No sim lamp output found yet."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
-    {"control": "LAMP_DRA", "note": "DRA lamp. No sim lamp output found yet (the DRA switch is mapped)."},
+    {"control": "LAMP_DRA", "note": "DRA lamp. The app lights it itself from the DRA plunger (set = lit), so it needs no sim signal."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     { "control": "FAULT_ACK",       "note": "No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only)." },
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },
@@ -101,6 +99,7 @@
     { "control": "SM_ALL_RELEASE",  "note": "See SM_DOOR_RELEASE." },
     { "control": "SM_DOOR_CLOSE",   "note": "See SM_DOOR_RELEASE." },
     { "control": "LAMP_SM_DOORS_OPEN",   "note": "See SM_DOOR_RELEASE." },
-    { "control": "LAMP_SM_DOOR_CLOSE",   "note": "See SM_DOOR_RELEASE." }
+    { "control": "LAMP_SM_DOOR_CLOSE",   "note": "Blue interlock lamp, worked out by the app from DoorSoundLeft and DoorSoundRight (+1 opening, -1 closing): lit when every side is closed and locked. DoorInterlockLight never moved in the 2 Dec recording, so it is not used." },
+    { "control": "LAMP_DS_DOOR_CLOSE",   "note": "As LAMP_SM_DOOR_CLOSE: the same worked-out interlock state." }
   ]
 }

@@ -21,6 +21,8 @@ public sealed class TestSimBackend : ISimBackend
         ("MyBrakeCylinderPressure", 0, 7),
         ("LineLight", 0, 1),
         ("AWS", 0, 1),
+        ("DoorSoundLeft", -1, 1),
+        ("DoorSoundRight", -1, 1),
     };
 
     private const double MetresPerSecondToMph = 2.23694;
@@ -42,6 +44,9 @@ public sealed class TestSimBackend : ISimBackend
     private bool _compressorOn;
     private bool _holdLatched;
     private bool _holdWasDown;
+    private readonly bool[] _doorOpen = new bool[2];
+    private readonly double[] _doorSound = new double[2];
+    private readonly TimeSpan[] _doorSoundUntil = new TimeSpan[2];
 
     /// <param name="extraControllers">Names of writable controllers to add (range -1..1), e.g. every controller used by the mapping.</param>
     /// <param name="clock">Time since connecting. Null = the real clock; tests pass their own.</param>
@@ -82,6 +87,8 @@ public sealed class TestSimBackend : ISimBackend
         _compressorOn = false;
         _holdLatched = false;
         _holdWasDown = false;
+        Array.Clear(_doorOpen);
+        Array.Clear(_doorSound);
         _stopwatch.Restart();
         _last = _now();
         _connected = true;
@@ -126,22 +133,22 @@ public sealed class TestSimBackend : ISimBackend
         if (handle < 0)
             demandBar = -handle * 4.5;
         if (emergency)
-            demandBar = 5.5;
+            demandBar = 4.5;
         if (_holdLatched && key)
             demandBar = Math.Max(demandBar, 2.5);
         if (!key && mph > 0.1)
             demandBar = Math.Max(demandBar, 0); // no key: nothing applies, the train just rolls down
 
         var before = _brakeCylinder;
-        var rate = demandBar > _brakeCylinder ? 1.2 : 0.8; // bar per second, building and releasing
+        var rate = demandBar > _brakeCylinder ? 1.5 : 0.9; // bar per second, building and releasing
         _brakeCylinder = demandBar > _brakeCylinder
             ? Math.Min(demandBar, _brakeCylinder + rate * dt)
             : Math.Max(demandBar, _brakeCylinder - rate * dt);
 
         // Main reservoir: cylinders use air, a slow leak, the compressor refills between cut-in and cut-out.
-        _reservoir -= Math.Max(0, _brakeCylinder - before) * 0.15 + 0.002 * dt;
+        _reservoir -= Math.Max(0, _brakeCylinder - before) * 0.07 + 0.005 * dt;
         if (_compressorOn)
-            _reservoir += 0.1 * dt;
+            _reservoir += 0.041 * dt;
         _reservoir = Math.Clamp(_reservoir, 0, 10);
         if (_compressorOn && _reservoir >= 7.8)
             _compressorOn = false;
@@ -185,6 +192,12 @@ public sealed class TestSimBackend : ISimBackend
             case "MyBrakeCylinderPressure":
                 value = _brakeCylinder;
                 return true;
+            case "DoorSoundLeft":
+                value = DoorSound(0);
+                return true;
+            case "DoorSoundRight":
+                value = DoorSound(1);
+                return true;
             case "LineLight":
                 value = key && reverser != 0 ? 1 : 0; // line supply available once the cab is set up
                 return true;
@@ -202,7 +215,34 @@ public sealed class TestSimBackend : ISimBackend
             return false;
 
         _stored[controller] = value;
+        DoorWrite(controller, value);
         return true;
+    }
+
+    private double DoorSound(int side) => _now() < _doorSoundUntil[side] ? _doorSound[side] : 0;
+
+    /// <summary>A release opens a closed side (sound +1 for 4 s); a close press shuts an open one (sound -1 for 6 s).</summary>
+    private void DoorWrite(string controller, double value)
+    {
+        if (value < 0.5)
+            return;
+
+        var side = controller.EndsWith("Left", StringComparison.Ordinal) ? 0 : controller.EndsWith("Right", StringComparison.Ordinal) ? 1 : -1;
+        if (side < 0)
+            return;
+
+        if (controller.StartsWith("DoorRelease", StringComparison.Ordinal) && !_doorOpen[side])
+        {
+            _doorOpen[side] = true;
+            _doorSound[side] = 1;
+            _doorSoundUntil[side] = _now() + TimeSpan.FromSeconds(4);
+        }
+        else if (controller.StartsWith("DOODoorClose", StringComparison.Ordinal) && _doorOpen[side])
+        {
+            _doorOpen[side] = false;
+            _doorSound[side] = -1;
+            _doorSoundUntil[side] = _now() + TimeSpan.FromSeconds(6);
+        }
     }
 
     public void Dispose() => Disconnect();

@@ -174,3 +174,9 @@ In the emulator you can't click two buttons at once with one mouse, so **Ctrl+cl
 ## Full TSW dump
 
 The normal TSW connection keeps only four endpoint kinds below the cab node (`InputValue`, `Function.GetCurrentOutputValue`, `Function.GetCurrentInputValue`, `Function.GetCurrentNotchIndex`), skips the whole `Simulation` subtree and stops at depth 5 or 1,500 nodes, so the normal dump can miss lamp and state endpoints. With Developer mode on, **Full TSW dump** reads every endpoint with none of those limits and writes `tsw-full-dump.txt` beside the exe (one sorted `path.Endpoint = value` line each). It can take a minute or more; use it once per train, then search the file for isolation, line, MCB and interlock states.
+
+
+## Lamps the app works out itself (2 Dec)
+
+- `LAMP_DRA`: lit while the DRA plunger is set, from the panel's own DRA input. No sim signal needed, works in Classic and TSW.
+- `LAMP_DS_DOOR_CLOSE` and `LAMP_SM_DOOR_CLOSE` (blue interlock lamps), Classic only: lit when every door side is closed and locked, dark from the moment a side starts opening until its closing sound has finished. Worked out from `DoorSoundLeft` and `DoorSoundRight` (+1 opening, -1 closing, 0 at rest), because `DoorInterlockLight` never moved in a recording. TSW is unchanged for now (candidate `HandleDoorInterlock`, unverified).

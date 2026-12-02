@@ -27,3 +27,11 @@ dotnet run --project src\SpeedSetControls.App
 ```
 
 Project board: Trello, "Class 375 Cab Desk".
+
+## Quick scripts (Windows)
+
+Double-click these in the `tools` folder:
+
+- `update-and-run.bat` pulls, builds, runs the tests, then starts the app.
+- `run.bat` builds and starts the app (no pull, no tests).
+- `publish-exe.bat` pulls and makes a standalone `SpeedSetControls.exe` in a `publish` folder.

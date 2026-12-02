@@ -7,3 +7,4 @@ logs/
 changes-*.txt
 *-dump.txt
 settings.json
+publish/

@@ -117,7 +117,7 @@ public class TestSimTrainTests
         Assert.Equal(0, r.Read("MySpeedometerMPH"));
         Assert.Equal(0, r.Read("LineLight"));
         Assert.Equal(0, r.Read("AWS"));
-        Assert.InRange(r.Read("MyMainReservoirPressure"), 8.5, 9.6);
+        Assert.InRange(r.Read("MyMainReservoirPressure"), 7.2, 7.8);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class TestSimTrainTests
         var low = r.Read("MyMainReservoirPressure");
         r.Run(120);
         Assert.True(r.Read("MyMainReservoirPressure") >= low);
-        Assert.InRange(r.Read("MyMainReservoirPressure"), 7.5, 9.6);
+        Assert.InRange(r.Read("MyMainReservoirPressure"), 6.8, 7.9);
     }
 }
 

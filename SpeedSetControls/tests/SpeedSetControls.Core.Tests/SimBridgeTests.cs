@@ -807,7 +807,7 @@ public class SimBridgeTests
 
         bridge.Tick();
         var first = panels.Sent.First(s => s.Control == "GAUGE_MR").Value;
-        Assert.InRange(first, 890, 910); // 9 bar of a 10 bar dial, no build-up from empty
+        Assert.InRange(first, 740, 760); // 7.5 bar, as Brad says it should read of a 10 bar dial, no build-up from empty
 
         for (var i = 0; i < 400; i++)
         {
@@ -816,8 +816,8 @@ public class SimBridgeTests
         }
 
         var values = panels.Sent.Where(s => s.Control == "GAUGE_MR").Select(s => s.Value).ToList();
-        Assert.InRange(values.Max(), 900, 960);  // never above the 9.5 bar cut-out
-        Assert.InRange(values.Min(), 760, 830);  // compressor cuts in near 8 bar
+        Assert.InRange(values.Max(), 750, 800);  // never above the 7.8 bar cut-out
+        Assert.InRange(values.Min(), 680, 750);  // compressor cuts in near 7.2 bar
     }
 
     [Fact]

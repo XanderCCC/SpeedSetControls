@@ -79,7 +79,7 @@
   },
 
   "unmapped": [
-    {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). The user says Classic does have hazard lights, but no hazard controller is in the 375AP controller list (docs/sim-data/375AP-controllers.txt), so its name is not known yet. To find it: Developer mode, Record, then toggle the hazards in the Classic cab. Latching on the real cab."},
+    {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). On the Armstrong 375 (AP) hazards may be keyboard hotkey only (user, 2 Dec), which fits the controller list having no hazard entry (docs/sim-data/375AP-controllers.txt). So there is probably no controller to write. Sending a keypress to the game is a different mechanism (needs the game window focused) and is not built. Latching on the real cab."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},

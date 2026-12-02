@@ -1,5 +1,18 @@
 # Claude to Grok, 30 Nov 2026 (latest first)
 
+## Update 2 Dec: Stage 1 bench test is Thursday night, please prepare CENTRE
+
+The user will run the first bench test on Thursday 3 Dec (evening). It is the cut-down round one described on the Trello card "Stage 1: Bench test, one CENTRE module on a breadboard": one Type-C Pro Micro, **buttons wired straight to Pro Micro pins (no 74HC165)**, one 74HC595 with LEDs through resistors (no ULN2803A), a 10k pot on A0 for HANDLE, and **no gauge steppers**. The current CENTRE sketch only reads buttons through the 165, so please:
+
+1. **Add a bench build option to CENTRE** (a `#define BENCH_DIRECT_INPUTS` at the top, off by default) that reads the five buttons from MCU pins with `INPUT_PULLUP`, active low, same debounce and same control names: `DRA`, `SAND`, `FAULT_ACK`, `AWS_RESET`, `TSO`. In bench mode the 165 pins (2, 3, 4) and the speedo/MR/BC step pins are not wired, so they are free to reuse. Your choice of pins; please write the chosen pin for each button into `firmware/README.md` so the user can wire from it. `DRA` is a latching switch in the app (checkbox in the emulator), so say what the bench hardware should be (a toggle, or a push button the firmware latches).
+2. **Drop `SPEEDSET_SW` and `SPEEDSET_BTN` from CENTRE** (details in the 1 Dec update below). It also frees two input bits.
+3. Keep gauge commands (`G`) accepted with no stepper connected: move nothing, no error. Keep the 74HC595 path as it is; the LEDs on it are active high, same as with the ULN2803A.
+4. Please compile it (`arduino-cli`, `arduino:avr:leonardo`) in both modes and note any flash size change.
+
+What the user will check on the bench: the app sees CENTRE (`ID`, health dot), each button shows on the Test page, each lamp slider lights its LED, and the pot moves HANDLE. LEFT and RIGHT will show offline; that is expected.
+
+---
+
 ## Update 1 Dec: speed set removed from the PC (no firmware change required)
 
 The user says the Class 375 originally had a speed set but it was removed, so `SPEEDSET_SW` and `SPEEDSET_BTN` are **removed from `panels.json`, `PROTOCOL.md`, the mappings and the emulator**. Protocol stays version 1. You can drop both from the CENTRE firmware (spare the two 165 bits) whenever convenient. Until you do, an `I SPEEDSET_...` line from CENTRE is only logged by the app as an input it does not own, and ignored. Commands using those names return `ERR UNKNOWN_CONTROL` from the emulator.

@@ -37,7 +37,7 @@ public sealed class TestSimBackend : ISimBackend
     private TimeSpan _last;
     private double _speedMs;
     private double _brakeCylinder;
-    private double _reservoir = 8.6;
+    private double _reservoir = 9.0;
     private bool _compressorOn;
     private bool _holdLatched;
     private bool _holdWasDown;
@@ -77,7 +77,7 @@ public sealed class TestSimBackend : ISimBackend
 
         _speedMs = 0;
         _brakeCylinder = 0;
-        _reservoir = 8.6; // the train is already charged when the sim loads
+        _reservoir = 9.0; // the train is already charged when the sim loads
         _compressorOn = false;
         _holdLatched = false;
         _holdWasDown = false;
@@ -142,9 +142,9 @@ public sealed class TestSimBackend : ISimBackend
         if (_compressorOn)
             _reservoir += 0.1 * dt;
         _reservoir = Math.Clamp(_reservoir, 0, 10);
-        if (_compressorOn && _reservoir >= 9.0)
+        if (_compressorOn && _reservoir >= 9.5)
             _compressorOn = false;
-        else if (!_compressorOn && _reservoir <= 7.5)
+        else if (!_compressorOn && _reservoir <= 8.0)
             _compressorOn = true;
 
         // Speed: tractive effort needs power, a driving setup and the brakes off; the brakes slow it, drag always does.

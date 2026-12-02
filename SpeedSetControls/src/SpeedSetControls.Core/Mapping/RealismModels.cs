@@ -7,14 +7,14 @@ namespace SpeedSetControls.Core.Mapping;
 /// </summary>
 public sealed class MainReservoirModel
 {
-    public const double CutIn = 7.5;
-    public const double CutOut = 9.0;
+    public const double CutIn = 8.0;
+    public const double CutOut = 9.5;
 
     private DateTimeOffset? _last;
     private bool _compressorOn;
 
     /// <summary>Pressure assumed when the sim loads: the train is already charged.</summary>
-    public const double StartBar = 8.5;
+    public const double StartBar = 9.0;
 
     public MainReservoirModel() => Reset();
 

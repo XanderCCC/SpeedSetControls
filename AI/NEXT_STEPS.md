@@ -71,7 +71,7 @@ See `AI/ASSUMED_ANSWERS.md` for the open Brad questions the user asked me to set
 
 ## Simulated main reservoir (built 2 Dec, first version)
 
-Built as `MainReservoirModel`: starts already charged at 8.5 bar (assumed ready when the sim loads), cut-out 9 bar, compressor returns at 7.5 bar, brake cylinder use and a slow leak draw it down; Settings > Realism tick box; ignored if the sim reports a real m.r. Placeholder numbers: replace with the Classic recording and Brad's figures. Original idea notes follow.
+Built as `MainReservoirModel`: starts already charged at 9 bar (assumed ready when the sim loads), compressor cuts out at 9.5 bar and back in at 8 bar, brake cylinder use and a slow leak draw it down; Settings > Realism tick box; ignored if the sim reports a real m.r. Placeholder numbers: replace with the Classic recording and Brad's figures. Original idea notes follow.
 
 The TSW 375 gives no main reservoir value (Simulation_MR stays at 1), so the m.r. needle sits at rest there. Plan: a small PC-side model, used only when the mapping has no m.r. reading, with a Realism tick box (off by default). Compressor cuts in and out, brake applications draw it down, it builds from low at start-up and bleeds off with the key out. Numbers come from three sources, in this order of trust: real-world info from Brad, then a recording of the Armstrong Powerhouse add-on in Classic (which does supply `MyMainReservoirPressure`), then my placeholders. Cross-check by driving the model from a TSW recording's brake cylinder values and seeing that it looks plausible.
 

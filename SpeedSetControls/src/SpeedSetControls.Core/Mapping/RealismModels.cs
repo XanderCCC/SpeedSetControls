@@ -11,7 +11,12 @@ public sealed class MainReservoirModel
     public const double CutOut = 9.0;
 
     private DateTimeOffset? _last;
-    private bool _compressorOn = true;
+    private bool _compressorOn;
+
+    /// <summary>Pressure assumed when the sim loads: the train is already charged.</summary>
+    public const double StartBar = 8.5;
+
+    public MainReservoirModel() => Reset();
 
     /// <summary>Current pressure in bar.</summary>
     public double Bar { get; private set; }
@@ -25,8 +30,8 @@ public sealed class MainReservoirModel
     public void Reset()
     {
         _last = null;
-        Bar = 0;
-        _compressorOn = true;
+        Bar = StartBar;
+        _compressorOn = false; // charged: it runs again once the pressure has fallen to the cut-in
     }
 
     /// <param name="brakeCylinderBar">Current brake cylinder pressure, 0..7 bar. Applying the brakes uses air.</param>

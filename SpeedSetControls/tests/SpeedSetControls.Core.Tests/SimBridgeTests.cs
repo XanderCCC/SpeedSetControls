@@ -798,27 +798,26 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void Simulated_reservoir_builds_from_empty_and_stops_at_the_cut_out()
+    public void Simulated_reservoir_starts_charged_then_cycles_between_cut_in_and_cut_out()
     {
         var (bridge, sim, panels, advance) = BuildRealism();
         bridge.SetSimulatedReservoir(true);
         sim.Values["Speed"] = 0;
-        sim.Values["Bc"] = 0;
+        sim.Values["Bc"] = 1; // a light brake application, draining a little air
 
         bridge.Tick();
-        advance(30000);
-        bridge.Tick();
-        var early = panels.Sent.Last(s => s.Control == "GAUGE_MR").Value;
-        Assert.InRange(early, 1, 600);
+        var first = panels.Sent.First(s => s.Control == "GAUGE_MR").Value;
+        Assert.InRange(first, 840, 860); // 8.5 bar of a 10 bar dial, no build-up from empty
 
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 400; i++)
         {
-            advance(10000);
+            advance(5000);
             bridge.Tick();
         }
 
-        var top = panels.Sent.Where(s => s.Control == "GAUGE_MR").Max(s => s.Value);
-        Assert.InRange(top, 880, 920); // cut-out is 9 bar of a 10 bar dial
+        var values = panels.Sent.Where(s => s.Control == "GAUGE_MR").Select(s => s.Value).ToList();
+        Assert.InRange(values.Max(), 880, 920);  // never above the 9 bar cut-out
+        Assert.InRange(values.Min(), 700, 780);  // compressor cuts in near 7.5 bar
     }
 
     [Fact]
@@ -871,7 +870,7 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void Five_quick_anti_ice_presses_run_the_easter_egg_and_then_the_sim_returns()
+    public void Ten_quick_anti_ice_presses_run_the_easter_egg_and_then_the_sim_returns()
     {
         var (bridge, sim, panels, advance) = BuildRealism();
         bridge.SetEasterEgg(true);
@@ -879,7 +878,7 @@ public class SimBridgeTests
         sim.Values["Bc"] = 0;
         bridge.Tick();
 
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 10; i++)
         {
             bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
             advance(100);
@@ -903,13 +902,13 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void The_easter_egg_needs_five_presses_and_the_tick_box()
+    public void The_easter_egg_needs_ten_presses_and_the_tick_box()
     {
         var (bridge, sim, _, advance) = BuildRealism();
         sim.Values["Speed"] = 60;
         bridge.Tick();
 
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 10; i++)
         {
             bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
             advance(100);
@@ -920,7 +919,7 @@ public class SimBridgeTests
         Assert.False(bridge.EggActive); // tick box off
 
         bridge.SetEasterEgg(true);
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 9; i++)
         {
             bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
             advance(100);
@@ -928,6 +927,6 @@ public class SimBridgeTests
             advance(100);
         }
 
-        Assert.False(bridge.EggActive); // only four
+        Assert.False(bridge.EggActive); // only nine
     }
 }

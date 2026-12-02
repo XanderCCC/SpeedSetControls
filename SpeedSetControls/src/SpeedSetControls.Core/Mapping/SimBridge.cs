@@ -147,8 +147,8 @@ public sealed class SimBridge
     }
 
     // ---- anti-ice Easter egg ----
-    public const int EggPresses = 5;
-    public const int EggWindowMs = 3000;
+    public const int EggPresses = 10;
+    public const int EggWindowMs = 5000;
     public const int EggDurationMs = 4000;
 
     private bool _eggEnabled;
@@ -156,7 +156,7 @@ public sealed class SimBridge
     private DateTimeOffset? _eggUntil;
     private DateTimeOffset _eggStart;
 
-    /// <summary>Pressing anti-ice five times quickly sends the whole dashboard berserk for a few seconds.</summary>
+    /// <summary>Pressing anti-ice ten times quickly sends the whole dashboard berserk for a few seconds.</summary>
     public void SetEasterEgg(bool enabled)
     {
         lock (_gate)

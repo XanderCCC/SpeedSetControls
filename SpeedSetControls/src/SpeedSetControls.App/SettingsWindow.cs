@@ -343,7 +343,7 @@ public sealed class SettingsWindow : Window
 
         p.Children.Add(Heading("Extras"));
         p.Children.Add(Box("Anti-ice Easter egg", _s.EasterEgg,
-            "Press the anti-ice button five times quickly and the whole dashboard goes berserk for a few seconds, then returns to the sim.",
+            "Press the anti-ice button ten times quickly and the whole dashboard goes berserk for a few seconds, then returns to the sim.",
             v => _s.EasterEgg = v));
         return p;
     }

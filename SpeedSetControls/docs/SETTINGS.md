@@ -17,7 +17,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 | Simulator | TSW address and API key file, RailDriver DLL path (blank = what the mapping file says), mapping choice (Automatic, or a specific `sim-mapping*.json`). Applies at the next Connect. |
 | Panels and lights | Panel self-test, panel timeout, door hold time, dial lights (follow the sim, or a manual switch), lamp brightness, and a live panel and port status. |
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |
-| Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter; anti-ice Easter egg (five quick presses make the dashboard go berserk for 4 s). |
+| Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter; anti-ice Easter egg (ten quick presses make the dashboard go berserk for 4 s). |
 | Logs | Log folder, number of log files, open the logs folder. |
 
 The window position and size are remembered too.

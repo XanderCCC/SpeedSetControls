@@ -48,8 +48,8 @@
       "check": true, "note": "Value is mph. The cab's speedometer face runs 0-120 mph (screenshot), so full needle travel = 120. Confirm your dial's end stop matches." },
 
 
-    { "control": "GAUGE_MR", "controller": "MyMainReservoirPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
-      "check": true, "note": "Bar. The cab's m.r./b.c. dial runs 0-10 bar with two needles on one face (screenshot). Confirm your dial's end stop matches." },
+    { "control": "GAUGE_MR", "controller": "MyMainAirPressure", "curve": [[0, 0], [10, 1000]], "unit": "bar",
+      "check": true, "note": "Bar. Changed 2 Dec from MyMainReservoirPressure: with the game's own m.r. needle sitting at about 7.6 bar, MyMainReservoirPressure read 9.9 and moved while the cab needle did not. MyMainAirPressure read 7.6 in the controller dump, which matches the cab needle and Brad's 7.5 bar. To be confirmed against the next recording. The cab's m.r./b.c. dial runs 0-10 bar with two needles on one face (screenshot)." },
 
     { "control": "GAUGE_BC", "controller": "MyBrakeCylinderPressure", "curve": [[0, 0], [7, 1000]], "unit": "bar",
       "check": true, "note": "Bar. The b.c. needle has its own scale on the right of the m.r./b.c. face, 0 to 7 bar with 7 at the top (reference screenshot, 1 Dec), so full travel = 7 bar. The m.r. scale on the left runs 0 to 10. Confirm your dial's end stop matches." },

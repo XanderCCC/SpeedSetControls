@@ -115,7 +115,7 @@ These are guesses or need calibrating:
 | `LAMP_LINE` | `LineLight` | Real lamp (user, 2 Dec) = lit while there is power from the shoe or pantograph through to power available for the motors and electrics. `LineLight` read 0 in every dump while the train was powered, so it may be the wrong controller or inverted. Watch the line lamp in the cab. |
 | `HANDLE` | `ThrottleAndBrake` | Sim range confirmed: -1 (E) to +1 (power 4) with a notch every 0.25. Still a straight line over the raw handle range; calibrate the nine detent readings and use a stepped curve. |
 | `GAUGE_SPEEDO` | `MySpeedometerMPH` | Cab speedometer face runs 0-120 mph, so full needle travel = 120. Confirm your dial end stop matches. |
-| `GAUGE_MR` | `MyMainReservoirPressure` | Cab m.r./b.c. dial runs 0-10 bar with two needles on one face. Confirm your dial end stop matches. |
+| `GAUGE_MR` | `MyMainAirPressure` | Cab m.r./b.c. dial runs 0-10 bar with two needles on one face. Changed 2 Dec from `MyMainReservoirPressure`, which read 9.9 and moved while the cab's own m.r. needle sat near 7.6; `MyMainAirPressure` read 7.6 in the dump. To confirm against a recording. |
 | `GAUGE_BC` | `MyBrakeCylinderPressure` | Its own scale on the right of the m.r./b.c. face: 0 to 7 bar with 7 at the top, so full travel is 7 bar (the m.r. scale on the left is 0 to 10). The sim only reaches about 4.5 bar here. |
 | `LAMP_DS_DOOR_CLOSE` | `DoorInterlockLight` | Guess: the door close / interlock lamp follows the sim's door interlock light. Not seen lit yet. |
 

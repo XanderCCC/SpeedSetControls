@@ -17,6 +17,7 @@ public sealed class TestSimBackend : ISimBackend
         ("MySpeedometerMPH", 0, 100),
         ("SpeedSetNeedle", 0, 100),
         ("MyMainReservoirPressure", 0, 10),
+        ("MyMainAirPressure", 0, 10),
         ("MyBrakeCylinderPressure", 0, 7),
         ("LineLight", 0, 1),
         ("AWS", 0, 1),
@@ -178,6 +179,7 @@ public sealed class TestSimBackend : ISimBackend
                 value = 60;
                 return true;
             case "MyMainReservoirPressure":
+            case "MyMainAirPressure":
                 value = _reservoir;
                 return true;
             case "MyBrakeCylinderPressure":

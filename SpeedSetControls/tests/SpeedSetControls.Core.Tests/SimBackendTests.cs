@@ -200,22 +200,24 @@ public class TestSimTrainTests
     }
 
     [Fact]
-    public void The_compressor_refills_the_reservoir_after_heavy_braking()
+    public void The_compressor_keeps_the_reservoir_up_through_heavy_braking_and_it_settles_between_cut_in_and_cut_out()
     {
         var r = new Rig();
         r.SetUp(0);
+        var lowest = 99.0;
         for (var i = 0; i < 12; i++)
         {
             r.Set("ThrottleAndBrake", -0.75);
             r.Run(4);
+            lowest = Math.Min(lowest, r.Read("MyMainReservoirPressure"));
             r.Set("ThrottleAndBrake", 0);
             r.Run(4);
         }
 
-        var low = r.Read("MyMainReservoirPressure");
+        Assert.True(lowest > 7.0, $"reservoir fell to {lowest}"); // the compressor keeps up with repeated applications
+
         r.Run(120);
-        Assert.True(r.Read("MyMainReservoirPressure") >= low);
-        Assert.InRange(r.Read("MyMainReservoirPressure"), 6.8, 7.9);
+        Assert.InRange(r.Read("MyMainReservoirPressure"), 7.1, 7.9); // then it leaks down and cycles around 7.5
     }
 }
 

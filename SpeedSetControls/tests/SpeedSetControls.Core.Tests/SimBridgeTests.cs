@@ -929,4 +929,38 @@ public class SimBridgeTests
 
         Assert.False(bridge.EggActive); // only nine
     }
+
+    [Fact]
+    public void The_easter_egg_dances_every_lamp_and_needle_then_darkens_the_ones_the_sim_does_not_drive()
+    {
+        var (bridge, sim, panels, advance) = BuildRealism();
+        bridge.SetEasterEgg(true);
+        sim.Values["Speed"] = 0;
+        sim.Values["Bc"] = 0;
+        bridge.Tick();
+
+        for (var i = 0; i < 10; i++)
+        {
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+            advance(100);
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+            advance(100);
+        }
+
+        for (var i = 0; i < 60; i++)
+        {
+            bridge.Tick();
+            advance(100);
+        }
+
+        // LAMP_SAND and GAUGE_MR have no mapping in this test, yet the dance reaches them.
+        Assert.Contains(panels.Sent, s => s.Control == "LAMP_SAND" && s.Value > 0);
+        Assert.Contains(panels.Sent, s => s.Control == "GAUGE_MR" && s.Value > 0);
+
+        advance(2000);
+        bridge.Tick();
+        Assert.False(bridge.EggActive);
+        Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_SAND").Value);
+        Assert.Equal(0, panels.Sent.Last(s => s.Control == "GAUGE_MR").Value);
+    }
 }

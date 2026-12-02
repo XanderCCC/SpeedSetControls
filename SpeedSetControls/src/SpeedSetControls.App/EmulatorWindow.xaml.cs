@@ -357,9 +357,9 @@ public partial class EmulatorWindow : Window
                     pivotOffsets: new[] { -9.0, 9.0 }, needleTop: 0.26, size: 172),
                     null, 16, Color.FromRgb(0x14, 0x14, 0x14));
 
-                // Anti-icing: hold the black button about 2 s and the yellow lamp comes on, hold again to switch it off. Nothing in the sim.
+                // Anti-icing: hold the yellow button (right) about 2 s and the yellow lamp comes on, hold again to switch it off. Nothing in the sim.
                 Plate1(X(1062), Y(308), 204, 124, ColumnOf(
-                    RowOf(Cell("ANTI_ICE_BTN", "", size: 50, width: 90), Cell("LAMP_ANTI_ICE", "", size: 46, width: 90)),
+                    RowOf(Cell("LAMP_ANTI_ICE", "", size: 46, width: 90), Cell("ANTI_ICE_BTN", "", size: 50, width: 90)),
                     Text("ANTI-ICING\nON / OFF", 10.5, white)));
 
                 Plate1(X(645), Y(353), 97, 122, Cell("SAND", "TRACTION SAND", "LAMP_SAND", size: 54, fontSize: 10, width: 90));
@@ -474,7 +474,8 @@ public partial class EmulatorWindow : Window
     // Resting colour of a push-button face, as on the real plates.
     private static Color ButtonColour(string name) => name switch
     {
-        "CAB_LIGHT" or "WASH_BTN" or "ANTI_ICE_BTN" => Color.FromRgb(0x1A, 0x1A, 0x1A),
+        "CAB_LIGHT" or "WASH_BTN" => Color.FromRgb(0x1A, 0x1A, 0x1A),
+        "ANTI_ICE_BTN" => Color.FromRgb(0xE8, 0xC8, 0x1A),
         "COUPLE" => Color.FromRgb(0x1E, 0x2F, 0xD0),
         "DS_DOOR_CLOSE" or "SM_DOOR_CLOSE" => Color.FromRgb(0x14, 0x1E, 0x6E),
         "SAND" or "TSO" => Color.FromRgb(0xC8, 0x8A, 0x1A),

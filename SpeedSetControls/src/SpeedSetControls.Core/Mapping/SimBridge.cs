@@ -149,7 +149,7 @@ public sealed class SimBridge
     // ---- anti-ice Easter egg ----
     public const int EggPresses = 10;
     public const int EggWindowMs = 5000;
-    public const int EggDurationMs = 4000;
+    public const int EggDurationMs = 6000;
 
     private bool _eggEnabled;
     private readonly List<DateTimeOffset> _eggPresses = new();
@@ -193,16 +193,103 @@ public sealed class SimBridge
         }
     }
 
-    /// <summary>A scripted value for a control during the Easter egg: gauges sweep and flick, lamps flash.</summary>
+    private static readonly Lazy<(string Name, ControlKind Kind)[]> EggControls = new(() =>
+        PanelCatalogue.LoadDefault().Controls
+            .Where(c => c.Kind == ControlKind.Gauge || c.Kind == ControlKind.Led)
+            .Select(c => (c.Name, c.Kind))
+            .ToArray());
+
+    private readonly HashSet<string> _eggTouched = new(StringComparer.Ordinal);
+    private bool _eggRunning;
+
+    private bool EggNow() => _eggUntil is { } until && _clock() < until;
+
+    /// <summary>
+    /// The dance, in four moves over 6 s: a running light along the lamps while a wave rolls across the needles; a
+    /// checkerboard flash while every needle swings together; a sparkle of lamps while the needles flick in opposite
+    /// directions; then every lamp on and every needle at full scale.
+    /// </summary>
     private int EggValue(string name, ControlKind kind, DateTimeOffset now)
     {
-        var t = (now - _eggStart).TotalSeconds;
-        var phase = Math.Abs(name.GetHashCode() % 7) * 0.9;
-        if (kind == ControlKind.Gauge)
-            return (int)Math.Round(500 + 500 * Math.Sin(t * 9 + phase), MidpointRounding.AwayFromZero);
+        var all = EggControls.Value;
+        var index = Array.FindIndex(all, c => c.Name == name);
+        if (index < 0)
+            index = Math.Abs(name.GetHashCode() % 16);
 
-        var on = Math.Sin(t * 14 + phase) > 0;
-        return on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
+        var t = (now - _eggStart).TotalSeconds;
+        var lampOn = (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
+
+        if (kind == ControlKind.Gauge)
+        {
+            double v;
+            if (t < 2)
+                v = 500 + 500 * Math.Sin(t * 6 + index * 1.3);                       // travelling wave
+            else if (t < 4)
+                v = 500 + 500 * Math.Sin((t - 2) * 11);                              // all swing together
+            else if (t < 5.5)
+                v = (Math.Floor((t - 4) * 5) + index) % 2 == 0 ? 950 : 50;           // alternate flicks
+            else
+                v = 1000;
+            return (int)Math.Round(Math.Clamp(v, 0, 1000), MidpointRounding.AwayFromZero);
+        }
+
+        bool on;
+        if (t < 2)
+        {
+            var count = Math.Max(1, all.Count(c => c.Kind == ControlKind.Led));
+            var lampIndex = all.Take(index + 1).Count(c => c.Kind == ControlKind.Led) - 1;
+            var head = (t * 14) % count;
+            var d = (lampIndex - head + count) % count;
+            on = d < 4;                                                               // running light, 4 lamps long
+        }
+        else if (t < 4)
+            on = (index + (int)((t - 2) * 6)) % 2 == 0;                              // checkerboard
+        else if (t < 5.5)
+            on = ((index * 2654435761u + (uint)((t - 4) * 12) * 40503u) >> 7) % 3 == 0; // sparkle
+        else
+            on = true;
+        return on ? lampOn : 0;
+    }
+
+    /// <summary>Drives every gauge and lamp the panels have, mapped or not, while the dance runs. Gate held.</summary>
+    private void EggDance()
+    {
+        var now = _clock();
+        foreach (var (name, kind) in EggControls.Value)
+        {
+            _eggTouched.Add(name);
+            var value = EggValue(name, kind, now);
+            if (_sent.TryGetValue(name, out var last) && last == value)
+                continue;
+
+            _sent[name] = value;
+            _panels.SetOutput(name, value);
+        }
+    }
+
+    /// <summary>After the dance: every touched control is forgotten so the normal paths resend, and lamps nothing else drives go dark. Gate held.</summary>
+    private void EggRestore()
+    {
+        var driven = new HashSet<string>(_mapper.Outputs.Select(b => b.Control.Name), StringComparer.Ordinal);
+        foreach (var (_, lamp) in HoldToggles)
+            driven.Add(lamp);
+        if (_mapper.DialLights is { } dial)
+            foreach (var c in dial.Controls)
+                driven.Add(c);
+        if (_reservoirEnabled)
+            driven.Add(MainReservoirControl);
+
+        foreach (var name in _eggTouched)
+        {
+            _sent.Remove(name);
+            if (driven.Contains(name))
+                continue;
+
+            _sent[name] = 0;
+            _panels.SetOutput(name, 0);
+        }
+
+        _eggTouched.Clear();
     }
 
     /// <summary>The panel's power/brake handle, which the handle calibration applies to.</summary>
@@ -382,7 +469,7 @@ public sealed class SimBridge
                 }
             }
 
-            if (_outputsHeld)
+            if (_outputsHeld || EggNow())
                 continue;
 
             var level = _holdLampOn[i] ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
@@ -534,7 +621,18 @@ public sealed class SimBridge
 
             var attempted = 0;
             var succeeded = 0;
-            var eggNow = _eggUntil is { } eggUntil && _clock() < eggUntil;
+            var eggNow = EggNow();
+            if (eggNow)
+            {
+                _eggRunning = true;
+                EggDance();
+            }
+            else if (_eggRunning)
+            {
+                _eggRunning = false;
+                EggRestore();
+            }
+
             foreach (var binding in _mapper.Outputs)
             {
                 attempted++;
@@ -566,7 +664,7 @@ public sealed class SimBridge
                         trim.Zero + (int)Math.Round(panelValue * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
                         ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
                 if (eggNow)
-                    panelValue = EggValue(name, binding.Control.Kind, _clock());
+                    continue; // EggDance already drives every control
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)
                     continue;
 
@@ -576,7 +674,8 @@ public sealed class SimBridge
 
             StepReservoir(eggNow);
             WatchForLostSim(attempted, succeeded);
-            UpdateDialLights();
+            if (!eggNow)
+                UpdateDialLights();
         }
     }
 
@@ -591,10 +690,11 @@ public sealed class SimBridge
             return; // the sim reports a real one
 
         var bar = _reservoir.Step(_clock(), _lastBcPerMille / 1000.0 * 7.0);
-        var value = eggNow
-            ? EggValue(MainReservoirControl, ControlKind.Gauge, _clock())
-            : (int)Math.Round(bar / 10.0 * ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero);
-        if (!eggNow && _gaugeTrims.TryGetValue(MainReservoirControl, out var trim))
+        if (eggNow)
+            return; // the dance already drives this needle
+
+        var value = (int)Math.Round(bar / 10.0 * ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero);
+        if (_gaugeTrims.TryGetValue(MainReservoirControl, out var trim))
             value = Math.Clamp(
                 trim.Zero + (int)Math.Round(value * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
                 ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);

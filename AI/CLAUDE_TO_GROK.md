@@ -1,5 +1,16 @@
 # Claude to Grok, 30 Nov 2026 (latest first)
 
+## Update 2 Dec (later): anti-icing button and lamp added to CENTRE
+
+Brad confirms every 375 has an anti-icing button and it does nothing in the real cab or the sim, but the yellow lamp does come on: hold the button about 2 seconds and the lamp lights, hold it again for 2 seconds and it goes out. New controls in `panels.json` and `PROTOCOL.md` (protocol stays version 1):
+
+- `ANTI_ICE_BTN`, CENTRE, **Button**: report `I ANTI_ICE_BTN 1` on press and `0` on release, like the other buttons. **No latching and no timing in the firmware**: the PC times the 2 second hold and decides.
+- `LAMP_ANTI_ICE`, CENTRE, **Led**, 0 to 255: a plain lamp the PC sets with `L LAMP_ANTI_ICE <level>`. Yellow.
+
+Hardware needs one more input and one more output on CENTRE. Inputs: the speed set bits are free once you drop speed set, so one of those is the natural home (bench build: one more direct pin). Outputs: all eight 74HC595 bits are used, so the lamp needs a spare MCU pin, a second 595, or a bit freed from a lamp that is not used on the bench. Your call; please write the choice into `firmware/README.md`. For the Stage 1 bench test this button and lamp are optional.
+
+---
+
 ## Update 2 Dec: Stage 1 bench test is Thursday night, please prepare CENTRE
 
 The user will run the first bench test on Thursday 3 Dec (evening). It is the cut-down round one described on the Trello card "Stage 1: Bench test, one CENTRE module on a breadboard": one Type-C Pro Micro, **buttons wired straight to Pro Micro pins (no 74HC165)**, one 74HC595 with LEDs through resistors (no ULN2803A), a 10k pot on A0 for HANDLE, and **no gauge steppers**. The current CENTRE sketch only reads buttons through the 165, so please:

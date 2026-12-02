@@ -679,4 +679,76 @@ public class SimBridgeTests
 
         Assert.Equal(0, lost);
     }
+
+    private static (SimBridge Bridge, RecordingPanels Panels, Action<int> Advance) BuildAntiIce()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        return (new SimBridge(sim, mapper, panels, () => now), panels, ms => now += TimeSpan.FromMilliseconds(ms));
+    }
+
+    [Fact]
+    public void Anti_ice_lamp_flips_after_a_two_second_hold_and_flips_back_on_the_next()
+    {
+        var (bridge, panels, advance) = BuildAntiIce();
+
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+        advance(1500);
+        bridge.Tick();
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_ANTI_ICE");
+        Assert.False(bridge.IsHoldToggleOn("LAMP_ANTI_ICE"));
+
+        advance(600);
+        bridge.Tick();
+        Assert.Contains(("LAMP_ANTI_ICE", 255), panels.Sent);
+        Assert.True(bridge.IsHoldToggleOn("LAMP_ANTI_ICE"));
+
+        advance(5000); // holding on does not flip it again
+        bridge.Tick();
+        Assert.Single(panels.Sent, s => s.Control == "LAMP_ANTI_ICE");
+
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+        bridge.Tick();
+        Assert.True(bridge.IsHoldToggleOn("LAMP_ANTI_ICE"));
+
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+        advance(2100);
+        bridge.Tick();
+        Assert.Contains(("LAMP_ANTI_ICE", 0), panels.Sent);
+        Assert.False(bridge.IsHoldToggleOn("LAMP_ANTI_ICE"));
+    }
+
+    [Fact]
+    public void A_short_press_of_the_anti_ice_button_does_nothing()
+    {
+        var (bridge, panels, advance) = BuildAntiIce();
+
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+        advance(500);
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+        advance(5000);
+        bridge.Tick();
+
+        Assert.False(bridge.IsHoldToggleOn("LAMP_ANTI_ICE"));
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_ANTI_ICE");
+    }
+
+    [Fact]
+    public void Anti_ice_lamp_is_sent_again_after_a_panel_reconnects()
+    {
+        var (bridge, panels, advance) = BuildAntiIce();
+
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+        advance(2100);
+        bridge.Tick();
+        bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+        var before = panels.Sent.Count(s => s.Control == "LAMP_ANTI_ICE" && s.Value == 255);
+
+        bridge.ResendAll();
+        bridge.Tick();
+
+        Assert.Equal(before + 1, panels.Sent.Count(s => s.Control == "LAMP_ANTI_ICE" && s.Value == 255));
+    }
 }

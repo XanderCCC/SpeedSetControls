@@ -357,11 +357,10 @@ public partial class EmulatorWindow : Window
                     pivotOffsets: new[] { -9.0, 9.0 }, needleTop: 0.26, size: 172),
                     null, 16, Color.FromRgb(0x14, 0x14, 0x14));
 
-                // Anti-icing: on the real cab, not wired yet (back burner), so drawn for the look only.
-                var knob = new Ellipse { Width = 50, Height = 50, Fill = Brushes.Black, Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3, Margin = new Thickness(0, 0, 40, 0) };
-                var antiLamp = new Ellipse { Width = 46, Height = 46, Fill = new SolidColorBrush(Color.FromRgb(0x6B, 0x4E, 0x14)), Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3 };
-                var anti = Plate1(X(1062), Y(308), 204, 124, ColumnOf(RowOf(knob, antiLamp), Text("ANTI-ICING\nON / OFF", 10.5, white)));
-                anti.ToolTip = "Anti-icing: no function yet (on the back burner).";
+                // Anti-icing: hold the black button about 2 s and the yellow lamp comes on, hold again to switch it off. Nothing in the sim.
+                Plate1(X(1062), Y(308), 204, 124, ColumnOf(
+                    RowOf(Cell("ANTI_ICE_BTN", "", size: 50, width: 90), Cell("LAMP_ANTI_ICE", "", size: 46, width: 90)),
+                    Text("ANTI-ICING\nON / OFF", 10.5, white)));
 
                 Plate1(X(645), Y(353), 97, 122, Cell("SAND", "TRACTION SAND", "LAMP_SAND", size: 54, fontSize: 10, width: 90));
                 Plate1(X(645), Y(490), 97, 122, Cell("FAULT_ACK", "TRAIN FAULT\nACKNOWLEDGE", "LAMP_FAULT_ACK", size: 54, fontSize: 10, width: 90));
@@ -461,6 +460,7 @@ public partial class EmulatorWindow : Window
 
     private static (Color Off, Color On) LampColours(string name) => name switch
     {
+        "LAMP_ANTI_ICE" => (Color.FromRgb(0x5A, 0x4A, 0x10), Color.FromRgb(0xFF, 0xD8, 0x1A)),
         "LAMP_DRA" => (Color.FromRgb(0xC8, 0xC8, 0xC8), Color.FromRgb(0xFF, 0x30, 0x30)),
         "LAMP_DS_DOORS_OPEN" or "LAMP_SM_DOORS_OPEN" or "LAMP_TPWS_BRAKE" or "LAMP_SAFETY_ISO" or "LAMP_FAULT_ACK" => (Color.FromRgb(0x6A, 0x12, 0x12), Color.FromRgb(0xFF, 0x30, 0x30)),
         "LAMP_DS_DOOR_CLOSE" or "LAMP_SM_DOOR_CLOSE" => (Color.FromRgb(0x14, 0x1E, 0x6E), Color.FromRgb(0x5A, 0x78, 0xFF)),
@@ -474,7 +474,7 @@ public partial class EmulatorWindow : Window
     // Resting colour of a push-button face, as on the real plates.
     private static Color ButtonColour(string name) => name switch
     {
-        "CAB_LIGHT" or "WASH_BTN" => Color.FromRgb(0x1A, 0x1A, 0x1A),
+        "CAB_LIGHT" or "WASH_BTN" or "ANTI_ICE_BTN" => Color.FromRgb(0x1A, 0x1A, 0x1A),
         "COUPLE" => Color.FromRgb(0x1E, 0x2F, 0xD0),
         "DS_DOOR_CLOSE" or "SM_DOOR_CLOSE" => Color.FromRgb(0x14, 0x1E, 0x6E),
         "SAND" or "TSO" => Color.FromRgb(0xC8, 0x8A, 0x1A),

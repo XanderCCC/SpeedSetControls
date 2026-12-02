@@ -150,6 +150,7 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | Name | Kind | Values | Description |
 |---|---|---|---|
 | `TSO` | Button | 0 released, 1 pressed | Train stop override (TSO) |
+| `ANTI_ICE_BTN` | Button | 0 released, 1 pressed | Anti-icing button. The firmware just reports press and release; the PC times the hold (about 2 s) and drives `LAMP_ANTI_ICE` |
 | `DRA` | Switch | 0 off, 1 on | DRA |
 | `SAND` | Button | 0 released, 1 pressed | Sand |
 | `FAULT_ACK` | Button | 0 released, 1 pressed | Fault acknowledge |
@@ -167,6 +168,7 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | `LAMP_TPWS_BRAKE` | Led | 0 off .. 255 full | TPWS brake demand |
 | `LAMP_TPWS_FAULT` | Led | 0 off .. 255 full | TPWS fault / temporary isolation |
 | `LAMP_SAFETY_ISO` | Led | 0 off .. 255 full | Safety systems isolated lamp |
+| `LAMP_ANTI_ICE` | Led | 0 off .. 255 full | Anti-icing lamp (yellow). Driven by the PC from `ANTI_ICE_BTN`, not by the sim |
 | `LAMP_SAND` | Led | 0 off .. 255 full | Sand lamp |
 | `LAMP_FAULT_ACK` | Led | 0 off .. 255 full | Fault acknowledge lamp |
 | `LAMP_DRA` | Led | 0 off .. 255 full | DRA lamp |

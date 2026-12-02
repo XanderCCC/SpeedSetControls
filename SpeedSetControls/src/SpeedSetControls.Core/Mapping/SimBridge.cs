@@ -77,6 +77,7 @@ public sealed class SimBridge
             }
 
             _down[control] = value; // chords need to know what is held, mapped or not
+            EvaluateHoldToggles();
 
             if (!_sim.IsConnected)
                 return;
@@ -221,6 +222,69 @@ public sealed class SimBridge
         }
     }
 
+    /// <summary>How long a hold-to-toggle button must be held before it flips its lamp.</summary>
+    public const int HoldToggleMs = 2000;
+
+    /// <summary>
+    /// Buttons that flip a lamp the sim knows nothing about when held for <see cref="HoldToggleMs"/> (the anti-ice button:
+    /// Brad says hold about two seconds for the yellow light to come on, hold again to switch it off; nothing else happens).
+    /// </summary>
+    public static readonly (string Button, string Lamp)[] HoldToggles = { ("ANTI_ICE_BTN", "LAMP_ANTI_ICE") };
+
+    private readonly DateTimeOffset?[] _holdSince = new DateTimeOffset?[HoldToggles.Length];
+    private readonly bool[] _holdFired = new bool[HoldToggles.Length];
+    private readonly bool[] _holdLampOn = new bool[HoldToggles.Length];
+
+    /// <summary>True if the hold-to-toggle lamp with this name is currently on.</summary>
+    public bool IsHoldToggleOn(string lamp)
+    {
+        lock (_gate)
+        {
+            for (var i = 0; i < HoldToggles.Length; i++)
+            {
+                if (HoldToggles[i].Lamp == lamp)
+                    return _holdLampOn[i];
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Flips each hold-to-toggle lamp once its button has been held long enough, and sends the lamp. Call with the gate held.</summary>
+    private void EvaluateHoldToggles()
+    {
+        var now = _clock();
+        for (var i = 0; i < HoldToggles.Length; i++)
+        {
+            var (button, lamp) = HoldToggles[i];
+            if (_down.GetValueOrDefault(button) == 0)
+            {
+                _holdSince[i] = null;
+                _holdFired[i] = false;
+            }
+            else
+            {
+                _holdSince[i] ??= now;
+                if (!_holdFired[i] && now - _holdSince[i]!.Value >= TimeSpan.FromMilliseconds(HoldToggleMs))
+                {
+                    _holdFired[i] = true; // one flip per press, however long it is held
+                    _holdLampOn[i] = !_holdLampOn[i];
+                }
+            }
+
+            if (_outputsHeld)
+                continue;
+
+            var level = _holdLampOn[i] ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
+            // A panel's lamps start off, so an off lamp that was never sent needs nothing sent.
+            if (_sent.GetValueOrDefault(lamp, 0) == level)
+                continue;
+
+            _sent[lamp] = level;
+            _panels.SetOutput(lamp, level);
+        }
+    }
+
     private void Write(string controller, double value)
     {
         var ok = _sim.TryWrite(controller, value);
@@ -348,6 +412,8 @@ public sealed class SimBridge
     {
         lock (_gate)
         {
+            EvaluateHoldToggles();
+
             if (!_sim.IsConnected)
                 return;
 

@@ -29,6 +29,8 @@
     { "module": "CENTRE", "name": "LAMP_TPWS_FAULT","kind": "Led",    "label": "TPWS fault / temporary isolation" },
     { "module": "CENTRE", "name": "LAMP_SAFETY_ISO","kind": "Led",    "label": "Safety systems isolated lamp" },
     { "module": "CENTRE", "name": "LAMP_SAND",      "kind": "Led",    "label": "Sand lamp" },
+    { "module": "CENTRE", "name": "ANTI_ICE_BTN",   "kind": "Button", "label": "Anti-icing button (hold about 2 s to switch on or off)" },
+    { "module": "CENTRE", "name": "LAMP_ANTI_ICE",  "kind": "Led",    "label": "Anti-icing lamp (yellow)" },
     { "module": "CENTRE", "name": "LAMP_FAULT_ACK", "kind": "Led",    "label": "Fault acknowledge lamp" },
     { "module": "CENTRE", "name": "LAMP_DRA",       "kind": "Led",    "label": "DRA lamp" },
     { "module": "CENTRE", "name": "LAMP_TSO",       "kind": "Led",    "label": "TPWS override (TSO) lamp" },

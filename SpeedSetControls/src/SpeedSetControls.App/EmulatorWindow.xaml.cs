@@ -63,7 +63,7 @@ public partial class EmulatorWindow : Window
         {
             Width = width,
             Height = PanelHeight,
-            Background = new LinearGradientBrush(Color.FromRgb(0xC6, 0xC6, 0xC6), Color.FromRgb(0xA6, 0xA6, 0xA6), 90)
+            Background = new LinearGradientBrush(Color.FromRgb(0xE2, 0xE2, 0xE2), Color.FromRgb(0xCA, 0xCA, 0xCA), 90)
         };
         Layout(module, placed, canvas);
 
@@ -138,14 +138,14 @@ public partial class EmulatorWindow : Window
     private void Layout(EmulatedModule module, HashSet<string> placed, Canvas canvas)
     {
         // One captioned control, centred on a fixed-width cell. A button can share a spot with a lamp (lit push-button).
-        UIElement Cell(string name, string caption, string? lamp = null, double size = 52, Brush? captionBrush = null, double fontSize = 10, double width = 100)
+        UIElement Cell(string name, string caption, string? lamp = null, double size = 52, Brush? captionBrush = null, double fontSize = 11.5, double width = 100)
         {
             placed.Add(name);
             if (lamp is not null)
                 placed.Add(lamp);
 
             var def = module.Controls.FirstOrDefault(c => c.Name == name);
-            var stack = new StackPanel { Margin = new Thickness(6), Width = width, HorizontalAlignment = HorizontalAlignment.Center };
+            var stack = new StackPanel { Margin = new Thickness(4), Width = width, HorizontalAlignment = HorizontalAlignment.Center };
             if (def is null)
             {
                 stack.Children.Add(new TextBlock { Text = name + " (not in catalogue)", Foreground = Brushes.Gray });
@@ -162,8 +162,9 @@ public partial class EmulatorWindow : Window
                 {
                     fe.HorizontalAlignment = HorizontalAlignment.Center;
                     if (def.Kind == ControlKind.Selector && !double.IsNaN(width))
-                        fe.Width = Math.Min(fe.Width, 96);
+                        fe.Width = Math.Min(fe.Width, Math.Max(60, width - 8));
                 }
+
                 stack.Children.Add(face);
             }
 
@@ -190,197 +191,231 @@ public partial class EmulatorWindow : Window
             canvas.Children.Add(e);
         }
 
-        // A plate (a rounded block) at the picture's coordinates.
-        Border Slab(double x, double y, double w, double h, Color colour, Brush? edge = null, double radius = 12)
+        // A plate at the photo's coordinates, with its contents centred in it both ways.
+        Border Plate1(double x, double y, double w, double h, UIElement? content = null, Brush? edge = null, double radius = 12, Color? colour = null)
         {
             var b = new Border
             {
                 Width = w,
                 Height = h,
-                Background = new SolidColorBrush(colour),
+                Background = new SolidColorBrush(colour ?? PlateDark),
                 CornerRadius = new CornerRadius(radius),
                 BorderBrush = edge,
                 BorderThickness = new Thickness(edge is null ? 0 : 2)
             };
+            if (content is not null)
+            {
+                if (content is FrameworkElement fe)
+                {
+                    fe.HorizontalAlignment = HorizontalAlignment.Center;
+                    fe.VerticalAlignment = VerticalAlignment.Center;
+                }
+
+                b.Child = content;
+            }
+
             Put(b, x, y);
             return b;
         }
 
-        void Note(string text, double cx, double top, double w, double size, Brush fg, bool bold = false)
+        TextBlock Text(string text, double size, Brush fg, bool bold = false, double width = double.NaN) => new()
         {
-            Put(new TextBlock
+            Text = text,
+            Width = width,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = size,
+            Foreground = fg,
+            FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+
+        UIElement RowOf(params UIElement[] cells)
+        {
+            var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            foreach (var cell in cells)
+                panel.Children.Add(cell);
+            return panel;
+        }
+
+        UIElement ColumnOf(params UIElement[] items)
+        {
+            var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            foreach (var item in items)
+                panel.Children.Add(item);
+            return panel;
+        }
+
+        UIElement TwoByTwo(UIElement a, UIElement b, UIElement c, UIElement d)
+        {
+            var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition());
+            grid.RowDefinitions.Add(new RowDefinition());
+            var items = new[] { a, b, c, d };
+            for (var i = 0; i < 4; i++)
             {
-                Text = text,
-                Width = w,
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = size,
-                Foreground = fg,
-                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal
-            }, cx - w / 2, top);
+                Grid.SetRow(items[i], i / 2);
+                Grid.SetColumn(items[i], i % 2);
+                grid.Children.Add(items[i]);
+            }
+
+            return grid;
         }
 
         void Screws(double w)
         {
             foreach (var (sx, sy) in new[] { (22.0, 22.0), (w - 22, 22.0), (22.0, 566.0), (w - 22, 566.0) })
             {
-                var screw = new Ellipse { Width = 16, Height = 16, Fill = new SolidColorBrush(Color.FromRgb(0x30, 0x30, 0x30)), Stroke = new SolidColorBrush(Color.FromRgb(0x70, 0x70, 0x70)), StrokeThickness = 2 };
+                var screw = new Ellipse { Width = 16, Height = 16, Fill = new SolidColorBrush(Color.FromRgb(0x50, 0x50, 0x50)), Stroke = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)), StrokeThickness = 2 };
                 Put(screw, sx - 8, sy - 8);
             }
         }
 
         var dark = Brushes.Black;
+        var white = Brushes.White;
         var panelEdge = new SolidColorBrush(Color.FromRgb(0xB0, 0x20, 0x20)); // red-edged plates (couple, uncouple)
+        var small = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0));
         double ox = 0, oy = 40;
         double X(double v) => v - ox;
         double Y(double v) => v - oy;
-
-        // A cell whose control is centred on (cx, cy) of the photo.
-        void At(UIElement cell, double cx, double cy, double size = 52) => Put(cell, X(cx) - 50, Y(cy) - size / 2 - 6);
 
         switch (module.Id.ToWire())
         {
             case "LEFT":
                 ox = 35;
                 Screws(PanelWidthLeft);
-                Slab(X(115), Y(108), 88, 108, PlateDark);
-                At(Cell("CAB_LIGHT", "Cab light RH side", size: 50), 160, 152, 50);
+                Plate1(X(115), Y(108), 88, 108, Cell("CAB_LIGHT", "Cab light RH side", size: 50, width: 84));
 
                 // The yellow "3 step check" plate is L-shaped: a wide top bar and a taller left block.
-                Slab(X(237), Y(92), 248, 83, PlateYellow);
-                Slab(X(237), Y(92), 158, 194, PlateYellow);
-                Note("←\n3\nSTEP CHECK", X(436), Y(108), 70, 11, dark);
-                At(Cell("LAMP_DS_DOORS_OPEN", "Doors open", captionBrush: dark, size: 54, fontSize: 8), 275, 138, 54);
-                At(Cell("DS_SDO_RELEASE", "SDO release", captionBrush: dark, size: 54, fontSize: 8), 352, 132, 54);
-                At(Cell("DS_DOOR_RELEASE", "Door release", captionBrush: dark, size: 54, fontSize: 8), 275, 220, 54);
-                At(Cell("DS_ALL_RELEASE", "All release", captionBrush: dark, size: 54, fontSize: 8), 352, 220, 54);
+                Plate1(X(237), Y(92), 248, 83, null, null, 12, PlateYellow);
+                Plate1(X(237), Y(92), 158, 194, TwoByTwo(
+                    Cell("LAMP_DS_DOORS_OPEN", "Doors open", captionBrush: dark, size: 54, fontSize: 10, width: 76),
+                    Cell("DS_SDO_RELEASE", "SDO release", captionBrush: dark, size: 54, fontSize: 10, width: 76),
+                    Cell("DS_DOOR_RELEASE", "Door release", captionBrush: dark, size: 54, fontSize: 10, width: 76),
+                    Cell("DS_ALL_RELEASE", "All release", captionBrush: dark, size: 54, fontSize: 10, width: 76)),
+                    null, 12, PlateYellow);
+                Put(Text("←\n3\nSTEP CHECK", 13, dark, false, 80), X(436) - 40, Y(108));
 
-                At(Cell("SUNFLOWER", "AWS", captionBrush: dark, size: 92), 487, 243, 92);
+                Put(Cell("SUNFLOWER", "AWS", captionBrush: dark, size: 92, fontSize: 11), X(487) - 50, Y(243) - 52);
 
-                Slab(X(115), Y(372), 86, 108, PlateDark);
-                At(Cell("WHISTLE", "Depot whistle", size: 52), 158, 425, 52);
-                Slab(X(312), Y(372), 86, 108, PlateDark);
-                At(Cell("DS_DOOR_CLOSE", "Door close interlock", "LAMP_DS_DOOR_CLOSE", size: 54), 353, 420, 54);
+                Plate1(X(115), Y(372), 86, 108, Cell("WHISTLE", "Depot whistle", size: 52, width: 80));
+                Plate1(X(312), Y(372), 86, 108, Cell("DS_DOOR_CLOSE", "Door close interlock", "LAMP_DS_DOOR_CLOSE", size: 54, fontSize: 10, width: 80));
 
                 // Speaker grille: no function, drawn for the look.
-                Slab(X(432), Y(375), 110, 122, PlateDark);
+                var grille = new Canvas { Width = 92, Height = 106 };
                 for (var gy = 0; gy < 7; gy++)
                     for (var gx = 0; gx < 5; gx++)
-                        Put(new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.FromRgb(0x78, 0x78, 0x78)) },
-                            X(450) + gx * 18 + (gy % 2) * 9, Y(392) + gy * 16);
+                    {
+                        var dot = new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)) };
+                        Canvas.SetLeft(dot, 2 + gx * 18 + (gy % 2) * 9);
+                        Canvas.SetTop(dot, 2 + gy * 16);
+                        grille.Children.Add(dot);
+                    }
 
-                Slab(X(110), Y(495), 98, 127, PlateDark, panelEdge);
-                At(Cell("COUPLE", "Couple", size: 54), 157, 545, 54);
-                Note("DO NOT PRESS THIS BUTTON UNTIL THE IDK IS CORRECTLY CONFIGURED", X(159), Y(596), 88, 5.5, Brushes.LightGray);
+                Plate1(X(432), Y(375), 110, 122, grille);
 
-                Slab(X(225), Y(497), 171, 109, PlateDark);
-                At(Cell("LAMP_MCB_VCB", "MCB/ADD", size: 46), 263, 545, 46);
-                At(Cell("LAMP_LINE", "Line", size: 46), 354, 545, 46);
+                Plate1(X(110), Y(495), 98, 127, ColumnOf(
+                    Cell("COUPLE", "Couple", size: 54, width: 90),
+                    Text("DO NOT PRESS THIS BUTTON UNTIL THE IDK IS CORRECTLY CONFIGURED", 6.5, small, false, 82)), panelEdge);
+
+                Plate1(X(225), Y(497), 171, 109, RowOf(
+                    Cell("LAMP_MCB_VCB", "MCB/ADD", size: 46, width: 80),
+                    Cell("LAMP_LINE", "Line", size: 46, width: 80)));
 
                 // Driving controls are not in the photo; kept on their own plate under the panel.
                 var driving = new StackPanel();
-                driving.Children.Add(new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Children = { Cell("MASTER_KEY", "Master key", width: double.NaN), Cell("REVERSER", "Reverser", width: double.NaN), Cell("BRAKE_HOLD", "Brake hold", width: double.NaN) }
-                });
+                driving.Children.Add(RowOf(Cell("MASTER_KEY", "Master key", width: double.NaN), Cell("REVERSER", "Reverser", width: double.NaN), Cell("BRAKE_HOLD", "Brake hold", width: double.NaN)));
                 driving.Children.Add(Cell("HANDLE", "Power / brake handle", width: double.NaN));
-                var drivePlate = Plate(driving, "DRIVING", PlateDark);
-                Put(drivePlate, 60, 610);
+                Put(Plate(driving, "DRIVING", PlateDark), 60, 610);
                 break;
 
             case "CENTRE":
                 ox = 612;
                 Screws(PanelWidthCentre);
 
-                // DRA: clear lamp on top, label, then the push-set / pull-reset control.
-                Slab(X(620), Y(80), 145, 267, PlateDark, null, 18);
-                At(Cell("LAMP_DRA", "", size: 46), 683, 170, 46);
-                Note("DRA", X(692), Y(222), 100, 15, Brushes.White, true);
-                At(Cell("DRA", "PUSH - SET\nPULL - RESET", fontSize: 8), 692, 262, 24);
+                // DRA: lamp on top (goes red when set), label, then the push-set / pull-reset control.
+                Plate1(X(620), Y(80), 145, 267, ColumnOf(
+                    Cell("LAMP_DRA", "", size: 46),
+                    Text("DRA", 17, white, true),
+                    Cell("DRA", "PUSH - SET\nPULL - RESET", fontSize: 10)), null, 18);
 
                 // Speedometer: square black bezel.
-                Slab(X(770), Y(72), 280, 290, Color.FromRgb(0x14, 0x14, 0x14), new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3A)), 6);
-                Put(Dial("mph", placed, new (string, Func<double, double>, Color, string)[]
+                Plate1(X(770), Y(72), 280, 290, Dial("mph", placed, new (string, Func<double, double>, Color, string)[]
                 {
                     ("GAUGE_SPEEDO", f => 240 + 240 * f, NeedleGrey, "Speed")
                 }, "LAMP_SPEEDO", new[] { 120.0 }, labelStep: 20, tickStep: 5, redMark: 100, size: 215),
-                    X(910) - 107.5, Y(72) + 10);
+                    new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3A)), 6, Color.FromRgb(0x14, 0x14, 0x14));
 
                 // Brake gauge (two needles, m.r. and b.c.).
-                Slab(X(1068), Y(72), 218, 222, Color.FromRgb(0x14, 0x14, 0x14), null, 16);
-                Put(Dial("bar", placed, new (string, Func<double, double>, Color, string)[]
+                Plate1(X(1068), Y(72), 218, 222, Dial("bar", placed, new (string, Func<double, double>, Color, string)[]
                 {
                     ("GAUGE_MR", f => 180 + 180 * f, NeedleGrey, "m.r."),
                     ("GAUGE_BC", f => 180 - 180 * f, NeedleGrey, "b.c.")
                 }, "LAMP_BRAKE_GAUGE", new[] { 10.0, 7.0 }, labelStep: 1, tickStep: 0.5,
                     pivotOffsets: new[] { -9.0, 9.0 }, needleTop: 0.26, size: 172),
-                    X(1177) - 86, Y(72) + 8);
+                    null, 16, Color.FromRgb(0x14, 0x14, 0x14));
 
                 // Anti-icing: on the real cab, not wired yet (back burner), so drawn for the look only.
-                var anti = Slab(X(1062), Y(308), 204, 124, PlateDark);
+                var knob = new Ellipse { Width = 50, Height = 50, Fill = Brushes.Black, Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3, Margin = new Thickness(0, 0, 40, 0) };
+                var antiLamp = new Ellipse { Width = 46, Height = 46, Fill = new SolidColorBrush(Color.FromRgb(0x6B, 0x4E, 0x14)), Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3 };
+                var anti = Plate1(X(1062), Y(308), 204, 124, ColumnOf(RowOf(knob, antiLamp), Text("ANTI-ICING\nON / OFF", 10.5, white)));
                 anti.ToolTip = "Anti-icing: no function yet (on the back burner).";
-                Put(new Ellipse { Width = 50, Height = 50, Fill = Brushes.Black, Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3 }, X(1122) - 25, Y(368) - 25);
-                Put(new Ellipse { Width = 46, Height = 46, Fill = new SolidColorBrush(Color.FromRgb(0x6B, 0x4E, 0x14)), Stroke = new SolidColorBrush(Color.FromRgb(0x60, 0x60, 0x60)), StrokeThickness = 3 }, X(1227) - 23, Y(368) - 23);
-                Note("ANTI-ICING\nON / OFF", X(1167), Y(402), 120, 8, Brushes.White);
 
-                Slab(X(645), Y(353), 97, 122, PlateDark);
-                At(Cell("SAND", "TRACTION SAND", "LAMP_SAND", size: 54, fontSize: 8), 692, 405, 54);
-                Slab(X(645), Y(490), 97, 122, PlateDark);
-                At(Cell("FAULT_ACK", "TRAIN FAULT\nACKNOWLEDGE", "LAMP_FAULT_ACK", size: 54, fontSize: 8), 692, 543, 54);
+                Plate1(X(645), Y(353), 97, 122, Cell("SAND", "TRACTION SAND", "LAMP_SAND", size: 54, fontSize: 10, width: 90));
+                Plate1(X(645), Y(490), 97, 122, Cell("FAULT_ACK", "TRAIN FAULT\nACKNOWLEDGE", "LAMP_FAULT_ACK", size: 54, fontSize: 10, width: 90));
 
                 // Yellow notice plate.
-                Slab(X(806), Y(375), 206, 93, PlateYellow, null, 6);
-                Note("Unsolicited brake application", X(909), Y(379), 200, 6, dark, true);
-                Note("Check the TPWS brake demand light", X(909), Y(389), 200, 11.5, dark);
-                Note("If the brake demand is illuminated:\n• DO NOT MOVE THE TRAIN\n• Report the incident to the signaller immediately\n• Act in accordance with instructions given\n• Do not move until instructed to do so", X(909), Y(408), 200, 5.5, dark);
+                Plate1(X(806), Y(375), 206, 93, ColumnOf(
+                    Text("Unsolicited brake application", 7.5, dark, true),
+                    Text("Check the TPWS brake demand light", 12.5, dark),
+                    Text("If the brake demand is illuminated:\n• DO NOT MOVE THE TRAIN\n• Report the incident to the signaller immediately\n• Act in accordance with instructions given\n• Do not move until instructed to do so", 7, dark, false, 198)),
+                    null, 6, PlateYellow);
 
-                Slab(X(781), Y(484), 255, 123, PlateDark);
-                Note("TPWS", X(909), Y(488), 100, 12, Brushes.White, true);
-                At(Cell("LAMP_TPWS_BRAKE", "BRAKE\nDEMAND", size: 48, fontSize: 8), 823, 542, 48);
-                At(Cell("LAMP_TPWS_FAULT", "TEMPORARY\nISOLATION / FAULT", size: 48, fontSize: 8), 909, 542, 48);
-                At(Cell("TSO", "TRAIN STOP\nOVERRIDE", "LAMP_TSO", size: 48, fontSize: 8), 994, 542, 48);
+                Plate1(X(781), Y(484), 255, 123, ColumnOf(
+                    Text("TPWS", 14, white, true),
+                    RowOf(
+                        Cell("LAMP_TPWS_BRAKE", "BRAKE\nDEMAND", size: 48, fontSize: 9.5, width: 82),
+                        Cell("LAMP_TPWS_FAULT", "TEMPORARY\nISOLATION / FAULT", size: 48, fontSize: 9.5, width: 82),
+                        Cell("TSO", "TRAIN STOP\nOVERRIDE", "LAMP_TSO", size: 48, fontSize: 9.5, width: 82))));
 
-                Slab(X(1077), Y(487), 98, 123, PlateDark);
-                At(Cell("LAMP_SAFETY_ISO", "SAFETY SYSTEMS\nISOLATED", size: 50, fontSize: 8), 1126, 543, 50);
-
-                Slab(X(1190), Y(478), 108, 122, PlateDark, null, 14);
-                At(Cell("AWS_RESET", "AWS RESET", size: 78, fontSize: 8), 1246, 535, 78);
+                Plate1(X(1077), Y(487), 98, 123, Cell("LAMP_SAFETY_ISO", "SAFETY SYSTEMS\nISOLATED", size: 50, fontSize: 9.5, width: 92));
+                Plate1(X(1190), Y(478), 108, 122, Cell("AWS_RESET", "AWS RESET", size: 78, fontSize: 10, width: 100), null, 14);
                 break;
 
             case "RIGHT":
                 ox = 1320;
                 Screws(PanelWidthRight);
-                Slab(X(1360), Y(87), 164, 193, PlateDark);
-                At(Cell("SM_SDO_RELEASE", "SDO release", fontSize: 8), 1402, 132);
-                At(Cell("LAMP_SM_DOORS_OPEN", "Doors open", fontSize: 8), 1479, 132);
-                At(Cell("SM_ALL_RELEASE", "All release", fontSize: 8), 1402, 218);
-                At(Cell("SM_DOOR_RELEASE", "Door release", fontSize: 8), 1479, 218);
+                Plate1(X(1360), Y(87), 164, 193, TwoByTwo(
+                    Cell("SM_SDO_RELEASE", "SDO release", fontSize: 10, width: 76),
+                    Cell("LAMP_SM_DOORS_OPEN", "Doors open", fontSize: 10, width: 76),
+                    Cell("SM_ALL_RELEASE", "All release", fontSize: 10, width: 76),
+                    Cell("SM_DOOR_RELEASE", "Door release", fontSize: 10, width: 76)));
 
-                Slab(X(1543), Y(75), 132, 137, PlateDark, panelEdge);
-                At(Cell("UNCOUPLE", "UNCOUPLE", size: 56, fontSize: 8), 1608, 128, 56);
+                Plate1(X(1543), Y(75), 132, 137, ColumnOf(
+                    Cell("UNCOUPLE", "UNCOUPLE", size: 56, fontSize: 10, width: 100),
+                    Text("DO NOT PRESS THIS BUTTON UNTIL THE IDK IS CORRECTLY CONFIGURED", 6, small, false, 110)), panelEdge);
 
                 // Warning horn: label plate, then the joystick well (the horn selector sits under the stick).
-                Slab(X(1555), Y(245), 67, 50, PlateDark, null, 4);
-                Note("WARNING HORN\nHIGH  ↕  LOW", X(1588), Y(250), 64, 6, Brushes.White);
-                Slab(X(1507), Y(298), 173, 167, Color.FromRgb(0x22, 0x22, 0x22), null, 4);
-                Put(new Line { X1 = X(1590), Y1 = Y(405), X2 = X(1613), Y2 = Y(330), Stroke = new SolidColorBrush(Color.FromRgb(0x10, 0x10, 0x10)), StrokeThickness = 16, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round }, 0, 0);
-                Put(new Ellipse { Width = 34, Height = 20, Fill = new SolidColorBrush(Color.FromRgb(0x10, 0x10, 0x10)) }, X(1573), Y(396));
-                At(Cell("HORN", ""), 1593, 437, 24);
+                Plate1(X(1555), Y(245), 67, 50, Text("WARNING HORN\nHIGH  ↕  LOW", 7, white, false, 64), null, 4);
+                var stick = new Canvas { Width = 80, Height = 90 };
+                var shaft = new Line { X1 = 30, Y1 = 75, X2 = 55, Y2 = 12, Stroke = new SolidColorBrush(Color.FromRgb(0x10, 0x10, 0x10)), StrokeThickness = 16, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+                var stickBase = new Ellipse { Width = 36, Height = 20, Fill = new SolidColorBrush(Color.FromRgb(0x10, 0x10, 0x10)) };
+                Canvas.SetLeft(stickBase, 14);
+                Canvas.SetTop(stickBase, 66);
+                stick.Children.Add(shaft);
+                stick.Children.Add(stickBase);
+                Plate1(X(1507), Y(298), 173, 167, ColumnOf(stick, Cell("HORN", "", width: 130)), null, 4, Color.FromRgb(0x30, 0x30, 0x30));
 
-                Slab(X(1370), Y(358), 98, 124, PlateDark);
-                At(Cell("SM_DOOR_CLOSE", "Door close interlock", "LAMP_SM_DOOR_CLOSE", size: 54, fontSize: 8), 1419, 412, 54);
-                Slab(X(1370), Y(497), 98, 105, PlateDark);
-                At(Cell("HAZARD_BTN", "HAZARD LIGHTS", size: 50, fontSize: 8), 1419, 542, 50);
-
-                Slab(X(1478), Y(493), 222, 109, PlateDark);
-                At(Cell("WASH_BTN", "WASH", size: 50, fontSize: 8), 1522, 535, 50);
-                At(Cell("WIPER", ""), 1625, 535, 24);
-                Note("WASH/WIPE CONTROLS", X(1589), Y(585), 210, 10, Brushes.White, true);
+                Plate1(X(1370), Y(358), 98, 124, Cell("SM_DOOR_CLOSE", "Door close interlock", "LAMP_SM_DOOR_CLOSE", size: 54, fontSize: 10, width: 86));
+                Plate1(X(1370), Y(497), 98, 105, Cell("HAZARD_BTN", "HAZARD LIGHTS", size: 50, fontSize: 10, width: 90));
+                Plate1(X(1478), Y(493), 222, 109, ColumnOf(
+                    RowOf(Cell("WASH_BTN", "WASH", size: 50, fontSize: 10, width: 70), Cell("WIPER", "", width: 130)),
+                    Text("WASH/WIPE CONTROLS", 11.5, white, true)));
 
                 // Emergency stop is not in the photo; own plate under the panel.
-                var estop = Plate(Cell("EMERGENCY_STOP", "Emergency stop", width: double.NaN), null, PlateDark);
-                Put(estop, 60, 610);
+                Put(Plate(Cell("EMERGENCY_STOP", "Emergency stop", width: double.NaN), null, PlateDark), 60, 610);
                 break;
         }
     }
@@ -426,6 +461,7 @@ public partial class EmulatorWindow : Window
 
     private static (Color Off, Color On) LampColours(string name) => name switch
     {
+        "LAMP_DRA" => (Color.FromRgb(0xC8, 0xC8, 0xC8), Color.FromRgb(0xFF, 0x30, 0x30)),
         "LAMP_DS_DOORS_OPEN" or "LAMP_SM_DOORS_OPEN" or "LAMP_TPWS_BRAKE" or "LAMP_SAFETY_ISO" or "LAMP_FAULT_ACK" => (Color.FromRgb(0x6A, 0x12, 0x12), Color.FromRgb(0xFF, 0x30, 0x30)),
         "LAMP_DS_DOOR_CLOSE" or "LAMP_SM_DOOR_CLOSE" => (Color.FromRgb(0x14, 0x1E, 0x6E), Color.FromRgb(0x5A, 0x78, 0xFF)),
         "SUNFLOWER" => (Color.FromRgb(0x22, 0x22, 0x22), Color.FromRgb(0xFF, 0xD7, 0x00)),

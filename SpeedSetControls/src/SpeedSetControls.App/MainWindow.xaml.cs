@@ -84,7 +84,7 @@ public partial class MainWindow : Window
     private string? _seriesFile;
     private DateTime _seriesNext;
     private static readonly System.Text.RegularExpressions.Regex SeriesPattern = new(
-        "Pressure|Reservoir|Compress|Air|Brake|Speed|Throttle|Reverser|MasterKey|Aux|Pantograph|Shoe|Volt|Amp|Current|Line|Power|Regulator|Handle|Sand|Wheel|Slip|Emergency",
+        "Pressure|Reservoir|Compress|Air|Brake|Speed|Throttle|Reverser|MasterKey|Aux|Pantograph|Shoe|Volt|Amp|Current|Line|Power|Regulator|Handle|Sand|Wheel|Slip|Emergency|Door|Interlock|AWS|TPWS|DRA|Hold|Light",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public MainWindow()

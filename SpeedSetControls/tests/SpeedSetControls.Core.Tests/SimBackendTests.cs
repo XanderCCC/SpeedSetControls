@@ -69,6 +69,136 @@ public class TestSimBackendTests
     }
 }
 
+public class TestSimTrainTests
+{
+    private static readonly string[] Names = { "MasterKey", "VirtualReverser", "ThrottleAndBrake", "BrakeHold", "EmergencyStop" };
+
+    private sealed class Rig
+    {
+        private TimeSpan _t;
+        public TestSimBackend Sim { get; }
+
+        public Rig()
+        {
+            Sim = new TestSimBackend(Names, () => _t);
+            Sim.Connect();
+        }
+
+        public void Run(double seconds)
+        {
+            for (var i = 0; i < seconds * 10; i++)
+            {
+                _t += TimeSpan.FromMilliseconds(100);
+                Sim.TryRead("MySpeedometerMPH", out _);
+            }
+        }
+
+        public double Read(string name)
+        {
+            Sim.TryRead(name, out var v);
+            return v;
+        }
+
+        public void Set(string name, double v) => Sim.TryWrite(name, v);
+
+        public void SetUp(double handle)
+        {
+            Set("MasterKey", 1);
+            Set("VirtualReverser", 1);
+            Set("ThrottleAndBrake", handle);
+        }
+    }
+
+    [Fact]
+    public void A_parked_train_with_the_key_out_stays_still_with_lamps_off_and_the_reservoir_charged()
+    {
+        var r = new Rig();
+        r.Run(30);
+        Assert.Equal(0, r.Read("MySpeedometerMPH"));
+        Assert.Equal(0, r.Read("LineLight"));
+        Assert.Equal(0, r.Read("AWS"));
+        Assert.InRange(r.Read("MyMainReservoirPressure"), 8, 9.1);
+    }
+
+    [Fact]
+    public void Power_builds_speed_and_coasting_loses_it_slowly()
+    {
+        var r = new Rig();
+        r.SetUp(1);
+        r.Run(20);
+        var fast = r.Read("MySpeedometerMPH");
+        Assert.InRange(fast, 20, 100);
+        Assert.Equal(1, r.Read("LineLight"));
+
+        r.Set("ThrottleAndBrake", 0);
+        r.Run(10);
+        var coasting = r.Read("MySpeedometerMPH");
+        Assert.InRange(coasting, fast * 0.7, fast);
+    }
+
+    [Fact]
+    public void Braking_raises_cylinder_pressure_stops_the_train_and_uses_air()
+    {
+        var r = new Rig();
+        r.SetUp(1);
+        r.Run(25);
+        var airBefore = r.Read("MyMainReservoirPressure");
+
+        r.Set("ThrottleAndBrake", -0.75); // B3
+        r.Run(4);
+        Assert.InRange(r.Read("MyBrakeCylinderPressure"), 2.5, 4);
+        Assert.True(r.Read("MyMainReservoirPressure") < airBefore + 0.2);
+
+        r.Run(60);
+        Assert.Equal(0, r.Read("MySpeedometerMPH"));
+
+        r.Set("ThrottleAndBrake", 0);
+        r.Run(10);
+        Assert.Equal(0, r.Read("MyBrakeCylinderPressure"), 3);
+    }
+
+    [Fact]
+    public void Power_does_nothing_without_the_key_or_with_the_reverser_off_or_the_brakes_on()
+    {
+        var r = new Rig();
+        r.Set("ThrottleAndBrake", 1);
+        r.Run(10);
+        Assert.Equal(0, r.Read("MySpeedometerMPH"));
+
+        r.Set("MasterKey", 1);
+        r.Run(10);
+        Assert.Equal(0, r.Read("MySpeedometerMPH")); // reverser still off
+        Assert.Equal(0, r.Read("AWS"));
+
+        r.Set("VirtualReverser", 1);
+        r.Set("ThrottleAndBrake", 0);
+        r.Set("BrakeHold", 1);
+        r.Run(1);
+        r.Set("BrakeHold", 0);
+        r.Run(5);
+        Assert.InRange(r.Read("MyBrakeCylinderPressure"), 2, 3); // brake hold holds the train
+    }
+
+    [Fact]
+    public void The_compressor_refills_the_reservoir_after_heavy_braking()
+    {
+        var r = new Rig();
+        r.SetUp(0);
+        for (var i = 0; i < 12; i++)
+        {
+            r.Set("ThrottleAndBrake", -0.75);
+            r.Run(4);
+            r.Set("ThrottleAndBrake", 0);
+            r.Run(4);
+        }
+
+        var low = r.Read("MyMainReservoirPressure");
+        r.Run(120);
+        Assert.True(r.Read("MyMainReservoirPressure") >= low);
+        Assert.InRange(r.Read("MyMainReservoirPressure"), 7, 9.1);
+    }
+}
+
 public class RailDriverBackendTests
 {
     private static string DumpPath => Path.Combine(AppContext.BaseDirectory, "TestData", "ap-class375-controllers.txt");

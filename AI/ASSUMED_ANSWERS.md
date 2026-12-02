@@ -2,11 +2,15 @@
 
 The user asked me to settle the open "Ask Brad" questions by common sense rather than wait for Brad. These are **assumptions, not Brad's answers**. They come from the TSW 375/3 cab photo (cab powered, nothing moving) and ordinary EMU behaviour. If Brad later says otherwise, his answer wins and the line here is changed.
 
+Rules the user gave on 2 Dec (from their own knowledge of the real cab, treated as settled): the Line lamp, the MCB/ADD lamp and the TPWS brake demand lamp (first three rows below, marked **user**).
+
 Brad's real answers so far (unchanged): door rule, the blue interlock lamp rule, handle notches, Brake hold only below 3 mph, needles waver only rarely, and every 375 has an anti-ice button (WhatsApp, 2 Dec).
 
 | Question | Assumed answer | Why / where it shows up |
 |---|---|---|
-| When do the Line lamp and the MCB/ADD lamp light? | Both lit while the cab is powered (master key on). Off with the key out. | Both are lit in the TSW 375/3 photo with the cab live. Derived on the PC until the Full TSW dump shows a real sim signal. |
+| When does the Line lamp light? (**user**) | Lit while there is power from the shoe or pantograph, through to power being available for the motors and electrics. Off otherwise. | Needs a sim signal for line/traction supply available; derived on the PC from the nearest signals if the dump shows none. |
+| When does the MCB/ADD lamp light? (**user**) | Lit when the MCB is disconnected (open) and there is no power on the line. Off otherwise. | Same: from the sim's MCB state and line-supply signals; derived on the PC if needed. |
+| TPWS brake demand lamp (**user**) | Lit only when TPWS is actually in brake demand mode. Never otherwise. | Already mapped to `bIsBrakeDemand_TPWS` in TSW; matches. |
 | Fault acknowledge button and lamp | Button acknowledges a train fault (the sim's own fault reset if it has one, otherwise no sim function). Lamp lit while a fault is active, steady, not flashing. | Common sense. Mapped from the dump if the sim exposes it. |
 | What is TSO for | Train stop override: press to override a TPWS brake demand. Lamp lit while the override is active. | Matches TPWS use and the existing mapping. |
 | Dial lights | On when the cab is powered, off when it is not. The Settings tick box still lets the user switch them. | Lit in the photo. Already built. |

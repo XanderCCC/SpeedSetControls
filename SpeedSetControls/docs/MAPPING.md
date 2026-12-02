@@ -78,7 +78,7 @@ None of these has a matching name in the Class 375 dump.
 | `TSO` | Train stop override | No Train Stop Override controller in the dump. |
 | `LAMP_TPWS_BRAKE` | TPWS brake demand | No TPWS lamp controllers in the dump. |
 | `LAMP_TPWS_FAULT` | TPWS fault | No TPWS lamp controllers in the dump. |
-| `LAMP_MCB_VCB` | MCB/VCB lamp | Only AUD_VCB (audio) in the dump; no MCB/VCB lamp. |
+| `LAMP_MCB_VCB` | MCB/VCB lamp | Only AUD_VCB (audio) in the dump; no MCB/VCB lamp. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line. |
 | `DS_DOOR_RELEASE` | Door release (driver) | Enable button of the release rule; no sim control of its own. |
 | `LAMP_DS_DOORS_OPEN` | Doors open lamp (driver) | No doors-open lamp controller in the dump. |
 | `DS_SDO_RELEASE`, `SM_SDO_RELEASE` | SDO release buttons | Selective door opening exists only in TSW. |
@@ -112,7 +112,7 @@ These are guesses or need calibrating:
 
 | Panel control | Sim controller | What to check |
 |---|---|---|
-| `LAMP_LINE` | `LineLight` | Real lamp = line supply available. `LineLight` read 0 in every dump while the train was powered, so it may be the wrong controller or inverted. Watch the line lamp in the cab. |
+| `LAMP_LINE` | `LineLight` | Real lamp (user, 2 Dec) = lit while there is power from the shoe or pantograph through to power available for the motors and electrics. `LineLight` read 0 in every dump while the train was powered, so it may be the wrong controller or inverted. Watch the line lamp in the cab. |
 | `HANDLE` | `ThrottleAndBrake` | Sim range confirmed: -1 (E) to +1 (power 4) with a notch every 0.25. Still a straight line over the raw handle range; calibrate the nine detent readings and use a stepped curve. |
 | `GAUGE_SPEEDO` | `MySpeedometerMPH` | Cab speedometer face runs 0-120 mph, so full needle travel = 120. Confirm your dial end stop matches. |
 | `GAUGE_MR` | `MyMainReservoirPressure` | Cab m.r./b.c. dial runs 0-10 bar with two needles on one face. Confirm your dial end stop matches. |

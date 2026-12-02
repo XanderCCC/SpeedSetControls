@@ -19,7 +19,7 @@
     {"control": "LAMP_DS_DOORS_OPEN", "controller": "CurrentDrivableActor/PassengerDoor_FL.Function.GetCurrentOutputValue", "curve": [[0, 0], [0.02, 255]], "check": true, "note": "Property.DoorsOpen did NOT change when the doors opened in the recording, so use the door itself: lit as soon as the front left door moves (0 shut, 1 open). A proxy for the real lamp, which covers the whole train. User confirmed: the cross-hatch lamp lights on the side whose doors are open."},
     {"control": "LAMP_SM_DOORS_OPEN", "controller": "CurrentDrivableActor/PassengerDoor_FR.Function.GetCurrentOutputValue", "curve": [[0, 0], [0.02, 255]], "check": true, "note": "As the driver lamp, using the front right door. User confirmed: the cross-hatch lamp lights on the side whose doors are open."},
     {"control": "SUNFLOWER", "controller": "CurrentDrivableActor/AWS_TPWS.Property.AWS_SunflowerState", "curve": [[0, 0], [1, 255]], "note": "Confirmed in recording: AWS_SunflowerState is 1 normally and drops to 0 during an AWS warning (until acknowledged) and during the 7 s self test, like the Classic sunflower. Other state on the same node: Get_WarningIndicator (1 during the warning), bIsBrakeDemand_AWS, bIsAcknowledged."},
-    {"control": "LAMP_TPWS_BRAKE", "controller": "CurrentDrivableActor/AWS_TPWS.Property.bIsBrakeDemand_TPWS", "curve": [[0, 0], [1, 255]], "check": true, "note": "From the dump: 0 at rest. Should light when a TPWS brake demand is active."},
+    {"control": "LAMP_TPWS_BRAKE", "controller": "CurrentDrivableActor/AWS_TPWS.Property.bIsBrakeDemand_TPWS", "curve": [[0, 0], [1, 255]], "check": true, "note": "From the dump: 0 at rest. Real rule (user, 2 Dec): lit only when TPWS is in brake demand mode, which is what this signal is."},
     {"control": "CAB_LIGHT", "controller": "CurrentDrivableActor/CabLight_R.InputValue", "note": "Confirmed in recording: CabLight_R is the cab light button. It is a momentary press (input 0 -> 1 -> 0) and the GAME flips the light each press (CabLight_R/R2 output toggled), so it is a plain button here, not 'toggle'. CabLight_L is not the one."},
     {"control": "WHISTLE", "controller": "CurrentDrivableActor/DepotWhistle.InputValue"},
     {"control": "COUPLE", "controller": "CurrentDrivableActor/Couple.InputValue", "note": "Confirmed in recording: momentary press, 0 -> 1 -> 0."},
@@ -54,9 +54,9 @@
     {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."},
     {"control": "LAMP_DS_DOOR_CLOSE", "note": "Door close interlock lamp. Candidate: CurrentDrivableActor.Function.HandleDoorInterlock (read 1), unverified."},
     {"control": "LAMP_SM_DOOR_CLOSE", "note": "As LAMP_DS_DOOR_CLOSE."},
-    {"control": "LAMP_LINE", "note": "No obvious line-supply lamp output in the dump."},
+    {"control": "LAMP_LINE", "note": "No obvious line-supply lamp output in the dump. Real rule (user, 2 Dec): lit while there is power from the shoe or pantograph through to power available for the motors and electrics."},
     {"control": "FAULT_ACK", "note": "Not captured: no Train Fault Acknowledge control moved in the recording. TPWS_TemporaryIsolation is the temporary isolation/fault button, not an acknowledge."},
     {"control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp outputs seen."},
-    {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output."}
+    {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line."}
   ]
 }

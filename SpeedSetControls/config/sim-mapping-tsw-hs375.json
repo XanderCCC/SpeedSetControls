@@ -52,10 +52,10 @@
     {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."},
     {"control": "LAMP_DS_DOOR_CLOSE", "note": "Door close interlock lamp. Candidate: CurrentDrivableActor.Function.HandleDoorInterlock (read 1), unverified."},
     {"control": "LAMP_SM_DOOR_CLOSE", "note": "As LAMP_DS_DOOR_CLOSE."},
-    {"control": "LAMP_LINE", "note": "No obvious line-supply lamp output in the dump."},
+    {"control": "LAMP_LINE", "note": "No obvious line-supply lamp output in the dump. Real rule (user, 2 Dec): lit while there is power from the shoe or pantograph through to power available for the motors and electrics."},
     {"control": "FAULT_ACK", "note": "Not captured: no Train Fault Acknowledge control moved in the recording. TPWS_TemporaryIsolation is the temporary isolation/fault button, not an acknowledge."},
     {"control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp outputs seen."},
-    {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output."},
+    {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line."},
     {"control": "SUNFLOWER", "note": "This unit has no AWS_TPWS node in the API (AWS_Button, AWS_Isolation, TPWS_Override, TPWS_TemporaryIsolation exist, but no AWS state). Nothing to drive."},
     {"control": "LAMP_TPWS_BRAKE", "note": "As SUNFLOWER: no TPWS brake demand output on this unit."}
   ]

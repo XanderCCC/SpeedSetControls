@@ -51,7 +51,7 @@ public partial class EmulatorWindow : Window
         }
     }
 
-    private GroupBox BuildModule(EmulatedModule module)
+    private Border BuildModule(EmulatedModule module)
     {
         var placed = new HashSet<string>(StringComparer.Ordinal);
         var plates = new WrapPanel { Margin = new Thickness(4) };
@@ -83,21 +83,34 @@ public partial class EmulatorWindow : Window
             plates.Children.Add(Plate(stack, "Other controls", Color.FromRgb(0x3B, 0x3B, 0x3B), false));
         }
 
-        return new GroupBox
+        // A title strip above the panel body (a GroupBox put the title on the border line, unreadable on this dark window).
+        var title = new Border
         {
-            // The window is dark, so the title needs its own light colour (setting Foreground on the box would also change the controls inside).
-            Header = new TextBlock
+            Background = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)),
+            Padding = new Thickness(10, 6, 10, 6),
+            Child = new TextBlock
             {
-                Text = module.Id.ToWire() + " panel",
-                Foreground = new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+                Text = module.Id.ToWire() + " PANEL",
+                Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)),
                 FontWeight = FontWeights.Bold,
-                FontSize = 14,
-                Margin = new Thickness(4, 0, 4, 0)
-            },
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80)),
-            Margin = new Thickness(4),
+                FontSize = 15
+            }
+        };
+        var body = new Border
+        {
             Background = new SolidColorBrush(Color.FromRgb(0xB4, 0xB4, 0xB4)),
-            Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = plates }
+            Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = plates }
+        };
+        var dock = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(title, Dock.Top);
+        dock.Children.Add(title);
+        dock.Children.Add(body);
+        return new Border
+        {
+            Margin = new Thickness(4),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x5A, 0x5A, 0x5A)),
+            BorderThickness = new Thickness(1),
+            Child = dock
         };
     }
 

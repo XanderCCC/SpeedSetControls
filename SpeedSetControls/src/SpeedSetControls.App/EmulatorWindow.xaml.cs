@@ -85,7 +85,16 @@ public partial class EmulatorWindow : Window
 
         return new GroupBox
         {
-            Header = module.Id.ToWire() + " panel",
+            // The window is dark, so the title needs its own light colour (setting Foreground on the box would also change the controls inside).
+            Header = new TextBlock
+            {
+                Text = module.Id.ToWire() + " panel",
+                Foreground = new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+                FontWeight = FontWeights.Bold,
+                FontSize = 14,
+                Margin = new Thickness(4, 0, 4, 0)
+            },
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80)),
             Margin = new Thickness(4),
             Background = new SolidColorBrush(Color.FromRgb(0xB4, 0xB4, 0xB4)),
             Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = plates }

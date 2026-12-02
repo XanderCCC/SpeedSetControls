@@ -20,3 +20,5 @@ Brad's real answers so far (unchanged): door rule, the blue interlock lamp rule,
 | Anti-ice button | On every 375, on the desk, no sim function. In the TSW photo it is a black rotary switch with an amber lamp under the brake gauge. | Brad (WhatsApp). Not built yet: the user wants Brad's voice note transcribed first. |
 
 Still needs Brad (cannot be settled by common sense): the scan of the power/brake handle.
+
+Checked the Armstrong APC375EP manual (https://armstrongpowerhouse.com/free_download/manuals/APC375EP_Manual.pdf, keyboard controls on p. 8, 2 Dec): it lists no key for hazard lights, wash or anti-icing, so the hazard hotkey question stays open. To be confirmed later in Classic with a Record (user: "confirm it later"). The same table is a handy cross-check for other controls (for example Y = DRA, N = depot whistle, L = cab light, U and O = door release left and right, E = DVD reset, Numpad Plus = brake hold).

@@ -807,6 +807,11 @@ public partial class MainWindow : Window
             _settings.BrakeGaugeApplySeconds,
             _settings.BrakeGaugeReleaseSeconds);
 
+        bridge.SetBrakeHoldLimit(_settings.RealismBrakeHoldLimit ? _settings.BrakeHoldLimitMph : null);
+        bridge.SetSimulatedReservoir(_settings.RealismSimulatedReservoir);
+        bridge.SetSpeedoWaver(_settings.RealismSpeedoWaver);
+        bridge.SetEasterEgg(_settings.EasterEgg);
+
         bridge.ClearGaugeTrims();
         foreach (var (control, trim) in _settings.GaugeTrims)
             bridge.SetGaugeTrim(control, trim.Zero, trim.Full);

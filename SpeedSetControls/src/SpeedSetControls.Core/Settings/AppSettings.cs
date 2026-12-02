@@ -60,6 +60,21 @@ public sealed class AppSettings
     /// <summary>Seconds for the brake gauge needles to fall across the full scale (brake releasing).</summary>
     public double BrakeGaugeReleaseSeconds { get; set; } = 5.0;
 
+    /// <summary>Brake hold only works below the limit speed, like the real train.</summary>
+    public bool RealismBrakeHoldLimit { get; set; }
+
+    /// <summary>Brake hold speed limit in mph (the real 375 is about 3; the Armstrong model allows 6).</summary>
+    public double BrakeHoldLimitMph { get; set; } = 3.0;
+
+    /// <summary>Drive the main reservoir needle from a built-in model when the sim has none.</summary>
+    public bool RealismSimulatedReservoir { get; set; }
+
+    /// <summary>A faint waver and the odd junction kick on the speedometer needle.</summary>
+    public bool RealismSpeedoWaver { get; set; }
+
+    /// <summary>Press anti-ice five times quickly and the dashboard goes berserk for a moment.</summary>
+    public bool EasterEgg { get; set; }
+
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public double? WindowWidth { get; set; }
@@ -154,6 +169,7 @@ public sealed class AppSettings
         DoorHoldMs = Math.Clamp(DoorHoldMs, 0, 5000);
         HandleDeadband = Math.Clamp(HandleDeadband, 0, 100);
         LogKeepFiles = Math.Clamp(LogKeepFiles, 1, 200);
+        BrakeHoldLimitMph = Math.Clamp(double.IsFinite(BrakeHoldLimitMph) ? BrakeHoldLimitMph : 3.0, 0.5, 20);
         BrakeGaugeApplySeconds = ClampSeconds(BrakeGaugeApplySeconds, 3.0);
         BrakeGaugeReleaseSeconds = ClampSeconds(BrakeGaugeReleaseSeconds, 5.0);
 

@@ -76,6 +76,13 @@ public sealed class SimBridge
                 writes = _mapper.TranslateInput(control, value);
             }
 
+            if (control == BrakeHoldControl && value != 0 && _brakeHoldLimitMph is { } limit
+                && _lastSpeedPerMille * SpeedoFullScaleMph / 1000.0 > limit)
+                return; // too fast: the real brake hold only works at walking pace
+
+            if (value != 0 && _down.GetValueOrDefault(control) == 0)
+                CountEggPress(control);
+
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
 
@@ -93,6 +100,109 @@ public sealed class SimBridge
 
             EvaluateChords();
         }
+    }
+
+    public const string BrakeHoldControl = "BRAKE_HOLD";
+    public const string SpeedoControl = "GAUGE_SPEEDO";
+    public const string MainReservoirControl = "GAUGE_MR";
+    public const string BrakeCylinderControl = "GAUGE_BC";
+
+    /// <summary>Speed at the top of the speedometer dial (both mapping files use 120 mph).</summary>
+    public const double SpeedoFullScaleMph = 120;
+
+    private double? _brakeHoldLimitMph;
+    private double _lastSpeedPerMille;
+
+    /// <summary>Brake hold only works at or below this speed (mph). Null = no limit. The real 375 is about 3 mph.</summary>
+    public void SetBrakeHoldLimit(double? mph)
+    {
+        lock (_gate)
+            _brakeHoldLimitMph = mph;
+    }
+
+    // ---- simulated main reservoir ----
+    private bool _reservoirEnabled;
+    private readonly MainReservoirModel _reservoir = new();
+
+    /// <summary>Drive the main reservoir needle from a built-in model, when the sim gives no main reservoir of its own.</summary>
+    public void SetSimulatedReservoir(bool enabled)
+    {
+        lock (_gate)
+        {
+            if (enabled && !_reservoirEnabled)
+                _reservoir.Reset();
+            _reservoirEnabled = enabled;
+        }
+    }
+
+    // ---- speedo waver ----
+    private bool _waverEnabled;
+    private SpeedoWaver _waver = new();
+
+    /// <summary>Adds a faint waver and the odd junction kick to the speedometer needle.</summary>
+    public void SetSpeedoWaver(bool enabled)
+    {
+        lock (_gate)
+            _waverEnabled = enabled;
+    }
+
+    // ---- anti-ice Easter egg ----
+    public const int EggPresses = 5;
+    public const int EggWindowMs = 3000;
+    public const int EggDurationMs = 4000;
+
+    private bool _eggEnabled;
+    private readonly List<DateTimeOffset> _eggPresses = new();
+    private DateTimeOffset? _eggUntil;
+    private DateTimeOffset _eggStart;
+
+    /// <summary>Pressing anti-ice five times quickly sends the whole dashboard berserk for a few seconds.</summary>
+    public void SetEasterEgg(bool enabled)
+    {
+        lock (_gate)
+        {
+            _eggEnabled = enabled;
+            if (!enabled)
+                _eggUntil = null;
+        }
+    }
+
+    /// <summary>True while the Easter egg sequence is running.</summary>
+    public bool EggActive
+    {
+        get
+        {
+            lock (_gate)
+                return _eggUntil is { } until && _clock() < until;
+        }
+    }
+
+    private void CountEggPress(string control)
+    {
+        if (!_eggEnabled || control != "ANTI_ICE_BTN")
+            return;
+
+        var now = _clock();
+        _eggPresses.Add(now);
+        _eggPresses.RemoveAll(t => (now - t).TotalMilliseconds > EggWindowMs);
+        if (_eggPresses.Count >= EggPresses)
+        {
+            _eggPresses.Clear();
+            _eggStart = now;
+            _eggUntil = now + TimeSpan.FromMilliseconds(EggDurationMs);
+        }
+    }
+
+    /// <summary>A scripted value for a control during the Easter egg: gauges sweep and flick, lamps flash.</summary>
+    private int EggValue(string name, ControlKind kind, DateTimeOffset now)
+    {
+        var t = (now - _eggStart).TotalSeconds;
+        var phase = Math.Abs(name.GetHashCode() % 7) * 0.9;
+        if (kind == ControlKind.Gauge)
+            return (int)Math.Round(500 + 500 * Math.Sin(t * 9 + phase), MidpointRounding.AwayFromZero);
+
+        var on = Math.Sin(t * 14 + phase) > 0;
+        return on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
     }
 
     /// <summary>The panel's power/brake handle, which the handle calibration applies to.</summary>
@@ -424,6 +534,7 @@ public sealed class SimBridge
 
             var attempted = 0;
             var succeeded = 0;
+            var eggNow = _eggUntil is { } eggUntil && _clock() < eggUntil;
             foreach (var binding in _mapper.Outputs)
             {
                 attempted++;
@@ -436,6 +547,12 @@ public sealed class SimBridge
                 _simValues[name] = simValue;
 
                 var panelValue = _mapper.TranslateOutput(binding, simValue);
+                if (name == SpeedoControl)
+                    _lastSpeedPerMille = panelValue;
+                if (name == BrakeCylinderControl)
+                    _lastBcPerMille = panelValue;
+                if (name == SpeedoControl && _waverEnabled && binding.Control.Kind == ControlKind.Gauge)
+                    panelValue = (int)Math.Round(_waver.Apply(panelValue, _clock()), MidpointRounding.AwayFromZero);
                 if (_weightedGauges.Contains(name) && binding.Control.Kind == ControlKind.Gauge)
                 {
                     if (!_smoothers.TryGetValue(name, out var smoother))
@@ -448,6 +565,8 @@ public sealed class SimBridge
                     panelValue = Math.Clamp(
                         trim.Zero + (int)Math.Round(panelValue * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
                         ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
+                if (eggNow)
+                    panelValue = EggValue(name, binding.Control.Kind, _clock());
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)
                     continue;
 
@@ -455,9 +574,36 @@ public sealed class SimBridge
                 _panels.SetOutput(name, panelValue);
             }
 
+            StepReservoir(eggNow);
             WatchForLostSim(attempted, succeeded);
             UpdateDialLights();
         }
+    }
+
+    private double _lastBcPerMille;
+
+    /// <summary>Drives the main reservoir needle from the built-in model when enabled and the sim has no reservoir of its own. Gate held.</summary>
+    private void StepReservoir(bool eggNow)
+    {
+        if (!_reservoirEnabled)
+            return;
+        if (_mapper.Outputs.Any(b => b.Control.Name == MainReservoirControl))
+            return; // the sim reports a real one
+
+        var bar = _reservoir.Step(_clock(), _lastBcPerMille / 1000.0 * 7.0);
+        var value = eggNow
+            ? EggValue(MainReservoirControl, ControlKind.Gauge, _clock())
+            : (int)Math.Round(bar / 10.0 * ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero);
+        if (!eggNow && _gaugeTrims.TryGetValue(MainReservoirControl, out var trim))
+            value = Math.Clamp(
+                trim.Zero + (int)Math.Round(value * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
+                ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
+        value = Math.Clamp(value, ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
+        if (_sent.TryGetValue(MainReservoirControl, out var last) && last == value)
+            return;
+
+        _sent[MainReservoirControl] = value;
+        _panels.SetOutput(MainReservoirControl, value);
     }
 
     /// <summary>How many polls in a row must read nothing at all before the sim counts as lost.</summary>

@@ -751,4 +751,183 @@ public class SimBridgeTests
 
         Assert.Equal(before + 1, panels.Sent.Count(s => s.Control == "LAMP_ANTI_ICE" && s.Value == 255));
     }
+
+    private const string RealismJson = """
+        { "mappings": [
+            { "control": "GAUGE_SPEEDO", "controller": "Speed", "curve": [[0,0],[120,1000]] },
+            { "control": "GAUGE_BC",     "controller": "Bc",    "curve": [[0,0],[7,1000]] },
+            { "control": "BRAKE_HOLD",   "controller": "Hold" }
+        ] }
+        """;
+
+    private static (SimBridge Bridge, FakeSim Sim, RecordingPanels Panels, Action<int> Advance) BuildRealism()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(RealismJson));
+        return (new SimBridge(sim, mapper, panels, () => now), sim, panels, ms => now += TimeSpan.FromMilliseconds(ms));
+    }
+
+    [Fact]
+    public void Brake_hold_is_ignored_above_the_limit_and_works_below_it()
+    {
+        var (bridge, sim, _, _) = BuildRealism();
+        bridge.SetBrakeHoldLimit(3);
+
+        sim.Values["Speed"] = 20;
+        bridge.Tick();
+        bridge.HandlePanelInput("BRAKE_HOLD", 1);
+        Assert.DoesNotContain(sim.Writes, w => w.Controller == "Hold");
+
+        bridge.HandlePanelInput("BRAKE_HOLD", 0);
+        sim.Values["Speed"] = 2;
+        bridge.Tick();
+        bridge.HandlePanelInput("BRAKE_HOLD", 1);
+        Assert.Contains(sim.Writes, w => w.Controller == "Hold" && w.Value == 1);
+    }
+
+    [Fact]
+    public void Brake_hold_has_no_limit_unless_one_is_set()
+    {
+        var (bridge, sim, _, _) = BuildRealism();
+        sim.Values["Speed"] = 60;
+        bridge.Tick();
+        bridge.HandlePanelInput("BRAKE_HOLD", 1);
+        Assert.Contains(sim.Writes, w => w.Controller == "Hold" && w.Value == 1);
+    }
+
+    [Fact]
+    public void Simulated_reservoir_builds_from_empty_and_stops_at_the_cut_out()
+    {
+        var (bridge, sim, panels, advance) = BuildRealism();
+        bridge.SetSimulatedReservoir(true);
+        sim.Values["Speed"] = 0;
+        sim.Values["Bc"] = 0;
+
+        bridge.Tick();
+        advance(30000);
+        bridge.Tick();
+        var early = panels.Sent.Last(s => s.Control == "GAUGE_MR").Value;
+        Assert.InRange(early, 1, 600);
+
+        for (var i = 0; i < 20; i++)
+        {
+            advance(10000);
+            bridge.Tick();
+        }
+
+        var top = panels.Sent.Where(s => s.Control == "GAUGE_MR").Max(s => s.Value);
+        Assert.InRange(top, 880, 920); // cut-out is 9 bar of a 10 bar dial
+    }
+
+    [Fact]
+    public void Simulated_reservoir_is_off_by_default_and_yields_to_a_real_one()
+    {
+        var (bridge, sim, panels, advance) = BuildRealism();
+        bridge.Tick();
+        advance(5000);
+        bridge.Tick();
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "GAUGE_MR");
+
+        // The default test mapping has a real main reservoir: the model must stay out of its way.
+        var sim2 = new FakeSim();
+        var panels2 = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        var bridge2 = new SimBridge(sim2, mapper, panels2);
+        bridge2.SetSimulatedReservoir(true);
+        sim2.Values["MainRes"] = 5;
+        bridge2.Tick();
+        Assert.Equal(new[] { 500 }, panels2.Sent.Where(s => s.Control == "GAUGE_MR").Select(s => s.Value).ToArray());
+    }
+
+    [Fact]
+    public void Speedo_waver_leaves_a_stopped_train_alone_and_moves_a_running_one()
+    {
+        var waver = new SpeedoWaver(new Random(1));
+        var t = DateTimeOffset.UtcNow;
+        Assert.Equal(0, waver.Apply(0, t));
+
+        var seen = new HashSet<int>();
+        for (var i = 0; i < 200; i++)
+            seen.Add((int)Math.Round(waver.Apply(500, t + TimeSpan.FromMilliseconds(i * 50))));
+
+        Assert.True(seen.Count > 3);
+        Assert.All(seen, v => Assert.InRange(v, 470, 530));
+    }
+
+    [Fact]
+    public void Speedo_waver_is_off_unless_enabled()
+    {
+        var (bridge, sim, panels, advance) = BuildRealism();
+        sim.Values["Speed"] = 60;
+        for (var i = 0; i < 20; i++)
+        {
+            bridge.Tick();
+            advance(100);
+        }
+
+        Assert.Single(panels.Sent.Where(s => s.Control == "GAUGE_SPEEDO").Select(s => s.Value).Distinct());
+    }
+
+    [Fact]
+    public void Five_quick_anti_ice_presses_run_the_easter_egg_and_then_the_sim_returns()
+    {
+        var (bridge, sim, panels, advance) = BuildRealism();
+        bridge.SetEasterEgg(true);
+        sim.Values["Speed"] = 60;
+        sim.Values["Bc"] = 0;
+        bridge.Tick();
+
+        for (var i = 0; i < 5; i++)
+        {
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+            advance(100);
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+            advance(100);
+        }
+
+        Assert.True(bridge.EggActive);
+        for (var i = 0; i < 20; i++)
+        {
+            bridge.Tick();
+            advance(100);
+        }
+
+        Assert.True(panels.Sent.Where(s => s.Control == "GAUGE_SPEEDO").Select(s => s.Value).Distinct().Count() > 5);
+
+        advance(5000);
+        bridge.Tick();
+        Assert.False(bridge.EggActive);
+        Assert.Equal(500, panels.Sent.Last(s => s.Control == "GAUGE_SPEEDO").Value);
+    }
+
+    [Fact]
+    public void The_easter_egg_needs_five_presses_and_the_tick_box()
+    {
+        var (bridge, sim, _, advance) = BuildRealism();
+        sim.Values["Speed"] = 60;
+        bridge.Tick();
+
+        for (var i = 0; i < 5; i++)
+        {
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+            advance(100);
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+            advance(100);
+        }
+
+        Assert.False(bridge.EggActive); // tick box off
+
+        bridge.SetEasterEgg(true);
+        for (var i = 0; i < 4; i++)
+        {
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
+            advance(100);
+            bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
+            advance(100);
+        }
+
+        Assert.False(bridge.EggActive); // only four
+    }
 }

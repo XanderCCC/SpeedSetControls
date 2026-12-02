@@ -324,6 +324,27 @@ public sealed class SettingsWindow : Window
         p.Children.Add(SecondsFader("Apply (rising)", _s.BrakeGaugeApplySeconds, v => _s.BrakeGaugeApplySeconds = v));
         p.Children.Add(SecondsFader("Release (falling)", _s.BrakeGaugeReleaseSeconds, v => _s.BrakeGaugeReleaseSeconds = v));
         p.Children.Add(Note("The time is how long the needle takes to cross the whole dial. The needle motors already smooth each move, so small values are fine."));
+
+        p.Children.Add(Heading("Brake hold"));
+        p.Children.Add(Box("Brake hold only at low speed", _s.RealismBrakeHoldLimit,
+            "Presses of Brake hold are ignored above the limit speed, like the real train. Off by default.",
+            v => _s.RealismBrakeHoldLimit = v));
+        p.Children.Add(IntRow("Limit (mph, real 375 is 3, Armstrong model allows 6)", (int)Math.Round(_s.BrakeHoldLimitMph), 1, 20, v => _s.BrakeHoldLimitMph = v));
+
+        p.Children.Add(Heading("Main reservoir"));
+        p.Children.Add(Box("Simulated main reservoir", _s.RealismSimulatedReservoir,
+            "For trains where the sim gives no main reservoir (the TSW 375/3). The needle builds from empty like a cold start, cycles between cut-in and cut-out, and dips as brakes are used. Ignored when the sim reports its own.",
+            v => _s.RealismSimulatedReservoir = v));
+
+        p.Children.Add(Heading("Speedometer"));
+        p.Children.Add(Box("Speedo waver and junction jitter", _s.RealismSpeedoWaver,
+            "A faint waver while moving, and now and then a small kick like a rail joint. Nothing is added when stopped.",
+            v => _s.RealismSpeedoWaver = v));
+
+        p.Children.Add(Heading("Extras"));
+        p.Children.Add(Box("Anti-ice Easter egg", _s.EasterEgg,
+            "Press the anti-ice button five times quickly and the whole dashboard goes berserk for a few seconds, then returns to the sim.",
+            v => _s.EasterEgg = v));
         return p;
     }
 

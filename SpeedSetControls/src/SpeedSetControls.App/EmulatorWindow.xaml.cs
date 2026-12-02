@@ -552,7 +552,7 @@ public partial class EmulatorWindow : Window
         double? redMark = null,
         double size = 150)
     {
-        var k = size / 150.0; // everything below was drawn for a 150 dial
+        var sc = size / 150.0; // everything below was drawn for a 150 dial
         var centre = size / 2;
         var canvas = new Canvas { Width = size, Height = size };
         var face = new Ellipse
@@ -583,15 +583,15 @@ public partial class EmulatorWindow : Window
                 var major = labelStep > 0 && Math.Abs(v / labelStep - Math.Round(v / labelStep)) < 1e-6;
                 var medium = !major && k % 2 == 0;
                 var red = redMark is { } rm && Math.Abs(v - rm) < 1e-6;
-                var inner = centre - (major ? 15 : medium ? 11 : 8) * k;
+                var inner = centre - (major ? 15 : medium ? 11 : 8) * sc;
                 canvas.Children.Add(new Line
                 {
                     X1 = centre + Math.Sin(theta) * inner,
                     Y1 = centre - Math.Cos(theta) * inner,
-                    X2 = centre + Math.Sin(theta) * (centre - 5 * k),
-                    Y2 = centre - Math.Cos(theta) * (centre - 5 * k),
+                    X2 = centre + Math.Sin(theta) * (centre - 5 * sc),
+                    Y2 = centre - Math.Cos(theta) * (centre - 5 * sc),
                     Stroke = red ? Brushes.Red : markBrush,
-                    StrokeThickness = (red ? 3 : major ? 2 : 1) * Math.Sqrt(k)
+                    StrokeThickness = (red ? 3 : major ? 2 : 1) * Math.Sqrt(sc)
                 });
 
                 if (!major || (n > 0 && k == 0))
@@ -600,13 +600,13 @@ public partial class EmulatorWindow : Window
                 var text = new TextBlock
                 {
                     Text = v.ToString("0.#"),
-                    Width = 18 * k,
+                    Width = 18 * sc,
                     TextAlignment = TextAlignment.Center,
-                    FontSize = 9 * k,
+                    FontSize = 9 * sc,
                     Foreground = markBrush
                 };
-                Canvas.SetLeft(text, centre + Math.Sin(theta) * (centre - 27 * k) - 9 * k);
-                Canvas.SetTop(text, centre - Math.Cos(theta) * (centre - 27 * k) - 7 * k);
+                Canvas.SetLeft(text, centre + Math.Sin(theta) * (centre - 27 * sc) - 9 * sc);
+                Canvas.SetTop(text, centre - Math.Cos(theta) * (centre - 27 * sc) - 7 * sc);
                 canvas.Children.Add(text);
             }
         }
@@ -627,8 +627,8 @@ public partial class EmulatorWindow : Window
             };
         }
 
-        var unit = new TextBlock { Text = unitText, Foreground = markBrush, FontSize = 13 * k, FontWeight = FontWeights.Bold };
-        Canvas.SetLeft(unit, centre - 14 * k);
+        var unit = new TextBlock { Text = unitText, Foreground = markBrush, FontSize = 13 * sc, FontWeight = FontWeights.Bold };
+        Canvas.SetLeft(unit, centre - 14 * sc);
         Canvas.SetTop(unit, size * 0.68);
         canvas.Children.Add(unit);
 
@@ -647,7 +647,7 @@ public partial class EmulatorWindow : Window
                 X2 = pivotX,
                 Y2 = size * needleTop,
                 Stroke = new SolidColorBrush(colour),
-                StrokeThickness = 3 * Math.Sqrt(k),
+                StrokeThickness = 3 * Math.Sqrt(sc),
                 StrokeEndLineCap = PenLineCap.Round,
                 RenderTransform = rotate
             });
@@ -662,8 +662,8 @@ public partial class EmulatorWindow : Window
                     Fill = new SolidColorBrush(Color.FromRgb(0x9A, 0xA0, 0x98)),
                     RenderTransform = new TranslateTransform(pivotX - 5, centre - 5)
                 });
-                var tag = new TextBlock { Text = label, FontSize = 9 * k, FontWeight = FontWeights.Bold, Foreground = markBrush };
-                Canvas.SetLeft(tag, offset < 0 ? pivotX - 34 * k : pivotX + 12 * k);
+                var tag = new TextBlock { Text = label, FontSize = 9 * sc, FontWeight = FontWeights.Bold, Foreground = markBrush };
+                Canvas.SetLeft(tag, offset < 0 ? pivotX - 34 * sc : pivotX + 12 * sc);
                 Canvas.SetTop(tag, centre - 7);
                 canvas.Children.Add(tag);
             }

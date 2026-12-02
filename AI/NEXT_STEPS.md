@@ -76,11 +76,11 @@ Built as `MainReservoirModel`: starts already charged at 7.5 bar (Brad, 2 Dec: t
 The TSW 375 gives no main reservoir value (Simulation_MR stays at 1), so the m.r. needle sits at rest there. Plan: a small PC-side model, used only when the mapping has no m.r. reading, with a Realism tick box (off by default). Compressor cuts in and out, brake applications draw it down, it builds from low at start-up and bleeds off with the key out. Numbers come from three sources, in this order of trust: real-world info from Brad, then a recording of the Armstrong Powerhouse add-on in Classic (which does supply `MyMainReservoirPressure`), then my placeholders. Cross-check by driving the model from a TSW recording's brake cylinder values and seeing that it looks plausible.
 
 **Recording to take in Classic (Developer mode):**
-1. Tick *No filter* (the normal filter hides `My...` controllers), then press *Record changes*.
+1. Tick *No filter* (the normal filter hides `My...` controllers), then press *Record changes*. It now also samples every pressure, speed, brake, power and compressor-looking controller twice a second into `series-*.csv` (whatever the filter), and writes the starting values of everything into the changes file, so a long run can be plotted.
 2. Start cold with the master key out, then key in and leave it a few minutes, through at least two compressor cycles.
 3. Brake applications with a pause between: a light one, a few steps, a full service application.
 4. Key out and leave it a minute to see it bleed off.
-5. Stop and send `changes-*.txt` (it includes `MyMainReservoirPressure` and `MyBrakeCylinderPressure`, time-stamped).
+5. Stop and send both `changes-*.txt` and `series-*.csv` (both beside the exe; they include `MyMainReservoirPressure` and `MyBrakeCylinderPressure`, time-stamped). Say roughly when you did each thing (key in, brake steps) so it can be matched to the numbers. Note down anything on screen that looks like a compressor cut-in or cut-out.
 
 **Questions for Brad:** the working pressure range (compressor cut-in and cut-out), how long the build-up takes from cold, roughly how far the m.r. dips on a heavy brake application, and whether it bleeds off with the key out.
 

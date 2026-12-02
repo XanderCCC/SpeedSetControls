@@ -79,6 +79,13 @@ public partial class MainWindow : Window
     private Dictionary<string, double>? _recordLast;
     private string[] _recordNames = Array.Empty<string>();
     private string? _recordFile;
+    private HashSet<string> _changeNames = new(StringComparer.Ordinal);
+    private string[] _seriesNames = Array.Empty<string>();
+    private string? _seriesFile;
+    private DateTime _seriesNext;
+    private static readonly System.Text.RegularExpressions.Regex SeriesPattern = new(
+        "Pressure|Reservoir|Compress|Air|Brake|Speed|Throttle|Reverser|MasterKey|Aux|Pantograph|Shoe|Volt|Amp|Current|Line|Power|Regulator|Handle|Sand|Wheel|Slip|Emergency",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public MainWindow()
     {
@@ -1195,10 +1202,37 @@ public partial class MainWindow : Window
         }
 
         var noFilter = RecordAllBox.IsChecked == true;
-        _recordNames = _sim.Controllers.Select(c => c.Name).Where(n => !RecordingNoise.IsNoise(n, noFilter)).ToArray();
+        var change = _sim.Controllers.Select(c => c.Name).Where(n => !RecordingNoise.IsNoise(n, noFilter)).ToArray();
+
+        // Alongside the change log, every pressure, speed, brake, power and compressor-looking controller is sampled twice a
+        // second into a CSV, whatever the filter says, so a long run (a cold start, compressor cycles, brake applications)
+        // can be plotted and fitted afterwards. Only the clock and timers are left out.
+        _seriesNames = _sim.Controllers.Select(c => c.Name)
+            .Where(n => !RecordingNoise.IsNoise(n, true) && SeriesPattern.IsMatch(n))
+            .ToArray();
+        _changeNames = new HashSet<string>(change, StringComparer.Ordinal);
+        _recordNames = change.Union(_seriesNames, StringComparer.Ordinal).ToArray();
         _recordLast = _bridge.ReadValues(_recordNames);
-        _recordFile = Path.Combine(AppContext.BaseDirectory, $"changes-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+
+        var stampName = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        _recordFile = Path.Combine(AppContext.BaseDirectory, $"changes-{stampName}.txt");
+        _seriesFile = Path.Combine(AppContext.BaseDirectory, $"series-{stampName}.csv");
+        _seriesNext = DateTime.MinValue;
+        try
+        {
+            // Starting values of everything watched, so the first change has something to compare with.
+            var start = DateTime.Now.ToString("HH:mm:ss.fff");
+            File.AppendAllLines(_recordFile, _recordLast.Where(kv => _changeNames.Contains(kv.Key))
+                .Select(kv => $"[{start}] START {kv.Key,-28}{kv.Value:0.####}"));
+            File.WriteAllText(_seriesFile, "time," + string.Join(",", _seriesNames.Select(n => n.Replace(',', ';'))) + Environment.NewLine);
+        }
+        catch (Exception ex)
+        {
+            Log($"Could not start the recording files: {ex.Message}");
+        }
+
         Log($"Recording changes to {_recordFile}" + (noFilter ? " (no filter: audio and meters included, clock and timers still left out)" : ""));
+        Log($"  Also sampling {_seriesNames.Length} pressure, speed, brake and power controllers twice a second into {_seriesFile}.");
         Log("  Operate the cab controls one at a time and pause a second between them. Press Record changes again to stop.");
         _recordTimer.Start();
     }
@@ -1211,7 +1245,7 @@ public partial class MainWindow : Window
         _recordTimer.Stop();
         _recordLast = null;
         RecordButton.IsChecked = false;
-        Log($"Stopped recording. Changes saved in {_recordFile}");
+        Log($"Stopped recording. Changes saved in {_recordFile}, samples in {_seriesFile}");
     }
 
     private bool _recordBusy;
@@ -1241,6 +1275,12 @@ public partial class MainWindow : Window
         var lines = new List<string>();
         foreach (var (name, value) in now)
         {
+            if (!_changeNames.Contains(name))
+            {
+                _recordLast[name] = value; // sampled for the CSV only
+                continue;
+            }
+
             if (!_recordLast.TryGetValue(name, out var before))
             {
                 _recordLast[name] = value;
@@ -1253,6 +1293,23 @@ public partial class MainWindow : Window
 
             _recordLast[name] = value;
             lines.Add($"{name,-28}{before,10:0.####} -> {value:0.####}");
+        }
+
+        if (_seriesFile is not null && DateTime.Now >= _seriesNext && _seriesNames.Length > 0)
+        {
+            _seriesNext = DateTime.Now.AddMilliseconds(500);
+            try
+            {
+                var row = DateTime.Now.ToString("HH:mm:ss.fff") + "," + string.Join(",",
+                    _seriesNames.Select(n => now.TryGetValue(n, out var v)
+                        ? v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+                        : ""));
+                File.AppendAllText(_seriesFile, row + Environment.NewLine);
+            }
+            catch (Exception ex)
+            {
+                Log($"Could not write {_seriesFile}: {ex.Message}");
+            }
         }
 
         if (lines.Count == 0)

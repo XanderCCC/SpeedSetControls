@@ -1,3 +1,5 @@
+<img src="src/SpeedSetControls.App/Assets/logo.png" alt="Speed Set Sims logo" width="120" align="right">
+
 # Speed Set Controls
 
 Windows app (C# / .NET 8 / WPF, x64) that sits between a home-built Class 375 Electrostar cab desk (three Arduino Pro Micro panels) and the train sims: **Train Simulator Classic** through the RailDriver DLL, and **Train Sim World** through its HTTP API.

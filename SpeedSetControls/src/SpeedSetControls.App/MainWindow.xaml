@@ -1,5 +1,6 @@
 <Window x:Class="SpeedSetControls.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Icon="Assets/app.ico"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Speed Set Controls" Height="720" Width="980" MinWidth="720" MinHeight="420"
         Background="#F3F3F3"

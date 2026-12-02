@@ -1,3 +1,5 @@
+<img src="SpeedSetControls/src/SpeedSetControls.App/Assets/logo.png" alt="Speed Set Sims logo" width="120" align="right">
+
 # Speed Set Controls
 
 A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talking over USB to a Windows app that drives **Train Simulator Classic** (RailDriver) and **Train Sim World** (HTTP API).

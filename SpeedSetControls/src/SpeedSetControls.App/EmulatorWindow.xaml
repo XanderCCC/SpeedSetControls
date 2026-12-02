@@ -1,5 +1,6 @@
 <Window x:Class="SpeedSetControls.App.EmulatorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Icon="Assets/app.ico"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Speed Set Controls - Panel emulator" Height="780" Width="1500" Background="#2B2B2B">
     <Grid x:Name="RootGrid" Margin="8" />

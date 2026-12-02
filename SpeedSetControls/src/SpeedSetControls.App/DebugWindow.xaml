@@ -1,6 +1,5 @@
 <Window x:Class="SpeedSetControls.App.DebugWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        Icon="Assets/app.ico"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Speed Set Controls - Debug" Height="520" Width="760">
     <Grid Margin="10">

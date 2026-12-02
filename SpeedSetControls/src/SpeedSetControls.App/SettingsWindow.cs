@@ -60,7 +60,6 @@ public sealed class SettingsWindow : Window
         _host = host;
 
         Title = "Speed Set Controls - Settings";
-        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico"));
         Width = 600;
         Height = 700;
         MinWidth = 520;

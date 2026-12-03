@@ -6,6 +6,7 @@
     "tswKeyFile": ""
   },
   "mappings": [
+    {"control": "LAMP_DRA", "controller": "CurrentDrivableActor/DRA_Button.InputValue", "curve": [[0, 0], [1, 255]], "check": true, "note": "DRA lamp follows the sim's own DRA state (read back), so it lights when DRA is set in the sim as well as from the desk plunger (user, 3 Dec)."},
     {"control": "MASTER_KEY", "controller": "CurrentDrivableActor/MasterKey.InputValue", "note": "Confirmed: 0 = key out, 1 = key in."},
     {"control": "HANDLE", "controller": "CurrentDrivableActor/PowerHandle.InputValue", "curve": [[0, -1], [1023, 1]], "notches": [{"name": "E", "value": -1}, {"name": "B3", "value": -0.6}, {"name": "B2", "value": -0.4}, {"name": "B1", "value": -0.2}, {"name": "OFF", "value": 0}, {"name": "P1", "value": 0.25}, {"name": "P2", "value": 0.5}, {"name": "P3", "value": 0.75}, {"name": "P4", "value": 1}], "note": "Confirmed in recording: nine notches, input -1 = E (emergency applied), -0.6/-0.4/-0.2 = B3/B2/B1, 0 = off, 0.25/0.5/0.75/1 = P1-P4. NOT evenly spaced on the brake side, unlike Classic. Still a straight line over the raw handle range; calibrate the real detents and replace with a stepped curve."},
     {"control": "REVERSER", "controller": "CurrentDrivableActor/Reverser.InputValue", "curve": [[0, 1], [1, 0.5], [2, 0], [3, -0.5]], "note": "From recording: input 1 = OFF (the starting position), 0.5 = forward (HUD direction went to 1), 0 = neutral, -0.5 = reverse. Panel order is OFF, F, N, R."},
@@ -47,7 +48,6 @@
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. Real cab (user, 1 Dec): lit whenever the DSD/DVD, TPWS or AWS is isolated. No sim lamp output found yet; candidate is to derive it from the isolation switches (AWS_Isolation, TPWS_TemporaryIsolation), which needs a controller dump to confirm what value means isolated."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
-    {"control": "LAMP_DRA", "note": "DRA lamp. The app lights it itself from the DRA plunger (set = lit), so it needs no sim signal."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},

@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 327 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 328 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt

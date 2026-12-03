@@ -178,7 +178,7 @@ The normal TSW connection keeps only four endpoint kinds below the cab node (`In
 
 ## Lamps the app works out itself (2 Dec)
 
-- `LAMP_DRA`: lit while the DRA plunger is set, from the panel's own DRA input. No sim signal needed, works in Classic and TSW.
+- `LAMP_DRA`: follows the sim's own DRA state (the same controller the plunger writes, read back), so it lights when DRA is set in the sim or from the desk. If a mapping gives no lamp source, the app falls back to lighting it from the plunger.
 - `LAMP_DS_DOOR_CLOSE` and `LAMP_SM_DOOR_CLOSE` (blue interlock lamps), Classic only: lit when every door side is closed and locked, dark from the moment a side starts opening until its closing sound has finished. Worked out from `DoorSoundLeft` and `DoorSoundRight` (+1 opening, -1 closing, 0 at rest), because `DoorInterlockLight` never moved in a recording. TSW is unchanged for now (candidate `HandleDoorInterlock`, unverified).
 - `LAMP_LINE`, Classic only (3 Dec): kept lit whenever the sim is connected, by the `alwaysOn` list in `sim-mapping.json`, because `LineLight` stayed 0 even under power. Real rule (user): lit while there is power from the shoe or pantograph through to available for motors and electrics.
 - `LAMP_SAFETY_ISO`, Classic: follows `DVDIsolate` (1 = isolated). Only the DVD isolation exists in Classic.

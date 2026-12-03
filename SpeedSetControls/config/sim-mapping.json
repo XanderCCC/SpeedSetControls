@@ -7,6 +7,7 @@
   },
 
   "mappings": [
+    {"control": "LAMP_DRA", "controller": "DRA", "curve": [[0, 0], [1, 255]], "check": true, "note": "DRA lamp follows the sim's own DRA state (read back), so it lights when DRA is set in the sim as well as from the desk plunger (user, 3 Dec)."},
 
     { "control": "MASTER_KEY", "controller": "MasterKey" },
 
@@ -95,7 +96,6 @@
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
-    {"control": "LAMP_DRA", "note": "DRA lamp. The app lights it itself from the DRA plunger (set = lit), so it needs no sim signal."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     { "control": "FAULT_ACK",       "note": "No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only)." },
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },

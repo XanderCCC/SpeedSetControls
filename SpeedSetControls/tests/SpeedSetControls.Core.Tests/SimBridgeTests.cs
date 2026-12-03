@@ -1059,4 +1059,27 @@ public class SimBridgeTests
         bridge.Tick();
         Assert.Contains(("LAMP_LINE", 255), panels.Sent);
     }
+
+    [Fact]
+    public void The_dra_lamp_follows_the_sim_when_dra_is_set_in_the_sim()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson("""
+            { "mappings": [
+                { "control": "DRA", "controller": "DRA" },
+                { "control": "LAMP_DRA", "controller": "DRA", "curve": [[0,0],[1,255]] } ] }
+            """));
+        var bridge = new SimBridge(sim, mapper, panels);
+
+        sim.Values["DRA"] = 0;
+        bridge.Tick();
+        sim.Values["DRA"] = 1; // set in the game, not from the desk
+        bridge.Tick();
+        Assert.Equal(("LAMP_DRA", 255), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+
+        sim.Values["DRA"] = 0;
+        bridge.Tick();
+        Assert.Equal(("LAMP_DRA", 0), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+    }
 }

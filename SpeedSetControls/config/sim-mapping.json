@@ -99,9 +99,9 @@
     { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_MCB_VCB",    "note": "Only AUD_VCB (audio) in the dump; no MCB/VCB lamp." },
     { "control": "DS_DOOR_RELEASE", "note": "The enable button of the release chord. It has no sim control of its own; DS_ALL_RELEASE reads it." },
-    { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump." },
+    { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump. Worked out by the app: lit while the left doors are opening, open or closing (from DoorSoundLeft)." },
     { "control": "SM_DOOR_RELEASE", "note": "The enable button of the second man's release chord. It has no sim control of its own; SM_ALL_RELEASE and SM_SDO_RELEASE read it." },
-    { "control": "LAMP_SM_DOORS_OPEN",   "note": "See SM_DOOR_RELEASE." },
+    { "control": "LAMP_SM_DOORS_OPEN",   "note": "Worked out by the app: lit while the right doors are opening, open or closing (from DoorSoundRight)." },
     { "control": "LAMP_SM_DOOR_CLOSE",   "note": "Blue interlock lamp, worked out by the app from DoorSoundLeft and DoorSoundRight (+1 opening, -1 closing): lit when every side is closed and locked. DoorInterlockLight never moved in the 2 Dec recording, so it is not used." },
     { "control": "LAMP_DS_DOOR_CLOSE",   "note": "As LAMP_SM_DOOR_CLOSE: the same worked-out interlock state." }
   ]

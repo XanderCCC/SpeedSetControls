@@ -1035,6 +1035,8 @@ public class SimBridgeTests
         bridge.Tick();
         Assert.Equal(("LAMP_DS_DOOR_CLOSE", 0), panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE"));
         Assert.Equal(("LAMP_SM_DOOR_CLOSE", 0), panels.Sent.Last(s => s.Control == "LAMP_SM_DOOR_CLOSE"));
+        Assert.Equal(("LAMP_SM_DOORS_OPEN", 255), panels.Sent.Last(s => s.Control == "LAMP_SM_DOORS_OPEN"));
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_DS_DOORS_OPEN" && s.Value > 0); // only that side
 
         sim.Values["DoorSoundRight"] = 0; // open and at rest: still dark
         bridge.Tick();
@@ -1048,6 +1050,7 @@ public class SimBridgeTests
         bridge.Tick();
         Assert.Equal(("LAMP_DS_DOOR_CLOSE", 255), panels.Sent.Last(s => s.Control == "LAMP_DS_DOOR_CLOSE"));
         Assert.Equal(("LAMP_SM_DOOR_CLOSE", 255), panels.Sent.Last(s => s.Control == "LAMP_SM_DOOR_CLOSE"));
+        Assert.Equal(("LAMP_SM_DOORS_OPEN", 0), panels.Sent.Last(s => s.Control == "LAMP_SM_DOORS_OPEN"));
     }
 
     [Fact]

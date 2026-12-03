@@ -131,6 +131,12 @@ public sealed class DoorInterlockModel
     /// <summary>True when every side that has been seen is closed and locked.</summary>
     public bool AllClosed => _left == Side.Closed && _right == Side.Closed;
 
+    /// <summary>The left (driver's) side is open or still closing.</summary>
+    public bool LeftOpen => _left != Side.Closed;
+
+    /// <summary>The right (second man's) side is open or still closing.</summary>
+    public bool RightOpen => _right != Side.Closed;
+
     public void Reset()
     {
         _left = Side.Closed;

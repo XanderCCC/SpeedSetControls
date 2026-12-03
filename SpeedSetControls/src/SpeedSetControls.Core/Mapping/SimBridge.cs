@@ -208,6 +208,8 @@ public sealed class SimBridge
     public const string DraLamp = "LAMP_DRA";
     public const string DsInterlockLamp = "LAMP_DS_DOOR_CLOSE";
     public const string SmInterlockLamp = "LAMP_SM_DOOR_CLOSE";
+    public const string DsOpenLamp = "LAMP_DS_DOORS_OPEN";
+    public const string SmOpenLamp = "LAMP_SM_DOORS_OPEN";
 
     private readonly DoorInterlockModel _doors = new();
     private bool _doorsLive;
@@ -276,6 +278,8 @@ public sealed class SimBridge
             var level = LampLevel(_doors.AllClosed);
             SendDerived(DsInterlockLamp, level);
             SendDerived(SmInterlockLamp, level);
+            SendDerived(DsOpenLamp, LampLevel(_doors.LeftOpen));
+            SendDerived(SmOpenLamp, LampLevel(_doors.RightOpen));
         }
     }
 

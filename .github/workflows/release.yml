@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag like v0.1.0-beta.1 (or run this by hand) to build, test and publish a Windows release.
+# If any test fails, no release is made.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (for example v0.1.0-beta.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        working-directory: SpeedSetControls
+        run: dotnet test tests/SpeedSetControls.Core.Tests -c Release
+
+      - name: Publish (self-contained, win-x64)
+        working-directory: SpeedSetControls
+        run: dotnet publish src/SpeedSetControls.App -c Release -r win-x64 --self-contained true -o ../publish
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item SpeedSetControls/docs/CHANGELOG.md publish/CHANGELOG.md
+          Compress-Archive -Path publish/* -DestinationPath "SpeedSetControls-$env:TAG-win-x64.zip"
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $prerelease = if ($env:TAG -match '-') { '--prerelease' } else { '' }
+          gh release create $env:TAG "SpeedSetControls-$env:TAG-win-x64.zip" $prerelease --title "SpeedSetControls $env:TAG" --notes-file SpeedSetControls/docs/RELEASE_NOTES.md

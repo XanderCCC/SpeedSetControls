@@ -80,7 +80,7 @@ None of these has a matching name in the Class 375 dump.
 | `LAMP_TPWS_FAULT` | TPWS fault | No TPWS lamp controllers in the dump. |
 | `LAMP_MCB_VCB` | MCB/VCB lamp | Only AUD_VCB (audio) in the dump; no MCB/VCB lamp. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line. |
 | `DS_DOOR_RELEASE` | Door release (driver) | Enable button of the release rule; no sim control of its own. |
-| `LAMP_DS_DOORS_OPEN` | Doors open lamp (driver) | No doors-open lamp controller in the dump. |
+| `LAMP_DS_DOORS_OPEN` | Doors open lamp (driver) | No controller in the dump; the app lights it per side from the door sounds (left = driver, right = second man). |
 | `DS_SDO_RELEASE`, `SM_SDO_RELEASE` | SDO release buttons | Selective door opening exists only in TSW. |
 | `SM_DOOR_RELEASE`, `SM_ALL_RELEASE`, `SM_DOOR_CLOSE` | Second-man door buttons | Untested in the sim. `DoorsOpenCloseLeft` / `DoorsOpenCloseRight` (0..1) may be the sim's second-man controls. |
 | `LAMP_SM_DOORS_OPEN`, `LAMP_SM_DOOR_CLOSE` | Second-man door lamps | No sim controllers known. |

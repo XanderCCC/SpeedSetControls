@@ -150,7 +150,7 @@ In the emulator you can't click two buttons at once with one mouse, so **Ctrl+cl
 - **Release lamps:** a red lamp sits behind each release button and lights while that button is pressed. Not in `panels.json` yet: it is probably just the button's own backlight, wired through its contact, so it may need no PC control. Question for Grok.
 - **Interlock lamp (blue):** stays on until a door release is given, then goes out until Door Close is pressed. In TSW both lamps follow `CurrentDrivableActor.Property.LastBrakeHold` (3 Dec recording): -1 from the moment a release starts the doors moving until about 1 s after they finish closing (lamp dark), 3 with all doors closed and 2 while Brake Hold is held (lamp lit). Train-wide, so both lamps use it.
 - **Power/brake handle:** B4 (emergency), B3, B2, B1, off/coast, P1, P2, P3, P4. This matches the notch table in `sim-mapping-tsw.json`.
-- **Brake hold (`BRAKE_HOLD` button, the hill start / hill hold):** only works below 3 mph; pressed faster it does nothing. B1 is just the lightest brake notch, not hill start. Check whether TSW enforces the 3 mph limit itself. If it does not, the PC should ignore the Brake hold button above 3 mph (1.34 m/s).
+- **Brake hold (`BRAKE_HOLD` button, the hill start / hill hold):** only works below 3 mph; pressed faster it does nothing. B1 is just the lightest brake notch, not hill start. TSW enforces it itself and only engages from stationary (user and recording, 3 Dec), so the PC adds nothing there. The Realism limit (3 mph) is for Classic, where the sim allows about 6 mph.
 
 ## Dial lights (speedometer and brake gauge)
 

@@ -501,6 +501,7 @@ public class MappingTests
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_TPWS_FAULT" && b.Controller == "CurrentDrivableActor/AWS_TPWS.Property.bTemporaryIsolation_TPWS");
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAND" && b.Controller == "CurrentDrivableActor.Property.bIsWheelSlip");
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_DRA" && b.Controller == "CurrentDrivableActor.Property.bIsDRA_Set");
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_LINE" && b.Controller == "CurrentDrivableActor/CurrentCollector_F.Property.bHasLocalSupply");
 
         // LastBrakeHold is -1 while any door is open or closing: lamp dark; 3 (closed) or 2 (brake hold held): lit.
         foreach (var lamp in new[] { "LAMP_DS_DOOR_CLOSE", "LAMP_SM_DOOR_CLOSE" })

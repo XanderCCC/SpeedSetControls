@@ -396,13 +396,13 @@ public partial class MainWindow : Window
             });
         };
         _bridge = simBridge;
-        _bridge.Faulted += ex => Dispatcher.Invoke(() =>
+        _bridge.Faulted += ex => Dispatcher.InvokeAsync(() =>
         {
             Log($"Polling stopped: {ex.Message}");
             Disconnect(); // automatic mode reconnects on the next tick
         });
 
-        _bridge.SimLost += () => Dispatcher.Invoke(() =>
+        _bridge.SimLost += () => Dispatcher.InvokeAsync(() =>
         {
             if (!ReferenceEquals(_bridge, simBridge))
                 return;

@@ -220,6 +220,21 @@ public sealed class SimBridge
     /// <summary>The train fault lamp flashes this long (1.35 s, from the user) when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
     public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(1.35);
 
+    /// <summary>
+    /// True while the desk is off in the sim. Goes by the sim's own reverser (turned back into a panel position through the
+    /// mapping curve) so the lamp matches the train, and falls back to the panel's reverser when the sim gives no reading.
+    /// </summary>
+    private bool DeskOff()
+    {
+        if (_mapper.FindInput("REVERSER") is { Chord: null, Toggle: false } entry && _sim.TryRead(entry.Controller, out var v))
+        {
+            var position = entry.Curve is null ? v : entry.Curve.InverseEvaluate(v);
+            return Math.Round(position) == 0;
+        }
+
+        return _lastReverser == 0;
+    }
+
     private int LampLevel(bool on) =>
         on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
 
@@ -249,7 +264,7 @@ public sealed class SimBridge
 
         // The real cab lights Safety systems isolated while the desk is off (reverser in OFF). Where the mapping drives the lamp itself
         // (Classic, from DVDIsolate) that mapping wins.
-        SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && _lastReverser == 0));
+        SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && DeskOff()));
 
         if (_sim.IsConnected)
         {

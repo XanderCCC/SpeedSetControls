@@ -429,6 +429,10 @@ public class SimBridgeTests
         Assert.Empty(bridge.ReadValues(new[] { "DoorL" }));
     }
 
+    // The fault lamp is worked out by the app, so it is left out when counting what the mapping sends.
+    private static IEnumerable<(string Control, int Value)> Sent(RecordingPanels panels) =>
+        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK");
+
     [Fact]
     public void Tick_sends_scaled_values_for_every_mapped_output()
     {
@@ -438,9 +442,9 @@ public class SimBridgeTests
 
         bridge.Tick();
 
-        Assert.Contains(("GAUGE_MR", 850), panels.Sent);
-        Assert.Contains(("LAMP_LINE", 255), panels.Sent);
-        Assert.Equal(2, panels.Sent.Count);
+        Assert.Contains(("GAUGE_MR", 850), Sent(panels));
+        Assert.Contains(("LAMP_LINE", 255), Sent(panels));
+        Assert.Equal(2, Sent(panels).Count());
     }
 
     [Fact]
@@ -453,13 +457,13 @@ public class SimBridgeTests
         bridge.Tick();
         bridge.Tick();
         bridge.Tick();
-        Assert.Equal(2, panels.Sent.Count);
+        Assert.Equal(2, Sent(panels).Count());
 
         sim.Values["MainRes"] = 9.0;
         bridge.Tick();
 
-        Assert.Equal(3, panels.Sent.Count);
-        Assert.Equal(("GAUGE_MR", 900), panels.Sent[^1]);
+        Assert.Equal(3, Sent(panels).Count());
+        Assert.Equal(("GAUGE_MR", 900), Sent(panels).Last());
     }
 
     [Fact]
@@ -468,13 +472,13 @@ public class SimBridgeTests
         var (bridge, sim, panels) = Build();
         sim.Values["MainRes"] = 8.500;
         bridge.Tick();
-        var before = panels.Sent.Count;
+        var before = Sent(panels).Count();
 
         sim.Values["MainRes"] = 8.503; // 850.3 per-mille still rounds to 850
 
         bridge.Tick();
 
-        Assert.Equal(before, panels.Sent.Count);
+        Assert.Equal(before, Sent(panels).Count());
     }
 
     [Fact]
@@ -489,7 +493,7 @@ public class SimBridgeTests
         bridge.ResendAll();
         bridge.Tick();
 
-        Assert.Equal(2, panels.Sent.Count);
+        Assert.Equal(2, Sent(panels).Count());
     }
 
     [Fact]
@@ -500,7 +504,7 @@ public class SimBridgeTests
 
         bridge.Tick();
 
-        Assert.Equal(new[] { ("LAMP_LINE", 255) }, panels.Sent.ToArray());
+        Assert.Equal(new[] { ("LAMP_LINE", 255) }, Sent(panels).ToArray());
     }
 
     [Fact]

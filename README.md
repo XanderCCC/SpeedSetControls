@@ -7,7 +7,7 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 | Folder | What it is |
 |---|---|
 | `SpeedSetControls/` | The Windows app (C#, .NET 8, WPF, x64). Start with `SpeedSetControls/README.md`. |
-| `SpeedSetControls/docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button). |
+| `SpeedSetControls/docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button), `CHANGELOG.md` (summary of recent changes). |
 | `firmware/` | Arduino firmware for the three panels, written against `PROTOCOL.md` v1. See `firmware/README.md` and `firmware/MISMATCHES.md`. |
 | `AI/` | Hand-over notes between the PC-app side and the firmware side, and the user's checklist (`NEXT_STEPS.md`). |
 

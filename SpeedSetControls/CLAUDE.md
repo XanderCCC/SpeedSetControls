@@ -59,8 +59,8 @@ and the rename from CabDesk to SpeedSetControls.
 ## Known open items
 
 - Handle notch learning and gauge end stops are built (Settings > Calibration) but need the real hardware to try.
-- Unmapped or unconfirmed: MCB lamp (the Classic Line lamp is always on), TPWS and TSO lamps, safety isolated (TSW; Classic follows DVDIsolate), sand, hazard and wash buttons, the TSW blue interlock lamp (Classic is derived from the door sounds), a TSW instrument-light control.
-- Whether TSW enforces Brake hold only below 3 mph (Brad says the real train does).
+- Unmapped or unconfirmed: MCB lamp (the Classic Line lamp is always on; the TSW Line lamp needs a recording with the current collector supply flags over a dead section), TSO lamp, safety isolated (TSW: combine TPWS, AWS and DSD isolation; Classic follows DVDIsolate), hazard and wash buttons, a TSW instrument-light control. TSW lamps mapped from the 3 Dec recording: DRA, TPWS fault, sand (wheelslip), blue interlock (LastBrakeHold).
+- TSW Brake hold limit: in the 3 Dec recording only a 3 s press at standstill engaged it (LastBrakeHold 2); 1 s presses at 0.8 to 12 mph did not. Needs held presses at creeping speed to place the limit.
 - TSW train change: the bridge raises `SimLost` after 15 polls that read nothing and the app disconnects and reconnects (re-picking the mapping). Untried against the real game.
 - A standalone USB game-controller mode for the handle is being planned on the firmware side; nothing to build here yet.
 - Release: a single exe and installer.

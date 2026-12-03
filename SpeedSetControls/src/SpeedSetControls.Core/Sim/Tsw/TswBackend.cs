@@ -306,8 +306,9 @@ public sealed class TswBackend : ISimBackend, IParallelReadBackend
         "InputValue", "Function.GetCurrentOutputValue", "Function.GetCurrentInputValue", "Function.GetCurrentNotchIndex",
     };
 
-    // Nodes that carry state worth reading in full (AWS sunflower, AWS/TPWS brake demand, acknowledged, warning).
-    private static readonly HashSet<string> FullNodes = new(StringComparer.Ordinal) { "AWS_TPWS" };
+    // Nodes that carry state worth reading in full (AWS sunflower, AWS/TPWS brake demand, acknowledged, warning; the
+    // current collectors, whose supply flags should show when the shoes lose the live rail: the Line lamp).
+    private static readonly HashSet<string> FullNodes = new(StringComparer.Ordinal) { "AWS_TPWS", "CurrentCollector_F", "CurrentCollector_B" };
 
     private static string LastSegment(string path)
     {

@@ -81,11 +81,11 @@ public sealed class SpeedoWaver
 
     public SpeedoWaver(Random? random = null) => _random = random ?? new Random();
 
-    /// <summary>Waver size as per-mille of full scale (default 4 = about 0.5 mph on a 120 mph dial).</summary>
-    public double WaverAmount { get; set; } = 4;
+    /// <summary>Waver size as per-mille of full scale (default 1.5 = about 0.2 mph on a 120 mph dial).</summary>
+    public double WaverAmount { get; set; } = 1.5;
 
-    /// <summary>Junction kick size as per-mille of full scale (default 14 = under 2 mph).</summary>
-    public double KickAmount { get; set; } = 14;
+    /// <summary>Junction kick size as per-mille of full scale (default 5 = under 1 mph).</summary>
+    public double KickAmount { get; set; } = 5;
 
     /// <summary>Per-mille speed below which nothing is added.</summary>
     public double MovingThreshold { get; set; } = 25;
@@ -100,17 +100,17 @@ public sealed class SpeedoWaver
 
         _start ??= now;
         var t = (now - _start.Value).TotalSeconds;
-        var wave = WaverAmount * (0.6 * Math.Sin(t * 2.1) + 0.4 * Math.Sin(t * 5.3 + 1.0));
+        var wave = WaverAmount * (0.6 * Math.Sin(t * 1.3) + 0.4 * Math.Sin(t * 2.9 + 1.0));
 
         if (now >= _nextKick)
         {
             _kickAt = now;
             _kickSize = (_random.NextDouble() < 0.5 ? -1 : 1) * KickAmount * (0.5 + _random.NextDouble() * 0.5);
-            _nextKick = now + TimeSpan.FromSeconds(3 + _random.NextDouble() * 9);
+            _nextKick = now + TimeSpan.FromSeconds(8 + _random.NextDouble() * 17);
         }
 
         var age = (now - _kickAt).TotalSeconds;
-        var kick = age < 0.8 ? _kickSize * Math.Exp(-age * 5) * Math.Cos(age * 18) : 0;
+        var kick = age < 0.8 ? _kickSize * Math.Exp(-age * 5) * Math.Cos(age * 9) : 0;
         return Math.Clamp(perMille + wave + kick, 0, 1000);
     }
 }

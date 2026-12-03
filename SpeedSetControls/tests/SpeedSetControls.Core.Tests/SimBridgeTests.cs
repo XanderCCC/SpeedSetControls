@@ -852,7 +852,7 @@ public class SimBridgeTests
             seen.Add((int)Math.Round(waver.Apply(500, t + TimeSpan.FromMilliseconds(i * 50))));
 
         Assert.True(seen.Count > 3);
-        Assert.All(seen, v => Assert.InRange(v, 470, 530));
+        Assert.All(seen, v => Assert.InRange(v, 490, 510));
     }
 
     [Fact]

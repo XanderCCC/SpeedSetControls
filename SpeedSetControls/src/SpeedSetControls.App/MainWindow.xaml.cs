@@ -442,12 +442,13 @@ public partial class MainWindow : Window
         _uiTimer.Stop();
         _cts?.Cancel();
         _cts = null;
+        var lastSent = _bridge?.SentSnapshot();
         _bridge = null;
 
         _sim?.Dispose();
         _sim = null;
 
-        ZeroOutputs();
+        FadeOutputsDown(lastSent);
 
         ConnectButton.Content = "Connect sim";
         ConnectButton.IsEnabled = true;
@@ -455,6 +456,51 @@ public partial class MainWindow : Window
         FullDumpButton.IsEnabled = false;
         Log("Disconnected from the sim.");
         ShowDisconnected();
+    }
+
+    private readonly DispatcherTimer _fadeTimer = new() { Interval = TimeSpan.FromMilliseconds(30) };
+    private OutputFade? _fade;
+
+    /// <summary>Needles ease back to zero and lamps fade out over about a second and a half.</summary>
+    private void FadeOutputsDown(IReadOnlyDictionary<string, int>? lastSent)
+    {
+        CancelFade();
+        if (_manager is null || lastSent is null)
+        {
+            ZeroOutputs();
+            return;
+        }
+
+        var fade = new OutputFade(lastSent, TimeSpan.FromMilliseconds(1500));
+        if (fade.IsEmpty)
+        {
+            ZeroOutputs();
+            return;
+        }
+
+        _fade = fade;
+        _fadeTimer.Tick -= OnFadeTick;
+        _fadeTimer.Tick += OnFadeTick;
+        _fadeTimer.Start();
+    }
+
+    private void OnFadeTick(object? sender, EventArgs e)
+    {
+        var manager = _manager;
+        if (_fade is null || manager is null)
+        {
+            CancelFade();
+            return;
+        }
+
+        if (_fade.Step((name, value) => manager.SetOutput(name, value)))
+            CancelFade();
+    }
+
+    private void CancelFade()
+    {
+        _fadeTimer.Stop();
+        _fade = null;
     }
 
     /// <summary>All lamps off and all needles to zero, straight away.</summary>
@@ -529,6 +575,7 @@ public partial class MainWindow : Window
         lock (_lastInputs)
             _lastInputs.Clear();
 
+        CancelFade();
         _deskOutput.Target = null;
         StopPanels();
         PanelsBox.IsEnabled = true;

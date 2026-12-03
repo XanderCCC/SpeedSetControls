@@ -694,6 +694,13 @@ public sealed class SimBridge
             _sent.Clear();
     }
 
+    /// <summary>What each output was last sent, for easing everything down when the sim is disconnected.</summary>
+    public IReadOnlyDictionary<string, int> SentSnapshot()
+    {
+        lock (_gate)
+            return new Dictionary<string, int>(_sent);
+    }
+
     /// <summary>Reads the sim once and sends changed outputs to the panels.</summary>
     public void Tick()
     {

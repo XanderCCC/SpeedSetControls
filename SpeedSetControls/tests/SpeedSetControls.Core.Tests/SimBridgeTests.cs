@@ -1128,4 +1128,43 @@ public class SimBridgeTests
         bridge.Tick();
         Assert.Equal(("LAMP_DRA", 0), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
     }
+
+    [Fact]
+    public void Output_fade_eases_needles_and_lamps_down_to_zero_and_finishes_with_zeros()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var fade = new OutputFade(new Dictionary<string, int> { ["GAUGE_SPEEDO"] = 800, ["LAMP_LINE"] = 255, ["LAMP_DRA"] = 0 },
+            TimeSpan.FromMilliseconds(1000), () => now);
+        Assert.False(fade.IsEmpty);
+
+        var sent = new Dictionary<string, int>();
+        Assert.False(fade.Step((n, v) => sent[n] = v));
+        Assert.Equal(800, sent["GAUGE_SPEEDO"]);
+        Assert.False(sent.ContainsKey("LAMP_DRA")); // already off, nothing to send
+
+        now += TimeSpan.FromMilliseconds(500);
+        Assert.False(fade.Step((n, v) => sent[n] = v));
+        Assert.InRange(sent["GAUGE_SPEEDO"], 300, 500);
+        Assert.InRange(sent["LAMP_LINE"], 90, 165);
+
+        now += TimeSpan.FromMilliseconds(600);
+        Assert.True(fade.Step((n, v) => sent[n] = v));
+        Assert.Equal(0, sent["GAUGE_SPEEDO"]);
+        Assert.Equal(0, sent["LAMP_LINE"]);
+    }
+
+    [Fact]
+    public void Output_fade_has_nothing_to_do_when_everything_is_already_off()
+    {
+        Assert.True(new OutputFade(new Dictionary<string, int> { ["LAMP_DRA"] = 0 }, TimeSpan.FromSeconds(1)).IsEmpty);
+    }
+
+    [Fact]
+    public void The_bridge_reports_what_it_last_sent()
+    {
+        var (bridge, sim, _) = Build();
+        sim.Values["MainRes"] = 8.5;
+        bridge.Tick();
+        Assert.Equal(850, bridge.SentSnapshot()["GAUGE_MR"]);
+    }
 }

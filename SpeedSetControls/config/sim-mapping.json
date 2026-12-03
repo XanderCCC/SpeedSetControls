@@ -25,6 +25,18 @@
       "note": "Real-train rule: Door Release is held, then All Release (or SDO Release) is pressed with it; one button alone does nothing. The sim only sees the release after both have been held for a second, and it drops when either is let go. DS_DOOR_RELEASE itself has no sim control (it is the enable). DoorReleaseLeft/Right are momentary in the sim (seen 0 -> 1 -> 0)." },
     { "control": "DS_ALL_RELEASE", "controller": "DoorReleaseRight", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 },
       "note": "See the left-hand entry." },
+    { "control": "DS_SDO_RELEASE", "controller": "DoorReleaseLeft", "chord": { "with": "DS_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "Classic has no selective door opening, so SDO Release (with Door Release held) opens the driver's left side only. The real rule is the SDO chord; All Release opens both sides." },
+    { "control": "SM_ALL_RELEASE", "controller": "DoorReleaseLeft", "chord": { "with": "SM_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "Second man's cluster, same chord rule as the driver's: Door Release held, then All Release. Opens both sides. Not seen on the sim before 3 Dec." },
+    { "control": "SM_ALL_RELEASE", "controller": "DoorReleaseRight", "chord": { "with": "SM_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "See the left-hand entry." },
+    { "control": "SM_SDO_RELEASE", "controller": "DoorReleaseRight", "chord": { "with": "SM_DOOR_RELEASE", "holdMs": 1000 },
+      "note": "SDO Release on the second man's cluster: opens the right side only (Classic has no real selective opening)." },
+    { "control": "SM_DOOR_CLOSE", "controller": "DOODoorCloseLeft", "note": "Second man's close button, like the driver's: momentary, closes both sides." },
+    { "control": "SM_DOOR_CLOSE", "controller": "DOODoorCloseRight" },
+    { "control": "LAMP_SAFETY_ISO", "controller": "DVDIsolate", "curve": [[0, 0], [1, 255]], "check": true,
+      "note": "User (2 Dec): the sim lights the Safety systems isolated lamp when the DVD is isolated. DVDIsolate = 1 when isolated (it read 1 at the start of the 2 Dec recording, then 0 as the switch was reset; dump read 0). Only the DVD is available in Classic, not the TPWS or AWS isolations." },
     { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseLeft", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed. One button closes both sides." },
     { "control": "DS_DOOR_CLOSE", "controller": "DOODoorCloseRight", "note": "Confirmed in game: momentary, goes 0 -> 1 -> 0 while the button is pressed." },
 
@@ -36,8 +48,6 @@
 
     { "control": "COUPLE", "controller": "Coupler" },
 
-    { "control": "LAMP_LINE", "controller": "LineLight",
-      "check": true, "note": "Real lamp = line supply available through the pantograph or third-rail shoe. LineLight read 0 in every dump, even while the train was powered and drawing about 230 A, so it may not be this lamp, or it may be inverted. Watch the line lamp in the cab." },
 
     { "control": "SUNFLOWER", "controller": "AWS",
       "note": "Mirrors the cab's sunflower: AWS is 1 after the self test and stays 1 (user saw the sunflower stay on), drops to 0 in the warning and when the reverser is off. Not the warning count." },
@@ -69,6 +79,8 @@
     { "control": "EMERGENCY_STOP", "controller": "EmergencyStop" }
   ],
 
+  "alwaysOn": ["LAMP_LINE"],
+
   "dialLights": {
     "enabledBy": "InstrumentLights",
     "controls": ["LAMP_SPEEDO", "LAMP_BRAKE_GAUGE"],
@@ -81,7 +93,6 @@
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
-    {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. No sim lamp output found yet."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
     {"control": "LAMP_DRA", "note": "DRA lamp. The app lights it itself from the DRA plunger (set = lit), so it needs no sim signal."},
@@ -91,13 +102,9 @@
     { "control": "LAMP_TPWS_BRAKE", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_MCB_VCB",    "note": "Only AUD_VCB (audio) in the dump; no MCB/VCB lamp." },
-    { "control": "DS_SDO_RELEASE", "note": "Selective door opening: on the real train and in TSW, not in Train Simulator Classic or RailDriver, so there is nothing to drive. Pressed with Door Release held, like All Release." },
-    { "control": "SM_SDO_RELEASE", "note": "See DS_SDO_RELEASE." },
     { "control": "DS_DOOR_RELEASE", "note": "The enable button of the release chord. It has no sim control of its own; DS_ALL_RELEASE reads it." },
     { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump." },
-    { "control": "SM_DOOR_RELEASE", "note": "Second-man door cluster is untested in the sim. DoorsOpenCloseLeft/Right (0..1) may be the sim's second-man controls; the real SDO rule is not in Train Simulator Classic." },
-    { "control": "SM_ALL_RELEASE",  "note": "See SM_DOOR_RELEASE." },
-    { "control": "SM_DOOR_CLOSE",   "note": "See SM_DOOR_RELEASE." },
+    { "control": "SM_DOOR_RELEASE", "note": "The enable button of the second man's release chord. It has no sim control of its own; SM_ALL_RELEASE and SM_SDO_RELEASE read it." },
     { "control": "LAMP_SM_DOORS_OPEN",   "note": "See SM_DOOR_RELEASE." },
     { "control": "LAMP_SM_DOOR_CLOSE",   "note": "Blue interlock lamp, worked out by the app from DoorSoundLeft and DoorSoundRight (+1 opening, -1 closing): lit when every side is closed and locked. DoorInterlockLight never moved in the 2 Dec recording, so it is not used." },
     { "control": "LAMP_DS_DOOR_CLOSE",   "note": "As LAMP_SM_DOOR_CLOSE: the same worked-out interlock state." }

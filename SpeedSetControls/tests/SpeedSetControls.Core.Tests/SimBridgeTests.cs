@@ -1043,4 +1043,20 @@ public class SimBridgeTests
         m.Step(null, 0);
         Assert.True(m.AllClosed);
     }
+
+    [Fact]
+    public void Always_on_lamps_are_lit_while_the_sim_is_connected_and_not_before()
+    {
+        var sim = new FakeSim { Connected = false };
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson("""{ "mappings": [], "alwaysOn": ["LAMP_LINE"] }"""));
+        var bridge = new SimBridge(sim, mapper, panels);
+
+        bridge.Tick();
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_LINE");
+
+        sim.Connected = true;
+        bridge.Tick();
+        Assert.Contains(("LAMP_LINE", 255), panels.Sent);
+    }
 }

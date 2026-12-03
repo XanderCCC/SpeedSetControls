@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 324 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 327 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt
@@ -59,7 +59,7 @@ and the rename from CabDesk to SpeedSetControls.
 ## Known open items
 
 - Handle notch learning and gauge end stops are built (Settings > Calibration) but need the real hardware to try.
-- Unmapped or unconfirmed: line and MCB lamps, fault ACK, TPWS and TSO lamps, safety isolated, sand, DRA, hazard and wash buttons, blue interlock lamp, a TSW instrument-light control.
+- Unmapped or unconfirmed: MCB lamp (the Classic Line lamp is always on), fault ACK, TPWS and TSO lamps, safety isolated (TSW; Classic follows DVDIsolate), sand, hazard and wash buttons, the TSW blue interlock lamp (Classic is derived from the door sounds), a TSW instrument-light control.
 - Whether TSW enforces Brake hold only below 3 mph (Brad says the real train does).
 - TSW train change: the bridge raises `SimLost` after 15 polls that read nothing and the app disconnects and reconnects (re-picking the mapping). Untried against the real game.
 - A standalone USB game-controller mode for the handle is being planned on the firmware side; nothing to build here yet.

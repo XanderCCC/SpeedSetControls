@@ -180,3 +180,6 @@ The normal TSW connection keeps only four endpoint kinds below the cab node (`In
 
 - `LAMP_DRA`: lit while the DRA plunger is set, from the panel's own DRA input. No sim signal needed, works in Classic and TSW.
 - `LAMP_DS_DOOR_CLOSE` and `LAMP_SM_DOOR_CLOSE` (blue interlock lamps), Classic only: lit when every door side is closed and locked, dark from the moment a side starts opening until its closing sound has finished. Worked out from `DoorSoundLeft` and `DoorSoundRight` (+1 opening, -1 closing, 0 at rest), because `DoorInterlockLight` never moved in a recording. TSW is unchanged for now (candidate `HandleDoorInterlock`, unverified).
+- `LAMP_LINE`, Classic only (3 Dec): kept lit whenever the sim is connected, by the `alwaysOn` list in `sim-mapping.json`, because `LineLight` stayed 0 even under power. Real rule (user): lit while there is power from the shoe or pantograph through to available for motors and electrics.
+- `LAMP_SAFETY_ISO`, Classic: follows `DVDIsolate` (1 = isolated). Only the DVD isolation exists in Classic.
+- Second man's doors, Classic: `SM_ALL_RELEASE` (with `SM_DOOR_RELEASE` held 1 s) opens both sides, `SM_SDO_RELEASE` opens the right side only, `DS_SDO_RELEASE` the left side only, `SM_DOOR_CLOSE` closes both sides. Classic has no true selective door opening, so the SDO buttons are an approximation.

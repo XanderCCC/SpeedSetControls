@@ -239,6 +239,10 @@ public sealed class SimBridge
 
         if (_sim.IsConnected)
         {
+            var on = LampLevel(true);
+            foreach (var lamp in _mapper.AlwaysOn)
+                SendDerived(lamp, on);
+
             var haveLeft = _sim.TryRead("DoorSoundLeft", out var left);
             var haveRight = _sim.TryRead("DoorSoundRight", out var right);
             if (haveLeft || haveRight)

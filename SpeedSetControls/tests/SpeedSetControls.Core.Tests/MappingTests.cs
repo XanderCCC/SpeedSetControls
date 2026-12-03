@@ -424,6 +424,8 @@ public class MappingTests
         var mapped = config.Entries.Select(e => e.Control).ToHashSet();
         foreach (var lamp in config.DialLights?.Controls ?? Array.Empty<string>())
             mapped.Add(lamp);
+        foreach (var lamp in config.AlwaysOn)
+            mapped.Add(lamp);
         var explained = config.Unmapped.Select(u => u.Control).ToHashSet();
 
         var forgotten = Catalogue.Controls
@@ -458,6 +460,31 @@ public class MappingTests
 
         Assert.NotEmpty(gaugeEntries);
         Assert.All(gaugeEntries, e => Assert.NotNull(e.Curve));
+    }
+
+    [Fact]
+    public void Always_on_lamps_are_read_and_must_be_lamps()
+    {
+        var config = MappingConfig.FromJson("""{ "mappings": [], "alwaysOn": ["LAMP_LINE"] }""");
+        Assert.Equal(new[] { "LAMP_LINE" }, config.AlwaysOn);
+        Assert.DoesNotContain(config.Validate(Catalogue), i => i.Severity == IssueSeverity.Error);
+
+        var bad = MappingConfig.FromJson("""{ "alwaysOn": ["MASTER_KEY"] }""");
+        Assert.Contains(bad.Validate(Catalogue), i => i.Severity == IssueSeverity.Error && i.Message.Contains("MASTER_KEY"));
+    }
+
+    [Fact]
+    public void Shipped_classic_mapping_drives_the_second_man_doors_the_sdo_releases_and_the_safety_lamp()
+    {
+        var config = MappingConfig.Load(TestDataPath("sim-mapping.json"));
+        var mapper = new SimMapper(Catalogue, config);
+
+        Assert.Contains("LAMP_LINE", config.AlwaysOn);
+        Assert.Contains(config.Entries, e => e.Control == "SM_ALL_RELEASE" && e.Controller == "DoorReleaseRight" && e.Chord is not null);
+        Assert.Contains(config.Entries, e => e.Control == "SM_SDO_RELEASE" && e.Controller == "DoorReleaseRight" && e.Chord is not null);
+        Assert.Contains(config.Entries, e => e.Control == "DS_SDO_RELEASE" && e.Controller == "DoorReleaseLeft" && e.Chord is not null);
+        Assert.Contains(mapper.TranslateInput("SM_DOOR_CLOSE", 1), w => w.Controller == "DOODoorCloseRight");
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAFETY_ISO" && b.Controller == "DVDIsolate");
     }
 
     private static List<string> ReadDumpNames() =>

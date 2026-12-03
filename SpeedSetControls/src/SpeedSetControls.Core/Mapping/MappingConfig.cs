@@ -83,9 +83,11 @@ public sealed class MappingConfig
         string? tswKeyFile,
         IReadOnlyList<MappingEntry> entries,
         IReadOnlyList<UnmappedNote> unmapped,
-        DialLightsSpec? dialLights = null)
+        DialLightsSpec? dialLights = null,
+        IReadOnlyList<string>? alwaysOn = null)
     {
         DialLights = dialLights;
+        AlwaysOn = alwaysOn ?? Array.Empty<string>();
         PollHz = pollHz;
         RailDriverDllPath = railDriverDllPath;
         TswBaseUrl = tswBaseUrl;
@@ -112,6 +114,9 @@ public sealed class MappingConfig
 
     /// <summary>How the dial lights are driven, or null when the mapping has none.</summary>
     public DialLightsSpec? DialLights { get; }
+
+    /// <summary>Lamps the app keeps lit whenever the sim is connected, for signals the sim does not provide (the Line lamp in Classic).</summary>
+    public IReadOnlyList<string> AlwaysOn { get; }
 
     public static MappingConfig Load(string path) => FromJson(File.ReadAllText(path));
 
@@ -222,7 +227,12 @@ public sealed class MappingConfig
                 string.IsNullOrWhiteSpace(d.EnabledBy) ? null : d.EnabledBy.Trim(), names.ToList(), level, d.Note);
         }
 
-        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial);
+        var alwaysOn = (file.AlwaysOn ?? new List<string>()).Select(n => n.Trim()).ToList();
+        foreach (var n in alwaysOn)
+            if (!ProtocolParser.IsValidName(n))
+                throw new InvalidDataException($"alwaysOn: '{n}' is not a panel control name (A-Z, 0-9, _).");
+
+        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn);
     }
 
     /// <summary>
@@ -300,6 +310,17 @@ public sealed class MappingConfig
                     $"dialLights: the sim has no controller named '{DialLights.EnabledBy}', so the dial lights stay off."));
         }
 
+        foreach (var name in AlwaysOn)
+        {
+            var lamp = catalogue.Find(name);
+            if (lamp is null)
+                issues.Add(new MappingIssue(IssueSeverity.Error, $"alwaysOn refers to unknown panel control '{name}'."));
+            else if (lamp.Kind != ControlKind.Led)
+                issues.Add(new MappingIssue(IssueSeverity.Error, $"alwaysOn: {name} must be an Led (it is a {lamp.Kind})."));
+            else if (!mapped.Add(name))
+                issues.Add(new MappingIssue(IssueSeverity.Error, $"{name} is both mapped and listed in alwaysOn."));
+        }
+
         foreach (var control in catalogue.Controls)
         {
             if (mapped.Contains(control.Name))
@@ -319,6 +340,7 @@ public sealed class MappingConfig
         public List<EntryModel>? Mappings { get; set; }
         public List<UnmappedModel>? Unmapped { get; set; }
         public DialLightsModel? DialLights { get; set; }
+        public List<string>? AlwaysOn { get; set; }
     }
 
     private sealed class DialLightsModel

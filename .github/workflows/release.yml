@@ -44,5 +44,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          Copy-Item SpeedSetControls/docs/RELEASE_NOTES.md "RELEASE_NOTES-$env:TAG.md"
           $prerelease = if ($env:TAG -match '-') { '--prerelease' } else { '' }
-          gh release create $env:TAG "SpeedSetControls-$env:TAG-win-x64.zip" $prerelease --title "SpeedSetControls $env:TAG" --notes-file SpeedSetControls/docs/RELEASE_NOTES.md
+          gh release create $env:TAG "SpeedSetControls-$env:TAG-win-x64.zip" "RELEASE_NOTES-$env:TAG.md" $prerelease --title "SpeedSetControls $env:TAG" --notes-file SpeedSetControls/docs/RELEASE_NOTES.md

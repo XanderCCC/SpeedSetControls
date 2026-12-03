@@ -483,6 +483,9 @@ public class MappingTests
         Assert.Contains(config.Entries, e => e.Control == "SM_ALL_RELEASE" && e.Controller == "DoorReleaseRight" && e.Chord is not null);
         Assert.Contains(config.Entries, e => e.Control == "SM_SDO_RELEASE" && e.Controller == "DoorReleaseRight" && e.Chord is not null);
         Assert.Contains(config.Entries, e => e.Control == "DS_SDO_RELEASE" && e.Controller == "DoorReleaseLeft" && e.Chord is not null);
+        // Each cluster works its own side only.
+        Assert.Single(config.Entries.Where(e => e.Control == "DS_ALL_RELEASE"), e => e.Controller == "DoorReleaseLeft");
+        Assert.Single(config.Entries.Where(e => e.Control == "SM_ALL_RELEASE"), e => e.Controller == "DoorReleaseRight");
         Assert.Contains(mapper.TranslateInput("SM_DOOR_CLOSE", 1), w => w.Controller == "DOODoorCloseRight");
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAFETY_ISO" && b.Controller == "DVDIsolate");
     }

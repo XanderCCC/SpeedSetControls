@@ -490,6 +490,41 @@ public class MappingTests
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAFETY_ISO" && b.Controller == "DVDIsolate");
     }
 
+    [Theory]
+    [InlineData("sim-mapping-tsw.json")]
+    [InlineData("sim-mapping-tsw-hs375.json")]
+    public void Shipped_tsw_mappings_drive_the_tpws_sand_dra_and_interlock_lamps_from_the_3_dec_recording(string file)
+    {
+        var config = MappingConfig.Load(TestDataPath(file));
+        var mapper = new SimMapper(Catalogue, config);
+
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_TPWS_FAULT" && b.Controller == "CurrentDrivableActor/AWS_TPWS.Property.bTemporaryIsolation_TPWS");
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAND" && b.Controller == "CurrentDrivableActor.Property.bIsWheelSlip");
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_DRA" && b.Controller == "CurrentDrivableActor.Property.bIsDRA_Set");
+
+        // LastBrakeHold is -1 while any door is open or closing: lamp dark; 3 (closed) or 2 (brake hold held): lit.
+        foreach (var lamp in new[] { "LAMP_DS_DOOR_CLOSE", "LAMP_SM_DOOR_CLOSE" })
+        {
+            var binding = Assert.Single(mapper.Outputs, b => b.Control.Name == lamp);
+            Assert.Equal("CurrentDrivableActor.Property.LastBrakeHold", binding.Controller);
+            Assert.Equal(0, binding.Curve!.Evaluate(-1));
+            Assert.Equal(255, binding.Curve.Evaluate(2));
+            Assert.Equal(255, binding.Curve.Evaluate(3));
+        }
+    }
+
+    [Theory]
+    [InlineData(22.35, "m/s", "50 mph")]
+    [InlineData(53.64, "m/s", "120 mph")]
+    [InlineData(101283, "Pa", "0.0 bar")]
+    [InlineData(556541, "Pa", "4.6 bar")]
+    [InlineData(7.5, "bar", "7.5 bar")]
+    [InlineData(45.26, "mph", "45.3 mph")]
+    public void The_emulator_shows_speed_in_mph_and_brake_pressure_in_bar_with_one_decimal(double value, string unit, string expected)
+    {
+        Assert.Equal(expected, UnitDisplay.Format(value, unit));
+    }
+
     private static List<string> ReadDumpNames() =>
         File.ReadAllLines(TestDataPath("ap-class375-controllers.txt"))
             .Where(line => line.Contains(':'))

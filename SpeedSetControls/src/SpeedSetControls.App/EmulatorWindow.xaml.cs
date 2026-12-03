@@ -714,7 +714,7 @@ public partial class EmulatorWindow : Window
             {
                 rotate.Angle = angle(Math.Clamp(value / 1000.0, 0, 1));
                 readout.Text = showUnits
-                    ? $"{label}: {binding!.Curve!.InverseEvaluate(value):0.#} {binding.Unit}"
+                    ? $"{label}: {UnitDisplay.Format(binding!.Curve!.InverseEvaluate(value), binding.Unit!)}"
                     : $"{label}: {value}";
             };
         }
@@ -897,7 +897,7 @@ public partial class EmulatorWindow : Window
                 {
                     bar.Value = value;
                     readout.Text = showUnits
-                        ? $"{binding!.Curve!.InverseEvaluate(value):0.#} {binding.Unit}"
+                        ? UnitDisplay.Format(binding!.Curve!.InverseEvaluate(value), binding.Unit!)
                         : value.ToString();
                 };
 

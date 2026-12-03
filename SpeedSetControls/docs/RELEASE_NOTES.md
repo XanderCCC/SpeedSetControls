@@ -31,7 +31,6 @@ real sims. Expect rough edges and please send recordings and logs.
 - Brake hold limit: Brake hold only works at low speed (3 mph default, as Brad says for the real 375).
 - Simulated main reservoir for sims that report none: starts charged at 7.5 bar, compressor cuts in at 7.2 and out at 7.8.
 - Speedo waver and junction jitter, kept gentle.
-- A hidden anti-ice Easter egg: ten quick presses make every lamp and needle dance for 6 seconds.
 
 ## What changed in the run-up to this beta (2 to 3 December)
 

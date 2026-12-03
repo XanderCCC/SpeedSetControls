@@ -10,8 +10,6 @@ session, no real panels yet). First job on the PC: `dotnet build`, then `dotnet 
 - **Simulated main reservoir** (78a08e8, cbae507, 48f1517): for sims that report none. Starts charged at 7.5 bar (Brad), compressor
   cuts in at 7.2 and out at 7.8, air used when the brake cylinder rises, slow leak. Ignored when the sim reports a real one.
 - **Speedo waver and junction jitter** (78a08e8, then d3bf1a9 made it much gentler): about 0.2 mph waver, kicks under 1 mph every 8 to 25 s.
-- **Anti-ice Easter egg** (78a08e8, 18acfbf, 9b017fe): ten quick presses in 5 s make every lamp and needle dance for 6 s, then the
-  sim values return. Emulator anti-ice is a single yellow button that lights (2eaaa76). Tick box name to be changed later (user).
 
 ## Train Simulator Classic mapping (from the three recordings)
 

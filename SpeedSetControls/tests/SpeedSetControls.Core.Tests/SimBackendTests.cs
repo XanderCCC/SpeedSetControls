@@ -159,7 +159,7 @@ public class TestSimTrainTests
     }
 
     [Fact]
-    public void Power_does_nothing_without_the_key_or_with_the_reverser_off_or_the_brakes_on()
+    public void Power_does_nothing_without_the_key_or_with_the_reverser_off()
     {
         var r = new Rig();
         r.Set("ThrottleAndBrake", 1);
@@ -172,12 +172,41 @@ public class TestSimTrainTests
         Assert.Equal(0, r.Read("AWS"));
 
         r.Set("VirtualReverser", 1);
-        r.Set("ThrottleAndBrake", 0);
+        r.Run(5);
+        Assert.True(r.Read("MySpeedometerMPH") > 0); // key, reverser and power: now it moves
+    }
+
+    [Fact]
+    public void Brake_hold_holds_while_pressed_at_low_speed_and_cuts_power_until_it_is_let_go()
+    {
+        var r = new Rig();
+        r.SetUp(0);
         r.Set("BrakeHold", 1);
-        r.Run(1);
+        r.Run(3);
+        Assert.InRange(r.Read("MyBrakeCylinderPressure"), 1.0, 1.25); // the B1 level
+
+        r.Set("ThrottleAndBrake", 0.5);
+        r.Run(5);
+        Assert.Equal(0, r.Read("MySpeedometerMPH")); // power is cut while it is held
+
         r.Set("BrakeHold", 0);
         r.Run(5);
-        Assert.InRange(r.Read("MyBrakeCylinderPressure"), 2, 3); // brake hold holds the train
+        Assert.True(r.Read("MySpeedometerMPH") > 1);
+        Assert.Equal(0, r.Read("MyBrakeCylinderPressure"), 2);
+    }
+
+    [Fact]
+    public void Brake_hold_is_ignored_when_pressed_above_six_mph()
+    {
+        var r = new Rig();
+        r.SetUp(1);
+        r.Run(15);
+        Assert.True(r.Read("MySpeedometerMPH") > 8);
+
+        r.Set("BrakeHold", 1);
+        r.Run(3);
+        Assert.True(r.Read("MyBrakeCylinderPressure") < 0.1);
+        Assert.True(r.Read("MySpeedometerMPH") > 8);
     }
 
     [Fact]

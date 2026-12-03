@@ -42,7 +42,7 @@ public sealed class TestSimBackend : ISimBackend
     private double _brakeCylinder;
     private double _reservoir = 7.5;
     private bool _compressorOn;
-    private bool _holdLatched;
+    private bool _holdEngaged;
     private bool _holdWasDown;
     private readonly bool[] _doorOpen = new bool[2];
     private readonly double[] _doorSound = new double[2];
@@ -85,7 +85,7 @@ public sealed class TestSimBackend : ISimBackend
         _brakeCylinder = 0;
         _reservoir = 7.5; // the train is already charged when the sim loads
         _compressorOn = false;
-        _holdLatched = false;
+        _holdEngaged = false;
         _holdWasDown = false;
         Array.Clear(_doorOpen);
         Array.Clear(_doorSound);
@@ -120,13 +120,14 @@ public sealed class TestSimBackend : ISimBackend
         var emergency = Input("EmergencyStop") > 0.5 || (key && handle <= -1);
         var mph = _speedMs * MetresPerSecondToMph;
 
-        // Brake hold: a press latches it at walking pace, power releases it.
+        // Brake hold (as recorded on the Armstrong 375, 3 Dec): it holds only while the button is pressed, and only if it
+        // was pressed at 6 mph or less. It puts on 1.125 bar (the B1 level) and cuts power until it is let go.
         var holdDown = Input("BrakeHold") > 0.5;
-        if (holdDown && !_holdWasDown && mph < 3)
-            _holdLatched = !_holdLatched;
+        if (holdDown && !_holdWasDown)
+            _holdEngaged = key && mph <= 6;
+        if (!holdDown)
+            _holdEngaged = false;
         _holdWasDown = holdDown;
-        if (handle > 0 && driving)
-            _holdLatched = false;
 
         // Brake cylinder pressure: handle brake steps, emergency, hold, or nothing.
         double demandBar = 0;
@@ -134,8 +135,8 @@ public sealed class TestSimBackend : ISimBackend
             demandBar = -handle * 4.5;
         if (emergency)
             demandBar = 4.5;
-        if (_holdLatched && key)
-            demandBar = Math.Max(demandBar, 2.5);
+        if (_holdEngaged)
+            demandBar = Math.Max(demandBar, 1.125);
         if (!key && mph > 0.1)
             demandBar = Math.Max(demandBar, 0); // no key: nothing applies, the train just rolls down
 
@@ -157,7 +158,7 @@ public sealed class TestSimBackend : ISimBackend
 
         // Speed: tractive effort needs power, a driving setup and the brakes off; the brakes slow it, drag always does.
         var accel = 0.0;
-        if (driving && handle > 0 && _brakeCylinder < 0.3 && _reservoir > 5.0)
+        if (driving && handle > 0 && !_holdEngaged && _brakeCylinder < 0.3 && _reservoir > 5.0)
             accel = handle * 0.9 * Math.Max(0, 1 - mph / 125.0);
 
         var decel = _brakeCylinder * 0.25 + 0.01 + 0.00003 * _speedMs * _speedMs;

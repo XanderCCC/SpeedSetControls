@@ -341,10 +341,6 @@ public sealed class SettingsWindow : Window
             "A faint waver while moving, and now and then a small kick like a rail joint. Nothing is added when stopped.",
             v => _s.RealismSpeedoWaver = v));
 
-        p.Children.Add(Heading("Extras"));
-        p.Children.Add(Box("Anti-ice Easter egg", _s.EasterEgg,
-            "Press the anti-ice button ten times quickly and the whole dashboard dances for a few seconds (every lamp and needle), then returns to the sim.",
-            v => _s.EasterEgg = v));
         return p;
     }
 

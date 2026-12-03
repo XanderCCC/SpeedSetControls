@@ -72,9 +72,6 @@ public sealed class AppSettings
     /// <summary>A faint waver and the odd junction kick on the speedometer needle.</summary>
     public bool RealismSpeedoWaver { get; set; }
 
-    /// <summary>Press anti-ice five times quickly and the dashboard goes berserk for a moment.</summary>
-    public bool EasterEgg { get; set; }
-
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public double? WindowWidth { get; set; }

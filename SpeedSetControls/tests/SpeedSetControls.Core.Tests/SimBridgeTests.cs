@@ -874,10 +874,9 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void Ten_quick_anti_ice_presses_run_the_easter_egg_and_then_the_sim_returns()
+    public void Ten_quick_anti_ice_presses_run_the_sequence_and_then_the_sim_returns()
     {
         var (bridge, sim, panels, advance) = BuildRealism();
-        bridge.SetEasterEgg(true);
         sim.Values["Speed"] = 60;
         sim.Values["Bc"] = 0;
         bridge.Tick();
@@ -890,7 +889,7 @@ public class SimBridgeTests
             advance(100);
         }
 
-        Assert.True(bridge.EggActive);
+        Assert.True(bridge.AntiOopsActive);
         for (var i = 0; i < 20; i++)
         {
             bridge.Tick();
@@ -901,28 +900,17 @@ public class SimBridgeTests
 
         advance(5000);
         bridge.Tick();
-        Assert.False(bridge.EggActive);
+        Assert.False(bridge.AntiOopsActive);
         Assert.Equal(500, panels.Sent.Last(s => s.Control == "GAUGE_SPEEDO").Value);
     }
 
     [Fact]
-    public void The_easter_egg_needs_ten_presses_and_the_tick_box()
+    public void The_antiOops_needs_ten_presses()
     {
         var (bridge, sim, _, advance) = BuildRealism();
         sim.Values["Speed"] = 60;
         bridge.Tick();
 
-        for (var i = 0; i < 10; i++)
-        {
-            bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
-            advance(100);
-            bridge.HandlePanelInput("ANTI_ICE_BTN", 0);
-            advance(100);
-        }
-
-        Assert.False(bridge.EggActive); // tick box off
-
-        bridge.SetEasterEgg(true);
         for (var i = 0; i < 9; i++)
         {
             bridge.HandlePanelInput("ANTI_ICE_BTN", 1);
@@ -931,14 +919,13 @@ public class SimBridgeTests
             advance(100);
         }
 
-        Assert.False(bridge.EggActive); // only nine
+        Assert.False(bridge.AntiOopsActive); // only nine
     }
 
     [Fact]
-    public void The_easter_egg_dances_every_lamp_and_needle_then_darkens_the_ones_the_sim_does_not_drive()
+    public void The_antiOops_dances_every_lamp_and_needle_then_darkens_the_ones_the_sim_does_not_drive()
     {
         var (bridge, sim, panels, advance) = BuildRealism();
-        bridge.SetEasterEgg(true);
         sim.Values["Speed"] = 0;
         sim.Values["Bc"] = 0;
         bridge.Tick();
@@ -963,7 +950,7 @@ public class SimBridgeTests
 
         advance(2000);
         bridge.Tick();
-        Assert.False(bridge.EggActive);
+        Assert.False(bridge.AntiOopsActive);
         Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_SAND").Value);
         Assert.Equal(0, panels.Sent.Last(s => s.Control == "GAUGE_MR").Value);
     }

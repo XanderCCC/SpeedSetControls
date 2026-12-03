@@ -81,7 +81,7 @@ public sealed class SimBridge
                 return; // too fast: the real brake hold only works at walking pace
 
             if (value != 0 && _down.GetValueOrDefault(control) == 0)
-                CountEggPress(control);
+                CountAntiOopsPress(control);
 
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
@@ -157,50 +157,38 @@ public sealed class SimBridge
             _waverEnabled = enabled;
     }
 
-    // ---- anti-ice Easter egg ----
-    public const int EggPresses = 10;
-    public const int EggWindowMs = 5000;
-    public const int EggDurationMs = 6000;
+    // ---- anti-ice button extra ----
+    public const int AntiOopsPresses = 10;
+    public const int AntiOopsWindowMs = 5000;
+    public const int AntiOopsDurationMs = 6000;
 
-    private bool _eggEnabled;
-    private readonly List<DateTimeOffset> _eggPresses = new();
-    private DateTimeOffset? _eggUntil;
-    private DateTimeOffset _eggStart;
+    private readonly List<DateTimeOffset> _antiOopsPresses = new();
+    private DateTimeOffset? _antiOopsUntil;
+    private DateTimeOffset _antiOopsStart;
 
-    /// <summary>Pressing anti-ice ten times quickly sends the whole dashboard berserk for a few seconds.</summary>
-    public void SetEasterEgg(bool enabled)
-    {
-        lock (_gate)
-        {
-            _eggEnabled = enabled;
-            if (!enabled)
-                _eggUntil = null;
-        }
-    }
-
-    /// <summary>True while the Easter egg sequence is running.</summary>
-    public bool EggActive
+    /// <summary>True while the sequence is running.</summary>
+    public bool AntiOopsActive
     {
         get
         {
             lock (_gate)
-                return _eggUntil is { } until && _clock() < until;
+                return _antiOopsUntil is { } until && _clock() < until;
         }
     }
 
-    private void CountEggPress(string control)
+    private void CountAntiOopsPress(string control)
     {
-        if (!_eggEnabled || control != "ANTI_ICE_BTN")
+        if (control != "ANTI_ICE_BTN")
             return;
 
         var now = _clock();
-        _eggPresses.Add(now);
-        _eggPresses.RemoveAll(t => (now - t).TotalMilliseconds > EggWindowMs);
-        if (_eggPresses.Count >= EggPresses)
+        _antiOopsPresses.Add(now);
+        _antiOopsPresses.RemoveAll(t => (now - t).TotalMilliseconds > AntiOopsWindowMs);
+        if (_antiOopsPresses.Count >= AntiOopsPresses)
         {
-            _eggPresses.Clear();
-            _eggStart = now;
-            _eggUntil = now + TimeSpan.FromMilliseconds(EggDurationMs);
+            _antiOopsPresses.Clear();
+            _antiOopsStart = now;
+            _antiOopsUntil = now + TimeSpan.FromMilliseconds(AntiOopsDurationMs);
         }
     }
 
@@ -250,7 +238,7 @@ public sealed class SimBridge
     /// <summary>The DRA lamp follows the DRA plunger. The blue interlock lamps follow the doors. Gate held.</summary>
     private void UpdateDerivedLamps()
     {
-        if (_outputsHeld || EggNow())
+        if (_outputsHeld || AntiOopsNow())
             return;
 
         SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0));
@@ -283,30 +271,30 @@ public sealed class SimBridge
         }
     }
 
-    private static readonly Lazy<(string Name, ControlKind Kind)[]> EggControls = new(() =>
+    private static readonly Lazy<(string Name, ControlKind Kind)[]> AntiOopsControls = new(() =>
         PanelCatalogue.LoadDefault().Controls
             .Where(c => c.Kind == ControlKind.Gauge || c.Kind == ControlKind.Led)
             .Select(c => (c.Name, c.Kind))
             .ToArray());
 
-    private readonly HashSet<string> _eggTouched = new(StringComparer.Ordinal);
-    private bool _eggRunning;
+    private readonly HashSet<string> _antiOopsTouched = new(StringComparer.Ordinal);
+    private bool _antiOopsRunning;
 
-    private bool EggNow() => _eggUntil is { } until && _clock() < until;
+    private bool AntiOopsNow() => _antiOopsUntil is { } until && _clock() < until;
 
     /// <summary>
     /// The dance, in four moves over 6 s: a running light along the lamps while a wave rolls across the needles; a
     /// checkerboard flash while every needle swings together; a sparkle of lamps while the needles flick in opposite
     /// directions; then every lamp on and every needle at full scale.
     /// </summary>
-    private int EggValue(string name, ControlKind kind, DateTimeOffset now)
+    private int AntiOopsValue(string name, ControlKind kind, DateTimeOffset now)
     {
-        var all = EggControls.Value;
+        var all = AntiOopsControls.Value;
         var index = Array.FindIndex(all, c => c.Name == name);
         if (index < 0)
             index = Math.Abs(name.GetHashCode() % 16);
 
-        var t = (now - _eggStart).TotalSeconds;
+        var t = (now - _antiOopsStart).TotalSeconds;
         var lampOn = (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
 
         if (kind == ControlKind.Gauge)
@@ -342,13 +330,13 @@ public sealed class SimBridge
     }
 
     /// <summary>Drives every gauge and lamp the panels have, mapped or not, while the dance runs. Gate held.</summary>
-    private void EggDance()
+    private void AntiOopsDance()
     {
         var now = _clock();
-        foreach (var (name, kind) in EggControls.Value)
+        foreach (var (name, kind) in AntiOopsControls.Value)
         {
-            _eggTouched.Add(name);
-            var value = EggValue(name, kind, now);
+            _antiOopsTouched.Add(name);
+            var value = AntiOopsValue(name, kind, now);
             if (_sent.TryGetValue(name, out var last) && last == value)
                 continue;
 
@@ -358,7 +346,7 @@ public sealed class SimBridge
     }
 
     /// <summary>After the dance: every touched control is forgotten so the normal paths resend, and lamps nothing else drives go dark. Gate held.</summary>
-    private void EggRestore()
+    private void AntiOopsRestore()
     {
         var driven = new HashSet<string>(_mapper.Outputs.Select(b => b.Control.Name), StringComparer.Ordinal);
         // The hold-toggle and derived lamps skip a send when their level is already 0, so they are zeroed here and
@@ -369,7 +357,7 @@ public sealed class SimBridge
         if (_reservoirEnabled)
             driven.Add(MainReservoirControl);
 
-        foreach (var name in _eggTouched)
+        foreach (var name in _antiOopsTouched)
         {
             _sent.Remove(name);
             if (driven.Contains(name))
@@ -379,7 +367,7 @@ public sealed class SimBridge
             _panels.SetOutput(name, 0);
         }
 
-        _eggTouched.Clear();
+        _antiOopsTouched.Clear();
     }
 
     /// <summary>The panel's power/brake handle, which the handle calibration applies to.</summary>
@@ -559,7 +547,7 @@ public sealed class SimBridge
                 }
             }
 
-            if (_outputsHeld || EggNow())
+            if (_outputsHeld || AntiOopsNow())
                 continue;
 
             var level = _holdLampOn[i] ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
@@ -719,16 +707,16 @@ public sealed class SimBridge
 
             var attempted = 0;
             var succeeded = 0;
-            var eggNow = EggNow();
-            if (eggNow)
+            var antiOopsNow = AntiOopsNow();
+            if (antiOopsNow)
             {
-                _eggRunning = true;
-                EggDance();
+                _antiOopsRunning = true;
+                AntiOopsDance();
             }
-            else if (_eggRunning)
+            else if (_antiOopsRunning)
             {
-                _eggRunning = false;
-                EggRestore();
+                _antiOopsRunning = false;
+                AntiOopsRestore();
             }
 
             foreach (var binding in _mapper.Outputs)
@@ -761,8 +749,8 @@ public sealed class SimBridge
                     panelValue = Math.Clamp(
                         trim.Zero + (int)Math.Round(panelValue * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
                         ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
-                if (eggNow)
-                    continue; // EggDance already drives every control
+                if (antiOopsNow)
+                    continue; // AntiOopsDance already drives every control
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)
                     continue;
 
@@ -770,9 +758,9 @@ public sealed class SimBridge
                 _panels.SetOutput(name, panelValue);
             }
 
-            StepReservoir(eggNow);
+            StepReservoir(antiOopsNow);
             WatchForLostSim(attempted, succeeded);
-            if (!eggNow)
+            if (!antiOopsNow)
                 UpdateDialLights();
         }
     }
@@ -780,7 +768,7 @@ public sealed class SimBridge
     private double _lastBcPerMille;
 
     /// <summary>Drives the main reservoir needle from the built-in model when enabled and the sim has no reservoir of its own. Gate held.</summary>
-    private void StepReservoir(bool eggNow)
+    private void StepReservoir(bool antiOopsNow)
     {
         if (!_reservoirEnabled)
             return;
@@ -788,7 +776,7 @@ public sealed class SimBridge
             return; // the sim reports a real one
 
         var bar = _reservoir.Step(_clock(), _lastBcPerMille / 1000.0 * 7.0);
-        if (eggNow)
+        if (antiOopsNow)
             return; // the dance already drives this needle
 
         var value = (int)Math.Round(bar / 10.0 * ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero);

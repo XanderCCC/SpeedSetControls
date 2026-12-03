@@ -981,11 +981,15 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void The_fault_ack_lamp_is_lit_at_start_up_until_the_button_is_pressed()
+    public void The_fault_ack_lamp_is_off_at_start_up_and_goes_out_early_when_acknowledged()
     {
         var (bridge, _, panels) = Build();
 
         bridge.Tick();
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_FAULT_ACK" && s.Value > 0);
+
+        bridge.HandlePanelInput("REVERSER", 0);
+        bridge.HandlePanelInput("REVERSER", 2);
         Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
 
         bridge.HandlePanelInput("FAULT_ACK", 1);
@@ -997,10 +1001,8 @@ public class SimBridgeTests
     {
         var (bridge, _, panels, advance) = BuildRealism();
         bridge.Tick();
-        bridge.HandlePanelInput("FAULT_ACK", 1);
-        bridge.HandlePanelInput("FAULT_ACK", 0);
         bridge.HandlePanelInput("REVERSER", 0);
-        Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_FAULT_ACK" && s.Value > 0);
 
         bridge.HandlePanelInput("REVERSER", 2);
         Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));

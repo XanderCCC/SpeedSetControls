@@ -93,7 +93,7 @@ public sealed class SimBridge
             }
 
             if (control == "FAULT_ACK" && value != 0)
-                _faultAcked = true;
+                _faultPulseUntil = DateTimeOffset.MinValue; // acknowledged: the lamp goes out early
             if (control == "DRA" || control == "FAULT_ACK" || control == "REVERSER")
                 UpdateDerivedLamps();
 
@@ -223,7 +223,6 @@ public sealed class SimBridge
     }
 
     private const string FaultAckLamp = "LAMP_FAULT_ACK";
-    private bool _faultAcked;
     private int? _lastReverser;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
 
@@ -254,10 +253,8 @@ public sealed class SimBridge
 
         SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0));
 
-        // Like keying on in the real cab: the train fault lamp is lit until the driver acknowledges it.
-        if (!_sim.IsConnected)
-            _faultAcked = false;
-        SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && (!_faultAcked || _clock() < _faultPulseUntil)));
+        // Like keying on in the real cab: the train fault lamp lights briefly when the reverser comes out of OFF.
+        SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && _clock() < _faultPulseUntil));
 
         if (_sim.IsConnected)
         {

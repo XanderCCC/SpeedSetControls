@@ -213,6 +213,7 @@ public sealed class SimBridge
     }
 
     private const string FaultAckLamp = "LAMP_FAULT_ACK";
+    private const string SafetyIsoLamp = "LAMP_SAFETY_ISO";
     private int? _lastReverser;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
 
@@ -245,6 +246,10 @@ public sealed class SimBridge
 
         // Like keying on in the real cab: the train fault lamp lights briefly when the reverser comes out of OFF.
         SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && _clock() < _faultPulseUntil));
+
+        // The real cab lights Safety systems isolated while the desk is off (reverser in OFF). Where the mapping drives the lamp itself
+        // (Classic, from DVDIsolate) that mapping wins.
+        SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && _lastReverser == 0));
 
         if (_sim.IsConnected)
         {

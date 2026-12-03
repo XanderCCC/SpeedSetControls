@@ -431,7 +431,7 @@ public class SimBridgeTests
 
     // The fault lamp is worked out by the app, so it is left out when counting what the mapping sends.
     private static IEnumerable<(string Control, int Value)> Sent(RecordingPanels panels) =>
-        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK");
+        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK" && s.Control != "LAMP_SAFETY_ISO");
 
     [Fact]
     public void Tick_sends_scaled_values_for_every_mapped_output()
@@ -1004,6 +1004,20 @@ public class SimBridgeTests
         // Moving between forward, neutral and reverse does nothing.
         bridge.HandlePanelInput("REVERSER", 1);
         Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+    }
+
+    [Fact]
+    public void The_safety_isolated_lamp_is_lit_while_the_reverser_is_off()
+    {
+        var (bridge, _, panels) = Build();
+
+        bridge.HandlePanelInput("REVERSER", 0);
+        bridge.Tick();
+        Assert.Equal(("LAMP_SAFETY_ISO", 255), panels.Sent.Last(s => s.Control == "LAMP_SAFETY_ISO"));
+
+        bridge.HandlePanelInput("REVERSER", 2);
+        bridge.Tick();
+        Assert.Equal(("LAMP_SAFETY_ISO", 0), panels.Sent.Last(s => s.Control == "LAMP_SAFETY_ISO"));
     }
 
     [Fact]

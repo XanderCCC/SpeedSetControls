@@ -467,7 +467,7 @@ public partial class EmulatorWindow : Window
         "SUNFLOWER" => (Color.FromRgb(0x22, 0x22, 0x22), Color.FromRgb(0xFF, 0xD7, 0x00)),
         "LAMP_LINE" => (Color.FromRgb(0x4A, 0x3A, 0x10), Color.FromRgb(0xFF, 0xC0, 0x40)),
         "LAMP_MCB_VCB" => (Color.FromRgb(0x55, 0x55, 0x55), Color.FromRgb(0xFF, 0xFF, 0xF0)),
-        "LAMP_TPWS_FAULT" => (Color.FromRgb(0x55, 0x3A, 0x10), Color.FromRgb(0xFF, 0xA0, 0x20)),
+        "LAMP_TPWS_FAULT" or "LAMP_SAND" or "LAMP_TSO" => (Color.FromRgb(0x55, 0x3A, 0x10), Color.FromRgb(0xFF, 0xA0, 0x20)),
         _ => (Color.FromRgb(0x44, 0x44, 0x44), Color.FromRgb(0xFF, 0xB0, 0x20))
     };
 
@@ -715,7 +715,7 @@ public partial class EmulatorWindow : Window
                 rotate.Angle = angle(Math.Clamp(value / 1000.0, 0, 1));
                 readout.Text = showUnits
                     ? $"{label}: {UnitDisplay.Format(binding!.Curve!.InverseEvaluate(value), binding.Unit!)}"
-                    : $"{label}: {value}";
+                    : $"{label}: {UnitDisplay.FormatPerMille(name, value)}";
             };
         }
 

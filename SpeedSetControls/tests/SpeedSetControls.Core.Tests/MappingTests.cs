@@ -530,4 +530,11 @@ public class MappingTests
             .Where(line => line.Contains(':'))
             .Select(line => line[..line.IndexOf(':')].Trim())
             .ToList();
+
+    [Theory]
+    [InlineData("GAUGE_MR", 754, "7.5 bar")]
+    [InlineData("GAUGE_BC", 500, "3.5 bar")]
+    [InlineData("GAUGE_SPEEDO", 500, "60 mph")]
+    public void Unit_less_gauges_are_shown_in_the_dials_own_units(string control, double perMille, string expected) =>
+        Assert.Equal(expected, UnitDisplay.FormatPerMille(control, perMille));
 }

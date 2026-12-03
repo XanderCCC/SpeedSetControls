@@ -989,13 +989,13 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void The_fault_ack_lamp_flashes_briefly_when_the_reverser_moves()
+    public void The_fault_ack_lamp_flashes_briefly_only_when_the_reverser_comes_out_of_off()
     {
         var (bridge, _, panels, advance) = BuildRealism();
         bridge.Tick();
         bridge.HandlePanelInput("FAULT_ACK", 1);
         bridge.HandlePanelInput("FAULT_ACK", 0);
-        bridge.HandlePanelInput("REVERSER", 1);
+        bridge.HandlePanelInput("REVERSER", 0);
         Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
 
         bridge.HandlePanelInput("REVERSER", 2);
@@ -1003,6 +1003,10 @@ public class SimBridgeTests
 
         advance(3500);
         bridge.Tick();
+        Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+
+        // Moving between forward, neutral and reverse does nothing.
+        bridge.HandlePanelInput("REVERSER", 1);
         Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
     }
 

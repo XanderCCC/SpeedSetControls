@@ -87,7 +87,7 @@ public sealed class SimBridge
             EvaluateHoldToggles();
             if (control == "REVERSER")
             {
-                if (_lastReverser is { } before && before != value)
+                if (_lastReverser == 0 && value != 0)
                     _faultPulseUntil = _clock() + FaultPulse;
                 _lastReverser = value;
             }
@@ -227,7 +227,7 @@ public sealed class SimBridge
     private int? _lastReverser;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
 
-    /// <summary>The train fault lamp flashes this long when the reverser moves (a little less than the AWS sunflower stays lit).</summary>
+    /// <summary>The train fault lamp flashes this long when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
     public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(3);
 
     private int LampLevel(bool on) =>

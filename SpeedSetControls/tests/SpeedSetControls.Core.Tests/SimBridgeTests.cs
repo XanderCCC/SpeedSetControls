@@ -1001,7 +1001,10 @@ public class SimBridgeTests
         bridge.HandlePanelInput("REVERSER", 2);
         Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
 
-        advance(3500);
+        advance(1000);
+        Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+        bridge.Tick();
+        advance(500);
         bridge.Tick();
         Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
 

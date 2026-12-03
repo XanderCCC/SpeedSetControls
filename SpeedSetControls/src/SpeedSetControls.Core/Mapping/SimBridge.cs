@@ -227,8 +227,8 @@ public sealed class SimBridge
     private int? _lastReverser;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
 
-    /// <summary>The train fault lamp flashes this long when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
-    public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(3);
+    /// <summary>The train fault lamp flashes this long (1.35 s, from the user) when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
+    public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(1.35);
 
     private int LampLevel(bool on) =>
         on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;

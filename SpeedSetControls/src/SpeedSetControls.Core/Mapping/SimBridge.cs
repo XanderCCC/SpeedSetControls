@@ -85,9 +85,16 @@ public sealed class SimBridge
 
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
+            if (control == "REVERSER")
+            {
+                if (_lastReverser is { } before && before != value)
+                    _faultPulseUntil = _clock() + FaultPulse;
+                _lastReverser = value;
+            }
+
             if (control == "FAULT_ACK" && value != 0)
                 _faultAcked = true;
-            if (control == "DRA" || control == "FAULT_ACK")
+            if (control == "DRA" || control == "FAULT_ACK" || control == "REVERSER")
                 UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
@@ -217,6 +224,11 @@ public sealed class SimBridge
 
     private const string FaultAckLamp = "LAMP_FAULT_ACK";
     private bool _faultAcked;
+    private int? _lastReverser;
+    private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
+
+    /// <summary>The train fault lamp flashes this long when the reverser moves (a little less than the AWS sunflower stays lit).</summary>
+    public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(3);
 
     private int LampLevel(bool on) =>
         on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
@@ -245,7 +257,7 @@ public sealed class SimBridge
         // Like keying on in the real cab: the train fault lamp is lit until the driver acknowledges it.
         if (!_sim.IsConnected)
             _faultAcked = false;
-        SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && !_faultAcked));
+        SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && (!_faultAcked || _clock() < _faultPulseUntil)));
 
         if (_sim.IsConnected)
         {

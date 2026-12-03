@@ -47,7 +47,7 @@
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. Real cab (user, 1 Dec): lit whenever the DSD/DVD, TPWS or AWS is isolated. No sim lamp output found yet; candidate is to derive it from the isolation switches (AWS_Isolation, TPWS_TemporaryIsolation), which needs a controller dump to confirm what value means isolated."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
-    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lit when the sim connects, off once FAULT_ACK is pressed."},
+    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test); FAULT_ACK puts it out early."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},

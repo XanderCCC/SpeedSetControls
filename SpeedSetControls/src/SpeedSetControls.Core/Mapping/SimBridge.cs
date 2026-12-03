@@ -268,8 +268,8 @@ public sealed class SimBridge
 
         if (_doorsLive)
         {
-            // Blue interlock lamps are dark while the desk is off (reverser in OFF), whatever the doors are doing.
-            var level = LampLevel(_doors.AllClosed && _lastReverser != 0);
+            // The blue interlock lamps stay lit with the doors closed even while the desk is off (user, 3 Dec).
+            var level = LampLevel(_doors.AllClosed);
             SendDerived(DsInterlockLamp, level);
             SendDerived(SmInterlockLamp, level);
             SendDerived(DsOpenLamp, LampLevel(_doors.LeftOpen));
@@ -755,9 +755,6 @@ public sealed class SimBridge
                     panelValue = Math.Clamp(
                         trim.Zero + (int)Math.Round(panelValue * (trim.Full - trim.Zero) / (double)ProtocolConstants.GaugeMax, MidpointRounding.AwayFromZero),
                         ProtocolConstants.GaugeMin, ProtocolConstants.GaugeMax);
-                // The blue interlock lamps are dark while the desk is off, even where the sim still reports the doors locked.
-                if ((name == DsInterlockLamp || name == SmInterlockLamp) && _lastReverser == 0)
-                    panelValue = 0;
                 if (antiOopsNow)
                     continue; // AntiOopsDance already drives every control
                 if (_sent.TryGetValue(name, out var last) && last == panelValue)

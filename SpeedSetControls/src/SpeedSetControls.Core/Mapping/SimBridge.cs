@@ -85,7 +85,9 @@ public sealed class SimBridge
 
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
-            if (control == "DRA")
+            if (control == "FAULT_ACK" && value != 0)
+                _faultAcked = true;
+            if (control == "DRA" || control == "FAULT_ACK")
                 UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
@@ -213,6 +215,9 @@ public sealed class SimBridge
         }
     }
 
+    private const string FaultAckLamp = "LAMP_FAULT_ACK";
+    private bool _faultAcked;
+
     private int LampLevel(bool on) =>
         on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
 
@@ -236,6 +241,11 @@ public sealed class SimBridge
             return;
 
         SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0));
+
+        // Like keying on in the real cab: the train fault lamp is lit until the driver acknowledges it.
+        if (!_sim.IsConnected)
+            _faultAcked = false;
+        SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && !_faultAcked));
 
         if (_sim.IsConnected)
         {

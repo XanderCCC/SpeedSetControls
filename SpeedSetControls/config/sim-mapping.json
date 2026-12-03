@@ -91,7 +91,7 @@
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
-    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. No sim lamp output found yet."},
+    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lit when the sim connects, off once FAULT_ACK is pressed."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     { "control": "FAULT_ACK",       "note": "No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only)." },
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },

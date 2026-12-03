@@ -977,6 +977,18 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void The_fault_ack_lamp_is_lit_at_start_up_until_the_button_is_pressed()
+    {
+        var (bridge, _, panels) = Build();
+
+        bridge.Tick();
+        Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+
+        bridge.HandlePanelInput("FAULT_ACK", 1);
+        Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+    }
+
+    [Fact]
     public void The_blue_interlock_lamps_go_out_while_doors_are_open_and_return_when_they_have_closed()
     {
         var (bridge, sim, panels) = Build();

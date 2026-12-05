@@ -321,7 +321,7 @@ public partial class EmulatorWindow : Window
                     Text("DO NOT PRESS THIS BUTTON UNTIL THE IDK IS CORRECTLY CONFIGURED", 6.5, small, false, 82)), panelEdge);
 
                 Plate1(X(225), Y(497), 171, 109, RowOf(
-                    Cell("MCB_VCB", "MCB/ADD", "LAMP_MCB_VCB", size: 46, width: 80),
+                    Cell("LAMP_MCB_VCB", "MCB/ADD", size: 46, width: 80),
                     Cell("LAMP_LINE", "Line", size: 46, width: 80)));
 
                 // Driving controls are not in the photo; kept on their own plate under the panel.

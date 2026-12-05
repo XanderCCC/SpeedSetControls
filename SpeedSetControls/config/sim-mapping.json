@@ -96,7 +96,6 @@
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },
     { "control": "LAMP_TPWS_BRAKE", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },
-    {"control": "MCB_VCB", "note": "MCB/VCB button (LEFT, white, next to the Line lamp), added 5 Dec. Not mapped yet: needs the sim MCB/VCB control and whether it is momentary or latching (the TSW MCB_* switches are in the dump)."},
     { "control": "LAMP_MCB_VCB",    "note": "Only AUD_VCB (audio) in the dump; no MCB/VCB lamp." },
     { "control": "DS_DOOR_RELEASE", "note": "The enable button of the release chord. It has no sim control of its own; DS_ALL_RELEASE reads it." },
     { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump. Worked out by the app: lit while the left doors are opening, open or closing (from DoorSoundLeft)." },

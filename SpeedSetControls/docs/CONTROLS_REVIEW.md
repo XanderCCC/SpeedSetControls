@@ -1,4 +1,4 @@
-> **Superseded the same evening:** the list was agreed with Grok and the user and the app changed to match (see the end of `docs/MAPPING.md`). `FAULT_ACK` and `EMERGENCY_STOP` are gone; `MCB_VCB` and `LAMP_HAZARD` are added; `HAZARD_BTN` is a Switch. The tables below are the state before that change.
+> **Superseded the same evening:** the list was agreed with Grok and the user and the app changed to match (see the end of `docs/MAPPING.md`). `FAULT_ACK` and `EMERGENCY_STOP` are gone; `LAMP_HAZARD` is added (an `MCB_VCB` button was added then dropped again: the white item is a lamp only); `HAZARD_BTN` is a Switch. The tables below are the state before that change.
 
 # Controls review: the app's current understanding (5 Dec 2026)
 

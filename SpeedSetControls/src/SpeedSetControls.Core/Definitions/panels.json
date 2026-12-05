@@ -13,7 +13,6 @@
     { "module": "LEFT", "name": "CAB_LIGHT",      "kind": "Button",   "label": "Cab light" },
     { "module": "LEFT", "name": "WHISTLE",        "kind": "Button",   "label": "Whistle" },
     { "module": "LEFT", "name": "COUPLE",         "kind": "Button",   "label": "Couple" },
-    { "module": "LEFT", "name": "MCB_VCB",       "kind": "Button",   "label": "MCB/VCB button (white, next to the Line lamp)" },
     { "module": "LEFT", "name": "LAMP_MCB_VCB",   "kind": "Led",      "label": "MCB/VCB lamp" },
     { "module": "LEFT", "name": "LAMP_LINE",      "kind": "Led",      "label": "Line lamp" },
     { "module": "LEFT", "name": "SUNFLOWER",      "kind": "Led",      "label": "AWS sunflower" },

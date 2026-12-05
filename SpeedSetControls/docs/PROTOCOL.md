@@ -122,7 +122,6 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | Name | Kind | Values | Description |
 |---|---|---|---|
 | `MASTER_KEY` | Switch | 0 off, 1 on | Master key |
-| `MCB_VCB` | Button | 0 released, 1 pressed | MCB/VCB button (white, next to the Line lamp) |
 | `REVERSER` | Selector | 0=OFF, 1=F, 2=N, 3=R | Reverser |
 | `HANDLE` | Analog | raw 0..1023 | Power/brake handle |
 | `BRAKE_HOLD` | Button | 0 released, 1 pressed | Brake hold |
@@ -203,7 +202,7 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 These names and counts were guessed from your description. Change `panels.json` (and the firmware) if the real hardware differs:
 
 - Door clusters (driver and second man), from the "375 Cab for SIM" doc: three red momentary buttons each (Door Release, All Release, SDO Release), one doors-open indicator lamp, and a blue Door Close / Interlock button that lights when the doors are interlocked. The firmware just reports the raw buttons. The PC applies the real-train rule: Door Release must be held together with All Release (or SDO Release) for about a second before the sim is told (see `docs/MAPPING.md`).
-- MCB/VCB is a button (`MCB_VCB`) with its lamp `LAMP_MCB_VCB`, plus a separate `LAMP_LINE` (lamp only, no button).
+- MCB/VCB is a lamp only (`LAMP_MCB_VCB`, no button; confirmed 5 Dec), plus a separate `LAMP_LINE` (also lamp only).
 - TPWS: one button, the Train Stop Override (`TSO`, with its own lamp `LAMP_TSO`), and two lamps (brake demand, fault). There is no separate TPWS acknowledge button.
 - Horn lever has three positions (centre, up, down); wiper rotary has four (OFF, INT, SLOW, FAST).
 - There is no emergency stop button and no fault acknowledge button on the desk (agreed 5 Dec); `LAMP_FAULT_ACK` stays as a lamp only. There is no speed set.

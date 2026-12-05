@@ -56,7 +56,6 @@
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},
     {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."},
-    {"control": "MCB_VCB", "note": "MCB/VCB button (LEFT, white, next to the Line lamp), added 5 Dec. Not mapped yet: needs the sim MCB/VCB control and whether it is momentary or latching (the TSW MCB_* switches are in the dump)."},
     {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line."},
     {"control": "SUNFLOWER", "note": "This unit has no AWS_TPWS node in the API (AWS_Button, AWS_Isolation, TPWS_Override, TPWS_TemporaryIsolation exist, but no AWS state). Nothing to drive."},
     {"control": "LAMP_TPWS_BRAKE", "note": "As SUNFLOWER: no TPWS brake demand output on this unit."}

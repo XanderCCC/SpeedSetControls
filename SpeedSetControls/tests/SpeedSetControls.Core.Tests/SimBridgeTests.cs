@@ -431,7 +431,7 @@ public class SimBridgeTests
 
     // The fault lamp is worked out by the app, so it is left out when counting what the mapping sends.
     private static IEnumerable<(string Control, int Value)> Sent(RecordingPanels panels) =>
-        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK" && s.Control != "LAMP_SAFETY_ISO");
+        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK" && s.Control != "LAMP_SAFETY_ISO" && s.Control != "LAMP_HAZARD");
 
     [Fact]
     public void Tick_sends_scaled_values_for_every_mapped_output()
@@ -968,7 +968,7 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void The_fault_ack_lamp_is_off_at_start_up_and_goes_out_early_when_acknowledged()
+    public void The_fault_ack_lamp_is_off_at_start_up_and_lit_when_the_reverser_leaves_off()
     {
         var (bridge, _, panels) = Build();
 
@@ -978,9 +978,18 @@ public class SimBridgeTests
         bridge.HandlePanelInput("REVERSER", 0);
         bridge.HandlePanelInput("REVERSER", 2);
         Assert.Equal(("LAMP_FAULT_ACK", 255), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+    }
 
-        bridge.HandlePanelInput("FAULT_ACK", 1);
-        Assert.Equal(("LAMP_FAULT_ACK", 0), panels.Sent.Last(s => s.Control == "LAMP_FAULT_ACK"));
+    [Fact]
+    public void The_hazard_lamp_follows_the_latching_hazard_switch()
+    {
+        var (bridge, _, panels) = Build();
+
+        bridge.HandlePanelInput("HAZARD_BTN", 1);
+        Assert.Equal(("LAMP_HAZARD", 255), panels.Sent.Last(s => s.Control == "LAMP_HAZARD"));
+
+        bridge.HandlePanelInput("HAZARD_BTN", 0);
+        Assert.Equal(("LAMP_HAZARD", 0), panels.Sent.Last(s => s.Control == "LAMP_HAZARD"));
     }
 
     [Fact]

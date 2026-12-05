@@ -92,9 +92,7 @@ public sealed class SimBridge
                 _lastReverser = value;
             }
 
-            if (control == "FAULT_ACK" && value != 0)
-                _faultPulseUntil = DateTimeOffset.MinValue; // acknowledged: the lamp goes out early
-            if (control == "DRA" || control == "FAULT_ACK" || control == "REVERSER")
+            if (control == "DRA" || control == "REVERSER" || control == "HAZARD_BTN")
                 UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
@@ -213,6 +211,7 @@ public sealed class SimBridge
     }
 
     private const string FaultAckLamp = "LAMP_FAULT_ACK";
+    private const string HazardLamp = "LAMP_HAZARD";
     private const string SafetyIsoLamp = "LAMP_SAFETY_ISO";
     private int? _lastReverser;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
@@ -264,6 +263,8 @@ public sealed class SimBridge
 
         // The real cab lights Safety systems isolated while the desk is off (reverser in OFF). Where the mapping drives the lamp itself
         // (Classic, from DVDIsolate) that mapping wins.
+        // The hazard button latches and is lit while on. Nothing in the sim drives its lamp.
+        SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0));
         SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && DeskOff()));
 
         if (_sim.IsConnected)

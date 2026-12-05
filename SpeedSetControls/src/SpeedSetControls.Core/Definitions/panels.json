@@ -13,6 +13,7 @@
     { "module": "LEFT", "name": "CAB_LIGHT",      "kind": "Button",   "label": "Cab light" },
     { "module": "LEFT", "name": "WHISTLE",        "kind": "Button",   "label": "Whistle" },
     { "module": "LEFT", "name": "COUPLE",         "kind": "Button",   "label": "Couple" },
+    { "module": "LEFT", "name": "MCB_VCB",       "kind": "Button",   "label": "MCB/VCB button (white, next to the Line lamp)" },
     { "module": "LEFT", "name": "LAMP_MCB_VCB",   "kind": "Led",      "label": "MCB/VCB lamp" },
     { "module": "LEFT", "name": "LAMP_LINE",      "kind": "Led",      "label": "Line lamp" },
     { "module": "LEFT", "name": "SUNFLOWER",      "kind": "Led",      "label": "AWS sunflower" },
@@ -36,7 +37,6 @@
     { "module": "CENTRE", "name": "LAMP_TSO",       "kind": "Led",    "label": "TPWS override (TSO) lamp" },
     { "module": "CENTRE", "name": "DRA",            "kind": "Switch", "label": "DRA" },
     { "module": "CENTRE", "name": "SAND",           "kind": "Button", "label": "Sand" },
-    { "module": "CENTRE", "name": "FAULT_ACK",      "kind": "Button", "label": "Fault acknowledge" },
     { "module": "CENTRE", "name": "AWS_RESET",      "kind": "Button", "label": "AWS reset" },
 
     { "module": "RIGHT", "name": "SM_DOOR_RELEASE", "kind": "Button",  "label": "Door release (second man)" },
@@ -46,9 +46,9 @@
     { "module": "RIGHT", "name": "UNCOUPLE",       "kind": "Button",   "label": "Uncouple" },
     { "module": "RIGHT", "name": "HORN",           "kind": "Selector", "label": "Horn lever", "positions": ["CENTRE", "UP", "DOWN"] },
     { "module": "RIGHT", "name": "WIPER",          "kind": "Selector", "label": "Wiper rotary", "positions": ["OFF", "INT", "SLOW", "FAST"] },
-    { "module": "RIGHT", "name": "HAZARD_BTN",     "kind": "Button",   "label": "Hazard lights" },
+    { "module": "RIGHT", "name": "HAZARD_BTN",     "kind": "Switch",   "label": "Hazard lights (latching, lit)" },
+    { "module": "RIGHT", "name": "LAMP_HAZARD",    "kind": "Led",      "label": "Hazard lights lamp" },
     { "module": "RIGHT", "name": "WASH_BTN",       "kind": "Button",   "label": "Wash" },
-    { "module": "RIGHT", "name": "EMERGENCY_STOP", "kind": "Switch",   "label": "Emergency stop" },
     { "module": "RIGHT", "name": "LAMP_SM_DOORS_OPEN",   "kind": "Led", "label": "Doors open lamp (second man)" },
     { "module": "RIGHT", "name": "LAMP_SM_DOOR_CLOSE",   "kind": "Led", "label": "Door close / interlock lamp (second man)" }
   ]

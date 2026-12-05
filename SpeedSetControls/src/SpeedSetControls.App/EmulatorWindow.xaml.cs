@@ -321,7 +321,7 @@ public partial class EmulatorWindow : Window
                     Text("DO NOT PRESS THIS BUTTON UNTIL THE IDK IS CORRECTLY CONFIGURED", 6.5, small, false, 82)), panelEdge);
 
                 Plate1(X(225), Y(497), 171, 109, RowOf(
-                    Cell("LAMP_MCB_VCB", "MCB/ADD", size: 46, width: 80),
+                    Cell("MCB_VCB", "MCB/ADD", "LAMP_MCB_VCB", size: 46, width: 80),
                     Cell("LAMP_LINE", "Line", size: 46, width: 80)));
 
                 // Driving controls are not in the photo; kept on their own plate under the panel.
@@ -363,7 +363,7 @@ public partial class EmulatorWindow : Window
                     Text("ANTI-ICING\nON / OFF", 10.5, white)));
 
                 Plate1(X(645), Y(353), 97, 122, Cell("SAND", "TRACTION SAND", "LAMP_SAND", size: 54, fontSize: 10, width: 90));
-                Plate1(X(645), Y(490), 97, 122, Cell("FAULT_ACK", "TRAIN FAULT\nACKNOWLEDGE", "LAMP_FAULT_ACK", size: 54, fontSize: 10, width: 90));
+                Plate1(X(645), Y(490), 97, 122, Cell("LAMP_FAULT_ACK", "TRAIN FAULT\nACKNOWLEDGE", size: 54, fontSize: 10, width: 90));
 
                 // Yellow notice plate.
                 Plate1(X(806), Y(375), 206, 93, ColumnOf(
@@ -408,13 +408,11 @@ public partial class EmulatorWindow : Window
                 Plate1(X(1507), Y(298), 173, 167, ColumnOf(stick, Cell("HORN", "", width: 130)), null, 4, Color.FromRgb(0x30, 0x30, 0x30));
 
                 Plate1(X(1370), Y(358), 98, 124, Cell("SM_DOOR_CLOSE", "Door close interlock", "LAMP_SM_DOOR_CLOSE", size: 54, fontSize: 10, width: 86));
-                Plate1(X(1370), Y(497), 98, 105, Cell("HAZARD_BTN", "HAZARD LIGHTS", size: 50, fontSize: 10, width: 90));
+                Plate1(X(1370), Y(497), 98, 105, Cell("HAZARD_BTN", "HAZARD LIGHTS", "LAMP_HAZARD", size: 50, fontSize: 10, width: 90));
                 Plate1(X(1478), Y(493), 222, 109, ColumnOf(
                     RowOf(Cell("WASH_BTN", "WASH", size: 50, fontSize: 10, width: 70), Cell("WIPER", "", width: 130)),
                     Text("WASH/WIPE CONTROLS", 11.5, white, true)));
 
-                // Emergency stop is not in the photo; own plate under the panel.
-                Put(Plate(Cell("EMERGENCY_STOP", "Emergency stop", width: double.NaN), null, PlateDark), 60, 610);
                 break;
         }
     }
@@ -466,7 +464,7 @@ public partial class EmulatorWindow : Window
         "LAMP_DS_DOOR_CLOSE" or "LAMP_SM_DOOR_CLOSE" => (Color.FromRgb(0x14, 0x1E, 0x6E), Color.FromRgb(0x5A, 0x78, 0xFF)),
         "SUNFLOWER" => (Color.FromRgb(0x22, 0x22, 0x22), Color.FromRgb(0xFF, 0xD7, 0x00)),
         "LAMP_LINE" => (Color.FromRgb(0x4A, 0x3A, 0x10), Color.FromRgb(0xFF, 0xC0, 0x40)),
-        "LAMP_MCB_VCB" => (Color.FromRgb(0x55, 0x55, 0x55), Color.FromRgb(0xFF, 0xFF, 0xF0)),
+        "LAMP_MCB_VCB" or "LAMP_HAZARD" => (Color.FromRgb(0x55, 0x55, 0x55), Color.FromRgb(0xFF, 0xFF, 0xF0)),
         "LAMP_TPWS_FAULT" or "LAMP_SAND" or "LAMP_TSO" => (Color.FromRgb(0x55, 0x3A, 0x10), Color.FromRgb(0xFF, 0xA0, 0x20)),
         _ => (Color.FromRgb(0x44, 0x44, 0x44), Color.FromRgb(0xFF, 0xB0, 0x20))
     };

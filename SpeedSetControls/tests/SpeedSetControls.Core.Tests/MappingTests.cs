@@ -23,7 +23,7 @@ public class MappingTests
                 { "control": "GAUGE_MR", "controller": "MyMainReservoirPressure", "curve": [[0,0],[10,1000]], "check": true, "note": "calibrate" },
                 { "control": "MASTER_KEY", "controller": "MasterKey" }
               ],
-              "unmapped": [ { "control": "FAULT_ACK", "note": "none" } ],
+              "unmapped": [ { "control": "WASH_BTN", "note": "none" } ],
               "somethingElse": 1
             }
             """;
@@ -39,7 +39,7 @@ public class MappingTests
         Assert.Equal("calibrate", config.Entries[0].Note);
         Assert.Null(config.Entries[1].Curve);
         Assert.False(config.Entries[1].Check);
-        Assert.Equal("FAULT_ACK", Assert.Single(config.Unmapped).Control);
+        Assert.Equal("WASH_BTN", Assert.Single(config.Unmapped).Control);
     }
 
     [Fact]
@@ -228,14 +228,14 @@ public class MappingTests
     {
         const string json = """
             { "mappings": [ { "control": "MASTER_KEY", "controller": "MasterKey", "check": true, "note": "verify" } ],
-              "unmapped": [ { "control": "FAULT_ACK", "note": "not in sim" } ] }
+              "unmapped": [ { "control": "WASH_BTN", "note": "not in sim" } ] }
             """;
 
         var issues = MappingConfig.FromJson(json).Validate(Catalogue);
 
         Assert.DoesNotContain(issues, i => i.Severity != IssueSeverity.Info);
         Assert.Contains(issues, i => i.Message.Contains("MASTER_KEY") && i.Message.Contains("check in game") && i.Message.Contains("verify"));
-        Assert.Contains(issues, i => i.Message.Contains("FAULT_ACK") && i.Message.Contains("not in sim"));
+        Assert.Contains(issues, i => i.Message.Contains("WASH_BTN") && i.Message.Contains("not in sim"));
     }
 
     [Fact]

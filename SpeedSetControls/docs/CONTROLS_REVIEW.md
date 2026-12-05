@@ -1,3 +1,5 @@
+> **Superseded the same evening:** the list was agreed with Grok and the user and the app changed to match (see the end of `docs/MAPPING.md`). `FAULT_ACK` and `EMERGENCY_STOP` are gone; `MCB_VCB` and `LAMP_HAZARD` are added; `HAZARD_BTN` is a Switch. The tables below are the state before that change.
+
 # Controls review: the app's current understanding (5 Dec 2026)
 
 Reply to GitHub issue #2. Generated from `panels.json` (47 controls: LEFT 16, CENTRE 19, RIGHT 12) and the three sim mapping files (`sim-mapping.json` Classic, `sim-mapping-tsw.json` and `sim-mapping-tsw-hs375.json` TSW; the two TSW files agree on everything below). Protocol stays at version 1. Nothing is being changed while the hold is on.

@@ -71,9 +71,8 @@
       "note": "Confirmed in game: lever UP = +1 (high tone), DOWN = -1 (low tone)." },
 
     { "control": "WIPER", "controller": "WiperSwitch", "curve": [[0, 0], [3, 3]],
-      "note": "Confirmed in game: WiperSwitch 0..3 steps OFF, INT, SLOW, FAST like the panel rotary." },
+      "note": "Confirmed in game: WiperSwitch 0..3 steps OFF, INT, SLOW, FAST like the panel rotary." }
 
-    { "control": "EMERGENCY_STOP", "controller": "EmergencyStop" }
   ],
 
   "alwaysOn": ["LAMP_LINE"],
@@ -86,17 +85,18 @@
   },
 
   "unmapped": [
+    {"control": "LAMP_HAZARD", "note": "Hazard lamp (RIGHT). Worked out by the app: lit while the latching HAZARD_BTN is on. Nothing in the sim drives it."},
     {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). On the Armstrong 375 (AP) hazards may be keyboard hotkey only (user, 2 Dec), which fits the controller list having no hazard entry (docs/sim-data/375AP-controllers.txt). So there is probably no controller to write. Sending a keypress to the game is a different mechanism (needs the game window focused) and is not built. Latching on the real cab."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
-    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test); FAULT_ACK puts it out early."},
+    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test)."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
-    { "control": "FAULT_ACK",       "note": "No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only)." },
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },
     { "control": "LAMP_TPWS_BRAKE", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },
+    {"control": "MCB_VCB", "note": "MCB/VCB button (LEFT, white, next to the Line lamp), added 5 Dec. Not mapped yet: needs the sim MCB/VCB control and whether it is momentary or latching (the TSW MCB_* switches are in the dump)."},
     { "control": "LAMP_MCB_VCB",    "note": "Only AUD_VCB (audio) in the dump; no MCB/VCB lamp." },
     { "control": "DS_DOOR_RELEASE", "note": "The enable button of the release chord. It has no sim control of its own; DS_ALL_RELEASE reads it." },
     { "control": "LAMP_DS_DOORS_OPEN",   "note": "No doors-open lamp controller in the dump. Worked out by the app: lit while the left doors are opening, open or closing (from DoorSoundLeft)." },

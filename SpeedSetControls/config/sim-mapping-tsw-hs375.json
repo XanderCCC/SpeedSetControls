@@ -32,7 +32,6 @@
     {"control": "SAND", "controller": "CurrentDrivableActor/Sand.InputValue"},
     {"control": "AWS_RESET", "controller": "CurrentDrivableActor/AWS_Button.InputValue"},
     {"control": "TSO", "controller": "CurrentDrivableActor/TPWS_Override.InputValue"},
-    {"control": "EMERGENCY_STOP", "controller": "CurrentDrivableActor/EmergencyBrake_L.InputValue", "check": true},
     {"control": "WIPER", "controller": "CurrentDrivableActor/Wiper.InputValue", "curve": [[0, 0], [1, -0.5], [2, -0.5], [3, -1]], "check": true, "note": "From recording: input 0 = off, -0.5 and -1 start the blades (slower / faster), +0.5 did not move them (probably wash). The real cab has OFF / INTERMITTENT / FAST, so panel positions 1 and 2 both give -0.5 for now."},
     {"control": "HORN", "controller": "CurrentDrivableActor/Horn.InputValue", "curve": [[0, 0], [1, 1], [2, -1]], "note": "Confirmed: +1 = high tone, -1 = low tone (lever up / down), same as Classic."},
     {"control": "GAUGE_SPEEDO", "controller": "CurrentDrivableActor.Function.HUD_GetSpeed", "curve": [[0, 0], [53.64, 1000]], "unit": "m/s", "note": "Confirmed in recording: metres per second. Steady 50 mph read 22.5 and steady 30 mph read 13.4 (22.5 m/s = 50.3 mph). 120 mph = 53.64 m/s = full needle. IS_GetCurrentSpeedMS stayed 0 so it is not used."},
@@ -46,17 +45,18 @@
   },
 
   "unmapped": [
+    {"control": "LAMP_HAZARD", "note": "Hazard lamp (RIGHT). Worked out by the app: lit while the latching HAZARD_BTN is on. Nothing in the sim drives it."},
     {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). No hazard control found in TSW so far (the user says Classic has one, TSW unknown). Check the Full TSW dump. Latching on the real cab."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAFETY_ISO", "note": "Safety systems isolated lamp. Real cab (user, 1 Dec): lit whenever the DSD/DVD, TPWS or AWS is isolated. Not found in the sim as one lamp. 3 Dec recording: TPWS isolation is bTemporaryIsolation_TPWS (latched, now drives the TPWS lamp); AWS_Isolation, DSD_Isolation and VigilanceIsolation only blipped to 0 for about a second in the test, so how long they stay isolated is untried. Candidate is to derive this lamp from all three (AWS_Isolation, TPWS_TemporaryIsolation), which needs a controller dump to confirm what value means isolated."},
-    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test); FAULT_ACK puts it out early."},
+    {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test)."},
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},
     {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."},
-    {"control": "FAULT_ACK", "note": "Not captured: no Train Fault Acknowledge control moved in the recording. TPWS_TemporaryIsolation is the temporary isolation/fault button, not an acknowledge."},
+    {"control": "MCB_VCB", "note": "MCB/VCB button (LEFT, white, next to the Line lamp), added 5 Dec. Not mapped yet: needs the sim MCB/VCB control and whether it is momentary or latching (the TSW MCB_* switches are in the dump)."},
     {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line."},
     {"control": "SUNFLOWER", "note": "This unit has no AWS_TPWS node in the API (AWS_Button, AWS_Isolation, TPWS_Override, TPWS_TemporaryIsolation exist, but no AWS state). Nothing to drive."},
     {"control": "LAMP_TPWS_BRAKE", "note": "As SUNFLOWER: no TPWS brake demand output on this unit."}

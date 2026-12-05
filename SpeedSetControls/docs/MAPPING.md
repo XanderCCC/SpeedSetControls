@@ -14,7 +14,7 @@ The file is copied next to the exe when you build. Edit the one in `config\` and
     { "control": "GAUGE_SPEEDO", "controller": "MySpeedometerMPH",
       "curve": [[0, 0], [100, 1000]], "check": true, "note": "dial tops out at 100 mph" }
   ],
-  "unmapped": [ { "control": "FAULT_ACK", "note": "not in the sim" } ]
+  "unmapped": [ { "control": "WASH_BTN", "note": "not in the sim" } ]
 }
 ```
 
@@ -74,7 +74,6 @@ None of these has a matching name in the Class 375 dump.
 
 | Panel control | Description | Note |
 |---|---|---|
-| `FAULT_ACK` | Fault acknowledge | No fault-acknowledge controller in the dump (AUD_TrainFaultAlarmTest is audio only). |
 | `TSO` | Train stop override | No Train Stop Override controller in the dump. |
 | `LAMP_TPWS_BRAKE` | TPWS brake demand | No TPWS lamp controllers in the dump. |
 | `LAMP_TPWS_FAULT` | TPWS fault | No TPWS lamp controllers in the dump. |
@@ -99,7 +98,6 @@ Confirmed in game or a clear name match, so they aren't flagged. The doors, sand
 | `SAND` | `SanderButton` |
 | `AWS_RESET` | `MyAWSReset` (cab-side button like `MyHorn`; writing `AWSReset` directly did not clear a warning, the sim pulses it itself once `MyAWSReset` reaches 1) |
 | `UNCOUPLE` | `UnCoupler` |
-| `EMERGENCY_STOP` | `EmergencyStop` |
 | `REVERSER` | `VirtualReverser` (0=OFF 1=F 2=N 3=R) |
 | `DS_ALL_RELEASE` (with `DS_DOOR_RELEASE` held) | `DoorReleaseLeft` only (momentary): each cluster works its own side. See "Door release rule" below. |
 | `DS_DOOR_CLOSE` | `DOODoorCloseLeft` and `DOODoorCloseRight` (momentary, one button closes both sides) |
@@ -186,3 +184,7 @@ The normal TSW connection keeps only four endpoint kinds below the cab node (`In
 - `LAMP_SAFETY_ISO`, Classic: follows `DVDIsolate` (1 = isolated). Only the DVD isolation exists in Classic.
 - `LAMP_SAFETY_ISO`, wherever the mapping does not drive it (TSW): the app lights it while the reverser is OFF (desk off), as in the real cab (user, 3 Dec). Isolating AWS, TPWS or DSD in the sim does not light it yet.
 - Second man's doors, Classic: `SM_ALL_RELEASE` and `SM_SDO_RELEASE` (with `SM_DOOR_RELEASE` held 1 s) open the right side only, `DS_ALL_RELEASE` and `DS_SDO_RELEASE` the left side only (each cluster works its own side, user 3 Dec), `SM_DOOR_CLOSE` closes both sides. Classic has no true selective door opening, so the SDO buttons are an approximation.
+
+## Controls list agreed 5 Dec 2026 (Grok and the user)
+
+Removed: `FAULT_ACK` button (the `LAMP_FAULT_ACK` pulse now always runs its full 1.35 s), `EMERGENCY_STOP` (not on the desk; its mapping is gone from all three files), the speed set (already gone from the app). Added: `MCB_VCB` button (LEFT; not mapped yet, needs the sim MCB/VCB control), `LAMP_HAZARD` (RIGHT, lit by the app while the latching `HAZARD_BTN` is on; `HAZARD_BTN` is now a Switch). `LAMP_SAFETY_ISO` still follows the reverser OFF in TSW; the user says it also lights when TPWS, AWS or DSD is isolated, which needs a recording with each isolated.

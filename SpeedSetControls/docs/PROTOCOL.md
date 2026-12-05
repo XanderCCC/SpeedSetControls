@@ -122,6 +122,7 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | Name | Kind | Values | Description |
 |---|---|---|---|
 | `MASTER_KEY` | Switch | 0 off, 1 on | Master key |
+| `MCB_VCB` | Button | 0 released, 1 pressed | MCB/VCB button (white, next to the Line lamp) |
 | `REVERSER` | Selector | 0=OFF, 1=F, 2=N, 3=R | Reverser |
 | `HANDLE` | Analog | raw 0..1023 | Power/brake handle |
 | `BRAKE_HOLD` | Button | 0 released, 1 pressed | Brake hold |
@@ -153,7 +154,6 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | `ANTI_ICE_BTN` | Button | 0 released, 1 pressed | Anti-icing button. The firmware just reports press and release; the PC times the hold (about 2 s) and drives `LAMP_ANTI_ICE` |
 | `DRA` | Switch | 0 off, 1 on | DRA |
 | `SAND` | Button | 0 released, 1 pressed | Sand |
-| `FAULT_ACK` | Button | 0 released, 1 pressed | Fault acknowledge |
 | `AWS_RESET` | Button | 0 released, 1 pressed | AWS reset |
 
 **Outputs (PC → module)**
@@ -187,9 +187,8 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | `UNCOUPLE` | Button | 0 released, 1 pressed | Uncouple |
 | `HORN` | Selector | 0=CENTRE, 1=UP, 2=DOWN | Horn lever |
 | `WIPER` | Selector | 0=OFF, 1=INT, 2=SLOW, 3=FAST | Wiper rotary |
-| `HAZARD_BTN` | Button | 0 released, 1 pressed | Hazard lights (raw button; PC decides latch/toggle) |
+| `HAZARD_BTN` | Switch | 0 off, 1 on | Hazard lights button (latching, lit): report its latched state |
 | `WASH_BTN` | Button | 0 released, 1 pressed | Wash |
-| `EMERGENCY_STOP` | Switch | 0 off, 1 on | Emergency stop |
 
 **Outputs (PC → module)**
 
@@ -197,16 +196,17 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 |---|---|---|---|
 | `LAMP_SM_DOORS_OPEN` | Led | 0 off .. 255 full | Doors open lamp (second man) |
 | `LAMP_SM_DOOR_CLOSE` | Led | 0 off .. 255 full | Door close / interlock lamp (second man) |
+| `LAMP_HAZARD` | Led | 0 off .. 255 full | Hazard lights lamp (lit while the latching button is on; PC-driven) |
 
 ### Assumptions to check against your wiring
 
 These names and counts were guessed from your description. Change `panels.json` (and the firmware) if the real hardware differs:
 
 - Door clusters (driver and second man), from the "375 Cab for SIM" doc: three red momentary buttons each (Door Release, All Release, SDO Release), one doors-open indicator lamp, and a blue Door Close / Interlock button that lights when the doors are interlocked. The firmware just reports the raw buttons. The PC applies the real-train rule: Door Release must be held together with All Release (or SDO Release) for about a second before the sim is told (see `docs/MAPPING.md`).
-- MCB/VCB is a single lamp, `LAMP_MCB_VCB`, plus a separate `LAMP_LINE`.
+- MCB/VCB is a button (`MCB_VCB`) with its lamp `LAMP_MCB_VCB`, plus a separate `LAMP_LINE` (lamp only, no button).
 - TPWS: one button, the Train Stop Override (`TSO`, with its own lamp `LAMP_TSO`), and two lamps (brake demand, fault). There is no separate TPWS acknowledge button.
 - Horn lever has three positions (centre, up, down); wiper rotary has four (OFF, INT, SLOW, FAST).
-- `EMERGENCY_STOP` is a latching switch: `1` = pressed.
+- There is no emergency stop button and no fault acknowledge button on the desk (agreed 5 Dec); `LAMP_FAULT_ACK` stays as a lamp only. There is no speed set.
 - The AWS sunflower is driven as an on/off output (`SUNFLOWER`).
 
 To add a control: add an entry to `panels.json`, then handle the same name in the firmware. Names must be unique across all three modules.

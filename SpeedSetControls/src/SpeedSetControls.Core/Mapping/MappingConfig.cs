@@ -93,8 +93,10 @@ public sealed class MappingConfig
         DialLightsSpec? dialLights = null,
         IReadOnlyList<string>? alwaysOn = null,
         IReadOnlyList<string>? isolatedWhenZero = null,
-        LampTestSpec? lampTest = null)
+        LampTestSpec? lampTest = null,
+        IReadOnlyList<string>? requiresControllers = null)
     {
+        RequiresControllers = requiresControllers ?? Array.Empty<string>();
         LampTest = lampTest;
         IsolatedWhenZero = isolatedWhenZero ?? Array.Empty<string>();
         DialLights = dialLights;
@@ -131,6 +133,9 @@ public sealed class MappingConfig
 
     /// <summary>Sim controllers that read 0 while a safety system (AWS, DSD) is isolated. Any one of them lights the Safety systems isolated lamp, on top of the desk being off.</summary>
     public IReadOnlyList<string> IsolatedWhenZero { get; }
+
+    /// <summary>TSW only: sim controllers a train must have for this file to be picked automatically. A train that has them prefers this file over the general ones.</summary>
+    public IReadOnlyList<string> RequiresControllers { get; }
 
     /// <summary>Lamps lit together while a sim controller says a self-test is running, or null.</summary>
     public LampTestSpec? LampTest { get; }
@@ -266,7 +271,8 @@ public sealed class MappingConfig
 
         return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn,
             (file.IsolatedWhenZero ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList(),
-            lampTest);
+            lampTest,
+            (file.RequiresControllers ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList());
     }
 
     /// <summary>
@@ -377,6 +383,7 @@ public sealed class MappingConfig
         public List<string>? AlwaysOn { get; set; }
         public List<string>? IsolatedWhenZero { get; set; }
         public LampTestModel? LampTest { get; set; }
+        public List<string>? RequiresControllers { get; set; }
     }
 
     private sealed class LampTestModel

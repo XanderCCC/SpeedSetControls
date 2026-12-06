@@ -490,6 +490,21 @@ public class MappingTests
         Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_SAFETY_ISO" && b.Controller == "DVDIsolate");
     }
 
+    [Fact]
+    public void The_378_mapping_is_picked_by_its_pantograph_control_and_lights_line_from_the_breaker()
+    {
+        var config = MappingConfig.Load(TestDataPath("sim-mapping-tsw-378.json"));
+        var mapper = new SimMapper(Catalogue, config);
+
+        Assert.Contains("CurrentDrivableActor/Pan_Up.InputValue", config.RequiresControllers);
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_LINE"
+            && b.Controller == "CurrentDrivableActor/CurrentCollector_F.Property.bCircuitBreakerOpen"
+            && mapper.TranslateOutput(b, 0) == 255 && mapper.TranslateOutput(b, 1) == 0);
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_MCB_VCB"
+            && b.Controller == "CurrentDrivableActor/CurrentCollector_F.Property.bCircuitBreakerOpen");
+        Assert.Empty(MappingConfig.Load(TestDataPath("sim-mapping-tsw.json")).RequiresControllers);
+    }
+
     [Theory]
     [InlineData("sim-mapping-tsw.json")]
     [InlineData("sim-mapping-tsw-hs375.json")]

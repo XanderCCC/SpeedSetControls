@@ -236,6 +236,14 @@ public partial class MainWindow : Window
             {
                 var candidate = MappingConfig.Load(file);
                 var score = candidate.Entries.Count(e => present.Contains(e.Controller));
+                if (candidate.RequiresControllers.Count > 0)
+                {
+                    // A train-specific file (the 378, by its pantograph controls) only applies where its marker controllers exist, and then wins.
+                    if (!candidate.RequiresControllers.All(present.Contains))
+                        continue;
+                    score += 1000;
+                }
+
                 Log($"  {Path.GetFileName(file)}: {score} of {candidate.Entries.Count} mapped controllers exist on this train");
                 if (score > bestScore)
                 {

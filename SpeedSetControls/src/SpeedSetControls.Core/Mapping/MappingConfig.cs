@@ -94,8 +94,10 @@ public sealed class MappingConfig
         IReadOnlyList<string>? alwaysOn = null,
         IReadOnlyList<string>? isolatedWhenZero = null,
         LampTestSpec? lampTest = null,
-        IReadOnlyList<string>? requiresControllers = null)
+        IReadOnlyList<string>? requiresControllers = null,
+        IReadOnlyList<string>? isolatedWhenOn = null)
     {
+        IsolatedWhenOn = isolatedWhenOn ?? Array.Empty<string>();
         RequiresControllers = requiresControllers ?? Array.Empty<string>();
         LampTest = lampTest;
         IsolatedWhenZero = isolatedWhenZero ?? Array.Empty<string>();
@@ -133,6 +135,9 @@ public sealed class MappingConfig
 
     /// <summary>Sim controllers that read 0 while a safety system (AWS, DSD) is isolated. Any one of them lights the Safety systems isolated lamp, on top of the desk being off.</summary>
     public IReadOnlyList<string> IsolatedWhenZero { get; }
+
+    /// <summary>Sim controllers that read 1 while a safety system (TPWS) is isolated. Like <see cref="IsolatedWhenZero"/> the other way round.</summary>
+    public IReadOnlyList<string> IsolatedWhenOn { get; }
 
     /// <summary>TSW only: sim controllers a train must have for this file to be picked automatically. A train that has them prefers this file over the general ones.</summary>
     public IReadOnlyList<string> RequiresControllers { get; }
@@ -272,7 +277,8 @@ public sealed class MappingConfig
         return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn,
             (file.IsolatedWhenZero ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList(),
             lampTest,
-            (file.RequiresControllers ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList());
+            (file.RequiresControllers ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList(),
+            (file.IsolatedWhenOn ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList());
     }
 
     /// <summary>
@@ -384,6 +390,7 @@ public sealed class MappingConfig
         public List<string>? IsolatedWhenZero { get; set; }
         public LampTestModel? LampTest { get; set; }
         public List<string>? RequiresControllers { get; set; }
+        public List<string>? IsolatedWhenOn { get; set; }
     }
 
     private sealed class LampTestModel

@@ -1024,7 +1024,7 @@ public class SimBridgeTests
         var panels = new RecordingPanels();
         var now = DateTimeOffset.UtcNow;
         var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
-            """{ "mappings": [], "isolatedWhenZero": ["Aws", "Dsd"] }"""));
+            """{ "mappings": [], "isolatedWhenZero": ["Aws", "Dsd"], "isolatedWhenOn": ["Tpws"] }"""));
         var bridge = new SimBridge(sim, mapper, panels, () => now);
         int Last() => panels.Sent.LastOrDefault(x => x.Control == "LAMP_SAFETY_ISO").Value;
 
@@ -1043,6 +1043,11 @@ public class SimBridgeTests
         now += TimeSpan.FromMilliseconds(300);
         bridge.Tick();
         Assert.Equal(0, Last());
+
+        sim.Values["Tpws"] = 1; // TPWS isolated: lit when a listed controller reads 1
+        now += TimeSpan.FromMilliseconds(300);
+        bridge.Tick();
+        Assert.NotEqual(0, Last());
     }
 
     [Fact]

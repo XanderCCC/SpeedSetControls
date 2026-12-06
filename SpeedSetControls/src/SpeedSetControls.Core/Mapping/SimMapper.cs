@@ -51,7 +51,11 @@ public sealed class SimMapper
         AlwaysOn = config.AlwaysOn;
         IsolatedWhenZero = config.IsolatedWhenZero;
         LampTest = config.LampTest;
+        IsolatedWhenOn = config.IsolatedWhenOn;
     }
+
+    /// <summary>Sim controllers that read 1 while a safety system is isolated.</summary>
+    public IReadOnlyList<string> IsolatedWhenOn { get; }
 
     /// <summary>Lamps lit together while a self-test runs, or null.</summary>
     public LampTestSpec? LampTest { get; }

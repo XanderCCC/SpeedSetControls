@@ -1159,6 +1159,37 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void The_line_lamp_is_off_while_the_mcb_lamp_is_lit()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """
+            { "mappings": [ { "control": "LAMP_MCB_VCB", "controller": "Mcb", "curve": [[0,0],[1,255]] },
+                            { "control": "LAMP_LINE", "controller": "Line", "curve": [[0,0],[1,255]] } ] }
+            """));
+        var bridge = new SimBridge(sim, mapper, panels);
+        int Last(string lamp) => panels.Sent.LastOrDefault(x => x.Control == lamp).Value;
+
+        sim.Values["Mcb"] = 0;
+        sim.Values["Line"] = 1;
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(255, Last("LAMP_LINE"));
+
+        sim.Values["Mcb"] = 1; // MCB lit: Line is assumed off even if the sim still says supply
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(255, Last("LAMP_MCB_VCB"));
+        Assert.Equal(0, Last("LAMP_LINE"));
+
+        sim.Values["Mcb"] = 0;
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(255, Last("LAMP_LINE"));
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

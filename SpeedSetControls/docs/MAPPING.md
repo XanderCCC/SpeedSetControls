@@ -197,3 +197,5 @@ TSW, 6 Dec (unverified on the PC): `HAZARD_BTN` writes `HazardLights.InputValue`
 TSW Class 378 (6 Dec): `sim-mapping-tsw-378.json` is used on trains that have a `Pan_Up` control (`requiresControllers`; such a file wins over the general ones). On the 378 no collector supply flag ever moves, so the Line lamp follows the breaker instead: lit while `CurrentCollector_F.bCircuitBreakerOpen` is 0 (pan up). Behaviour over a dead section on the 378 is not recorded yet.
 
 Classic (TSC), 6 Dec recording: `LAMP_MCB_VCB` follows `AUD_VCB` inverted (1 shoes down, 0 the instant Shoes Up is pressed). The three TPWS lamps (`LAMP_TPWS_BRAKE`, `LAMP_TPWS_FAULT`, `LAMP_TSO`) light together for the self-test via `lampTest` on `AUD_TrainFaultAlarmTest` (1 from the reverser leaving OFF until about 2 s after the AWS reset). `ShoesPos` is 1 down and 0 up. `AWS` (the sunflower) drops to 0 when the reverser goes to OFF, back to 1 when it leaves OFF.
+
+While the MCB/VCB lamp is lit the Line lamp is forced off (user, 6 Dec: with the MCB open there is no line), whatever the sim says. This holds for the mapped Line lamp (TSW) and the always-on one (Classic).

@@ -216,6 +216,8 @@ public sealed class SimBridge
     }
 
     private const string FaultAckLamp = "LAMP_FAULT_ACK";
+    private const string LineLamp = "LAMP_LINE";
+    private const string McbLamp = "LAMP_MCB_VCB";
     private const string HazardLamp = "LAMP_HAZARD";
     private const string SafetyIsoLamp = "LAMP_SAFETY_ISO";
     private int? _lastReverser;
@@ -239,6 +241,9 @@ public sealed class SimBridge
 
         return _lastReverser == 0;
     }
+
+    /// <summary>True while the MCB/VCB lamp is lit (as last sent). The Line lamp is then off.</summary>
+    private bool McbLit() => _sent.GetValueOrDefault(McbLamp, 0) != 0;
 
     private bool _lampTestOn;
     private bool _isolatedCached;
@@ -318,7 +323,7 @@ public sealed class SimBridge
         {
             var on = LampLevel(true);
             foreach (var lamp in _mapper.AlwaysOn)
-                SendDerived(lamp, on);
+                SendDerived(lamp, lamp == LineLamp && McbLit() ? 0 : on);
 
             var haveLeft = _sim.TryRead("DoorSoundLeft", out var left);
             var haveRight = _sim.TryRead("DoorSoundRight", out var right);
@@ -830,6 +835,8 @@ public sealed class SimBridge
                 }
                 if (name == DraLamp && panelValue != 0 && DeskOff())
                     panelValue = 0; // desk off: the DRA lamp goes dark even if the sim still has DRA set
+                if (name == LineLamp && McbLit())
+                    panelValue = 0; // with the MCB lamp lit there is no line supply
                 if (_lampTestOn && binding.Control.Kind == ControlKind.Led && _mapper.LampTest!.Lamps.Contains(name))
                     panelValue = ProtocolConstants.LedMax;
                 if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)

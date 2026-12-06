@@ -1046,6 +1046,22 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void A_panels_resting_zero_at_start_up_is_not_written_to_the_sim_but_later_changes_are()
+    {
+        var sim = new FakeSim();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [ { "control": "MASTER_KEY", "controller": "Key" } ] }"""));
+        var bridge = new SimBridge(sim, mapper, new RecordingPanels());
+
+        bridge.HandlePanelInput("MASTER_KEY", 0); // the panel announcing itself: the train may already be keyed on
+        Assert.Empty(sim.Writes);
+
+        bridge.HandlePanelInput("MASTER_KEY", 1);
+        bridge.HandlePanelInput("MASTER_KEY", 0); // the driver turning it off is written
+        Assert.Equal(new[] { 1.0, 0.0 }, sim.Writes.Select(w => w.Value).ToArray());
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

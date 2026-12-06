@@ -98,6 +98,11 @@ public sealed class SimBridge
             if (!_sim.IsConnected)
                 return;
 
+            // The first report of a control is the panel announcing its resting state when the desk starts, not the driver doing
+            // anything. Writing a resting 0 (key out, reverser OFF, buttons up) would knock a train that is already keyed on.
+            if (_firstReportSeen.Add(control) && value == 0 && control != HandleControl)
+                return;
+
             foreach (var write in writes)
             {
                 var target = write.Value;
@@ -821,6 +826,7 @@ public sealed class SimBridge
         }
     }
 
+    private readonly HashSet<string> _firstReportSeen = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (long AtMs, int Value)> _holdLast = new();
 
     private double _lastBcPerMille;

@@ -235,7 +235,7 @@ public sealed class SimBridge
     }
 
     private bool _isolatedCached;
-    private long _isolatedReadAtMs = long.MinValue;
+    private long? _isolatedReadAtMs;
 
     /// <summary>True when the sim says AWS or DSD is isolated (a listed controller reads 0). Read at most 4 times a second: over TSW's HTTP API each read is a request.</summary>
     private bool AnySafetySystemIsolated()
@@ -244,7 +244,7 @@ public sealed class SimBridge
             return false;
 
         var now = _clock().ToUnixTimeMilliseconds();
-        if (now - _isolatedReadAtMs < 250)
+        if (_isolatedReadAtMs is { } at && now - at < 250)
             return _isolatedCached;
 
         _isolatedReadAtMs = now;

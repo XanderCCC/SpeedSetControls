@@ -21,8 +21,10 @@ public class SimBridgeTests
         public Dictionary<string, double> Values { get; } = new();
         public List<(string Controller, double Value)> Writes { get; } = new();
         public bool Connected { get; set; } = true;
+        public bool Available { get; set; } = true;
 
         public string Name => "Fake";
+        public bool StillAvailable() => Available;
         public bool IsConnected => Connected;
         public IReadOnlyList<SimController> Controllers => Array.Empty<SimController>();
         public void Connect() => Connected = true;
@@ -661,6 +663,33 @@ public class SimBridgeTests
         Assert.Equal(0, lost);
 
         bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(1, lost);
+    }
+
+    [Fact]
+    public void Sim_is_reported_lost_when_the_backend_says_it_is_gone_even_though_reads_still_work()
+    {
+        var sim = new FakeSim();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(Json));
+        var bridge = new SimBridge(sim, mapper, new RecordingPanels(), () => now);
+        var lost = 0;
+        bridge.SimLost += () => lost++;
+
+        sim.Values["MainRes"] = 1; // RailDriver keeps returning the last value after the game closes
+        bridge.Tick();
+        sim.Available = false;
+        for (var i = 0; i < 2; i++)
+        {
+            now = now.AddMilliseconds(1100);
+            bridge.Tick();
+        }
+        Assert.Equal(0, lost);
+
+        now = now.AddMilliseconds(1100);
+        bridge.Tick();
+        now = now.AddMilliseconds(1100);
         bridge.Tick();
         Assert.Equal(1, lost);
     }

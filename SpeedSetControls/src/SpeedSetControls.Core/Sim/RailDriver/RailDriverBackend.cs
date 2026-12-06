@@ -129,6 +129,26 @@ public sealed class RailDriverBackend : ISimBackend
         return true;
     }
 
+    /// <summary>
+    /// False when the game has closed or its loco has changed: the controller list comes back empty or different.
+    /// (Reads alone never fail in RailDriver, they just return the last values.)
+    /// </summary>
+    public bool StillAvailable()
+    {
+        if (_native is null)
+            return false;
+
+        try
+        {
+            var names = ParseControllerList(_native.GetControllerList());
+            return names.Count > 0 && string.Equals(string.Join("::", names), string.Join("::", ParseControllerList(RawControllerList)), StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public void Dispose() => Disconnect();
 
     /// <summary>

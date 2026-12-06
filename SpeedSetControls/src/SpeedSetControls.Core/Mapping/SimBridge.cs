@@ -856,6 +856,7 @@ public sealed class SimBridge
 
             StepReservoir(antiOopsNow);
             WatchForLostSim(attempted, succeeded);
+            WatchSimAvailable();
             if (!antiOopsNow)
                 UpdateDialLights();
         }
@@ -903,6 +904,30 @@ public sealed class SimBridge
     /// The app reacts by disconnecting so that it can reconnect and pick the mapping that suits the new train.
     /// </summary>
     public event Action? SimLost;
+
+    private long _nextAvailableCheckMs;
+    private int _unavailableChecks;
+
+    /// <summary>Checks once a second that the backend still has its sim; three bad checks in a row count as lost.</summary>
+    private void WatchSimAvailable()
+    {
+        var nowMs = _clock().ToUnixTimeMilliseconds();
+        if (nowMs < _nextAvailableCheckMs)
+            return;
+        _nextAvailableCheckMs = nowMs + 1000;
+
+        if (_sim.StillAvailable())
+        {
+            _unavailableChecks = 0;
+            return;
+        }
+
+        if (++_unavailableChecks >= 3 && !_lostRaised)
+        {
+            _lostRaised = true;
+            SimLost?.Invoke();
+        }
+    }
 
     private void WatchForLostSim(int attempted, int succeeded)
     {

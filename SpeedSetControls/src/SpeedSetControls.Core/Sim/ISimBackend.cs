@@ -33,4 +33,10 @@ public interface ISimBackend : IDisposable
 
     /// <summary>Writes a value. False if not connected, the controller is unknown, or it is read-only.</summary>
     bool TryWrite(string controller, double value);
+
+    /// <summary>
+    /// False when the sim has gone away or changed loco even though reads still "succeed" (RailDriver keeps answering
+    /// with stale values after the game closes). Backends that notice it through failed reads can leave the default.
+    /// </summary>
+    bool StillAvailable() => true;
 }

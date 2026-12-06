@@ -1135,6 +1135,30 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void The_fault_ack_lamp_also_pulses_when_the_reverser_leaves_off_in_the_sim()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [ { "control": "REVERSER", "controller": "Rev", "curve": [[0,1],[1,0.5],[2,0],[3,-0.5]] } ] }"""));
+        var bridge = new SimBridge(sim, mapper, panels, () => now);
+
+        sim.Values["Rev"] = 1; // OFF in the game
+        bridge.Tick();
+        Assert.DoesNotContain(panels.Sent, x => x.Control == "LAMP_FAULT_ACK" && x.Value > 0);
+
+        sim.Values["Rev"] = 0.5; // forward, moved in the game's cab
+        now += TimeSpan.FromMilliseconds(100);
+        bridge.Tick();
+        Assert.Equal(255, panels.Sent.Last(x => x.Control == "LAMP_FAULT_ACK").Value);
+
+        now += TimeSpan.FromMilliseconds(1200);
+        bridge.Tick();
+        Assert.Equal(0, panels.Sent.Last(x => x.Control == "LAMP_FAULT_ACK").Value);
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

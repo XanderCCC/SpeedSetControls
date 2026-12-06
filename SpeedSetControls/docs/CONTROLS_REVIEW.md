@@ -43,7 +43,7 @@ Kinds: Button = momentary 0/1, Switch = latching 0/1, Selector = position number
 | `LAMP_SAND` | Led | - | `Property.bIsWheelSlip` | TSW: bIsWheelSlip. Classic: none. |
 | `ANTI_ICE_BTN` | Button | - | - | No sim function. App times a hold of about 2 s and toggles LAMP_ANTI_ICE. |
 | `LAMP_ANTI_ICE` | Led | - | - | Yellow. App-made, from the ANTI_ICE_BTN hold toggle. |
-| `LAMP_FAULT_ACK` | Led | - | - | App-made: lit 1.35 s when the reverser leaves OFF, out early on FAULT_ACK, off when the sim is not connected. |
+| `LAMP_FAULT_ACK` | Led | - | - | App-made: lit 1 s when the reverser leaves OFF, out early on FAULT_ACK, off when the sim is not connected. |
 | `LAMP_DRA` | Led | `DRA` | `Property.bIsDRA_Set` | TSW: bIsDRA_Set. Classic: DRA state. Derived from the DRA switch if the sim gives nothing. |
 | `LAMP_TSO` | Led | - | - | No sim signal found. Not driven. |
 | `DRA` | Switch | `DRA` | `DRA_Button.InputValue` | Latching plunger. Sent as a steady 0 or 1. |
@@ -85,7 +85,7 @@ Nothing. The app only sends control names that are in `panels.json` (it is built
 ## Where I think the firmware and the app disagree
 
 1. **Speed set.** Grok's note says CENTRE 0.1.0 reports `SPEEDSET_SW` and `SPEEDSET_BTN` again. The app does not have those controls, so the real CENTRE firmware would trigger "input it does not own" diagnostics for them. Harmless, but the list should agree.
-2. **FAULT_ACK.** Still a CENTRE button in `panels.json`; the app uses it only to end the 1.35 s lamp pulse early. If the real desk has no fault acknowledge button (the user said it is a lamp only), the control can go and the lamp logic simplifies.
+2. **FAULT_ACK.** Still a CENTRE button in `panels.json`; the app uses it only to end the 1 s lamp pulse early. If the real desk has no fault acknowledge button (the user said it is a lamp only), the control can go and the lamp logic simplifies.
 3. **WHISTLE** is LEFT in `panels.json`. A CENTRE bench with a whistle button needs the LEFT sketch.
 4. **LAMP_ANTI_ICE / ANTI_ICE_BTN:** in the app but not in the bench sketch.
 

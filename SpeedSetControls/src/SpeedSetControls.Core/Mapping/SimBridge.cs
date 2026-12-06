@@ -219,10 +219,11 @@ public sealed class SimBridge
     private const string HazardLamp = "LAMP_HAZARD";
     private const string SafetyIsoLamp = "LAMP_SAFETY_ISO";
     private int? _lastReverser;
+    private bool _wasDeskOff;
     private DateTimeOffset _faultPulseUntil = DateTimeOffset.MinValue;
 
-    /// <summary>The train fault lamp flashes this long (1.35 s, from the user) when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
-    public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(1.35);
+    /// <summary>The train fault lamp flashes this long (about 1 s, from the user) when the reverser comes out of OFF (the start-up and self-test state) (a little less than the AWS sunflower stays lit).</summary>
+    public static readonly TimeSpan FaultPulse = TimeSpan.FromSeconds(1.0);
 
     /// <summary>
     /// True while the desk is off in the sim. Goes by the sim's own reverser (turned back into a panel position through the
@@ -292,6 +293,12 @@ public sealed class SimBridge
             return;
 
         // With the desk off (reverser OFF) the DRA lamp is dark even if the plunger is still set.
+        // The reverser can be moved in the game's own cab too: leaving OFF there starts the pulse as well.
+        var deskOffNow = _sim.IsConnected && DeskOff();
+        if (_wasDeskOff && !deskOffNow)
+            _faultPulseUntil = _clock() + FaultPulse;
+        _wasDeskOff = deskOffNow;
+
         SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0 && !(_sim.IsConnected && DeskOff())));
 
         // Like keying on in the real cab: the train fault lamp lights briefly when the reverser comes out of OFF.

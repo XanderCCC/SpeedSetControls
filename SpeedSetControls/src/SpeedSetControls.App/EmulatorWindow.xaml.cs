@@ -710,7 +710,12 @@ public partial class EmulatorWindow : Window
 
             _outputViews[name] = value =>
             {
-                rotate.Angle = angle(Math.Clamp(value / 1000.0, 0, 1));
+                // The sim is read about 10 times a second; gliding to each new angle keeps the needle smooth between updates.
+                rotate.BeginAnimation(RotateTransform.AngleProperty, new System.Windows.Media.Animation.DoubleAnimation(
+                    angle(Math.Clamp(value / 1000.0, 0, 1)), TimeSpan.FromMilliseconds(120))
+                {
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd
+                });
                 readout.Text = showUnits
                     ? $"{label}: {UnitDisplay.Format(binding!.Curve!.InverseEvaluate(value), binding.Unit!)}"
                     : $"{label}: {UnitDisplay.FormatPerMille(name, value)}";

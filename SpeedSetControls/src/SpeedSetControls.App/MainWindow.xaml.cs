@@ -1004,9 +1004,10 @@ public partial class MainWindow : Window
                 if (bridge is not null)
                     bridge.OutputsHeld = true; // the sim must not move anything while this runs
 
-                var start = (bridge?.Snapshot() ?? Array.Empty<BridgeRow>())
-                    .Where(r => r.PanelValue.HasValue)
-                    .ToDictionary(r => r.Control, r => r.PanelValue!.Value, StringComparer.Ordinal);
+                // What was last sent, which also holds needles the app drives itself (the simulated main reservoir), unlike the sim rows.
+                var start = bridge is null
+                    ? new Dictionary<string, int>(StringComparer.Ordinal)
+                    : new Dictionary<string, int>(bridge.SentSnapshot(), StringComparer.Ordinal);
                 var gauges = _catalogue.Controls.Where(c => c.Kind == ControlKind.Gauge).ToList();
 
                 foreach (var lamp in _catalogue.Controls.Where(c => c.Kind == ControlKind.Led))

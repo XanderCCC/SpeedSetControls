@@ -9,6 +9,8 @@
     {"control": "LAMP_DRA", "controller": "CurrentDrivableActor.Property.bIsDRA_Set", "curve": [[0, 0], [1, 255]], "check": true, "note": "Real DRA state (3 Dec recording): 1 when set, 0 when reset or after a Brake Hold trip; unlike DRA_Button, which only pulses while the plunger moves."},
     {"control": "LAMP_TPWS_FAULT", "controller": "CurrentDrivableActor/AWS_TPWS.Property.bTemporaryIsolation_TPWS", "curve": [[0, 0], [1, 255]], "check": true, "note": "TPWS Temporary Isolation / Fault lamp (the middle lamp on the TPWS plate). 3 Dec recording: 1 while the TPWS is temporarily isolated (12:33:53 to 12:34:16), 0 after the cancel. User saw the lamp light in the game."},
     {"control": "LAMP_SAND", "controller": "CurrentDrivableActor.Property.bIsWheelSlip", "curve": [[0, 0], [1, 255]], "check": true, "note": "Traction sand lamp. 3 Dec recording: bIsWheelSlip is 1 while the wheels slip (12:35:45 to 12:35:48, with bCanManualSand and HUD_GetIsSlipping) and the user saw the lamp light in the game. Pressing the Sand button on its own does not change it."},
+    {"control": "HAZARD_BTN", "controller": "CurrentDrivableActor/HazardLights.InputValue", "note": "Hazard lights. The control exists in the dump (HazardLights, input range 0..1) and the user says the hazard button works in TSW. Not yet verified how it behaves (latching state or press toggles it): try it."},
+    {"control": "LAMP_MCB_VCB", "controller": "CurrentDrivableActor/CurrentCollector_F.Function.IsCollectorDeployed", "curve": [[0, 255], [1, 0]], "check": true, "note": "MCB/VCB lamp (user, 5 Dec): lit when the shoes are up, or the pans are down on trains that have them. The 375/3 has no pantograph, so shoes only. IsCollectorDeployed reads 1 with the shoes down (every recording so far), so it is inverted here. Unverified: lower and raise the shoes to check. A train with pantographs needs the pan state added (Class 378 later)."},
     {"control": "LAMP_LINE", "controller": "CurrentDrivableActor/CurrentCollector_F.Property.bHasLocalSupply", "curve": [[0, 0], [1, 255]], "check": true, "note": "Line lamp: lit while the collector has line supply. 3 Dec recording (13:22:05): going under a dead section both CurrentCollector_F and _B bHasLocalSupply/HasLocalSupply went 1 -> 0 (F back to 1 at 13:22:08.7, B at 13:22:10.5); the user saw the lamp go out. Front collector used."},
     {"control": "LAMP_DS_DOOR_CLOSE", "controller": "CurrentDrivableActor.Property.LastBrakeHold", "curve": [[-1, 0], [-0.5, 255]], "check": true, "note": "Blue door interlock lamp. 3 Dec recording: LastBrakeHold is 3 with all doors closed, -1 from the moment a release opens the doors until about 1 s after they finish closing (each -1 span in the recording began as a door started to move and ended about a second after it finished closing), and 2 while Brake Hold is held. Lit unless -1. Train-wide, so both lamps use it."},
     {"control": "LAMP_SM_DOOR_CLOSE", "controller": "CurrentDrivableActor.Property.LastBrakeHold", "curve": [[-1, 0], [-0.5, 255]], "check": true, "note": "As LAMP_DS_DOOR_CLOSE."},
@@ -48,7 +50,6 @@
 
   "unmapped": [
     {"control": "LAMP_HAZARD", "note": "Hazard lamp (RIGHT). Worked out by the app: lit while the latching HAZARD_BTN is on. Nothing in the sim drives it."},
-    {"control": "HAZARD_BTN", "note": "Hazard lights button (RIGHT). No hazard control found in TSW so far (the user says Classic has one, TSW unknown). Check the Full TSW dump. Latching on the real cab."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},
     {"control": "ANTI_ICE_BTN", "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."},
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
@@ -57,7 +58,6 @@
     {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
     {"control": "DS_DOOR_RELEASE", "note": "Enable button of the left release chord; the desk reads it, the game never sees it."},
     {"control": "SM_DOOR_RELEASE", "note": "Enable button of the right release chord; the desk reads it, the game never sees it."},
-    {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."},
-    {"control": "LAMP_MCB_VCB", "note": "MCB_* switches exist (traction supply etc.) but no matching lamp output. Real rule (user, 2 Dec): lit when the MCB is disconnected and there is no power on the line."}
+    {"control": "GAUGE_MR", "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."}
   ]
 }

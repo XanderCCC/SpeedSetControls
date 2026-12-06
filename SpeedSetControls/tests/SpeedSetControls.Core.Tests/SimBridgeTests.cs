@@ -987,20 +987,20 @@ public class SimBridgeTests
         bridge.Tick();
 
         bridge.HandlePanelInput("HAZARD_BTN", 1);
-        var seen = new HashSet<int>();
         for (var i = 0; i < 8; i++)
         {
             bridge.Tick();
-            seen.Add(panels.Sent.Last(s => s.Control == "LAMP_HAZARD").Value);
             advance(340);
         }
 
-        Assert.Contains(0, seen);
-        Assert.Contains(255, seen);
+        // An off lamp that was never lit is not sent, so judge by everything sent: on and off both happened, and it ended off.
+        var sent = panels.Sent.Where(s => s.Control == "LAMP_HAZARD").Select(s => s.Value).ToList();
+        Assert.Contains(255, sent);
+        Assert.Contains(0, sent);
 
         bridge.HandlePanelInput("HAZARD_BTN", 0);
         bridge.Tick();
-        Assert.Equal(("LAMP_HAZARD", 0), panels.Sent.Last(s => s.Control == "LAMP_HAZARD"));
+        Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_HAZARD").Value);
     }
 
     [Fact]

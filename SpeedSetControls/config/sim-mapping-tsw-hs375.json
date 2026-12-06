@@ -47,6 +47,7 @@
   },
 
   "isolatedWhenZero": ["CurrentDrivableActor/AWS_Isolation.InputValue", "CurrentDrivableActor/DSD_Isolation.InputValue"],
+  "lampTest": {"controller": "CurrentDrivableActor/AWS_TPWS.Property.bIsSelfTestActive_AWS", "lamps": ["LAMP_TPWS_BRAKE", "LAMP_TPWS_FAULT", "LAMP_TSO"], "note": "The AWS/TPWS self-test lights all three TPWS lamps, like the real dash and the game (user, 6 Dec). bIsSelfTestActive_AWS is 1 from the reverser leaving OFF (or isolation restored) until the AWS is reset or the vigilance pedal is pressed, or about 3 to 10 s."},
   "unmapped": [
     {"control": "LAMP_HAZARD", "note": "Hazard lamp (RIGHT). Worked out by the app: lit while the latching HAZARD_BTN is on. Nothing in the sim drives it."},
     {"control": "WASH_BTN", "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."},

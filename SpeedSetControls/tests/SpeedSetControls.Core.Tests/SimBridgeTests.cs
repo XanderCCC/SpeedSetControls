@@ -1062,6 +1062,34 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void A_running_self_test_lights_all_the_listed_tpws_lamps_until_it_ends()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """
+            { "mappings": [ { "control": "LAMP_TPWS_BRAKE", "controller": "Brake", "curve": [[0,0],[1,255]] } ],
+              "lampTest": { "controller": "SelfTest", "lamps": ["LAMP_TPWS_BRAKE", "LAMP_TPWS_FAULT", "LAMP_TSO"] } }
+            """));
+        var bridge = new SimBridge(sim, mapper, panels);
+        int Last(string lamp) => panels.Sent.LastOrDefault(x => x.Control == lamp).Value;
+
+        sim.Values["Brake"] = 0;
+        sim.Values["SelfTest"] = 1;
+        bridge.Tick();
+        Assert.Equal(255, Last("LAMP_TPWS_BRAKE"));
+        Assert.Equal(255, Last("LAMP_TPWS_FAULT"));
+        Assert.Equal(255, Last("LAMP_TSO"));
+
+        sim.Values["SelfTest"] = 0;
+        bridge.Tick();
+        bridge.Tick();
+        Assert.Equal(0, Last("LAMP_TPWS_BRAKE"));
+        Assert.Equal(0, Last("LAMP_TPWS_FAULT"));
+        Assert.Equal(0, Last("LAMP_TSO"));
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

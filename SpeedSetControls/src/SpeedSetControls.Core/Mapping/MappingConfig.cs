@@ -51,6 +51,9 @@ public sealed record Notch(string Name, double Value);
 /// <param name="Note">Free text.</param>
 public sealed record DialLightsSpec(string? EnabledBy, IReadOnlyList<string> Controls, int Level, string? Note);
 
+/// <summary>Lamps that all light while one sim controller reads 0.5 or more (the AWS self-test lights the three TPWS lamps), on top of their own rules.</summary>
+public sealed record LampTestSpec(string Controller, IReadOnlyList<string> Lamps, string? Note);
+
 /// <summary>A panel control deliberately left without a sim controller, with the reason.</summary>
 public sealed record UnmappedNote(string Control, string? Note);
 
@@ -87,8 +90,10 @@ public sealed class MappingConfig
         IReadOnlyList<UnmappedNote> unmapped,
         DialLightsSpec? dialLights = null,
         IReadOnlyList<string>? alwaysOn = null,
-        IReadOnlyList<string>? isolatedWhenZero = null)
+        IReadOnlyList<string>? isolatedWhenZero = null,
+        LampTestSpec? lampTest = null)
     {
+        LampTest = lampTest;
         IsolatedWhenZero = isolatedWhenZero ?? Array.Empty<string>();
         DialLights = dialLights;
         AlwaysOn = alwaysOn ?? Array.Empty<string>();
@@ -124,6 +129,9 @@ public sealed class MappingConfig
 
     /// <summary>Sim controllers that read 0 while a safety system (AWS, DSD) is isolated. Any one of them lights the Safety systems isolated lamp, on top of the desk being off.</summary>
     public IReadOnlyList<string> IsolatedWhenZero { get; }
+
+    /// <summary>Lamps lit together while a sim controller says a self-test is running, or null.</summary>
+    public LampTestSpec? LampTest { get; }
 
     public static MappingConfig Load(string path) => FromJson(File.ReadAllText(path));
 
@@ -243,8 +251,19 @@ public sealed class MappingConfig
             if (!ProtocolParser.IsValidName(n))
                 throw new InvalidDataException($"alwaysOn: '{n}' is not a panel control name (A-Z, 0-9, _).");
 
+        LampTestSpec? lampTest = null;
+        if (file.LampTest is { } lt && !string.IsNullOrWhiteSpace(lt.Controller))
+        {
+            var lamps = (lt.Lamps ?? new List<string>()).Select(n => n.Trim()).ToList();
+            foreach (var n in lamps)
+                if (!ProtocolParser.IsValidName(n))
+                    throw new InvalidDataException($"lampTest: '{n}' is not a panel control name (A-Z, 0-9, _).");
+            lampTest = new LampTestSpec(lt.Controller.Trim(), lamps, lt.Note);
+        }
+
         return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn,
-            (file.IsolatedWhenZero ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList());
+            (file.IsolatedWhenZero ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList(),
+            lampTest);
     }
 
     /// <summary>
@@ -354,6 +373,14 @@ public sealed class MappingConfig
         public DialLightsModel? DialLights { get; set; }
         public List<string>? AlwaysOn { get; set; }
         public List<string>? IsolatedWhenZero { get; set; }
+        public LampTestModel? LampTest { get; set; }
+    }
+
+    private sealed class LampTestModel
+    {
+        public string? Controller { get; set; }
+        public List<string>? Lamps { get; set; }
+        public string? Note { get; set; }
     }
 
     private sealed class DialLightsModel

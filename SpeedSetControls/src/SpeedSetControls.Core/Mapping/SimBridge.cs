@@ -239,6 +239,7 @@ public sealed class SimBridge
         return _lastReverser == 0;
     }
 
+    private bool _lampTestOn;
     private bool _isolatedCached;
     private long? _isolatedReadAtMs;
 
@@ -297,6 +298,10 @@ public sealed class SimBridge
         // The hazard button latches and its lamp blinks while on, like the indicators. Nothing in the sim drives it.
         SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0 && HazardPhaseOn()));
         SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && (DeskOff() || AnySafetySystemIsolated())));
+
+        if (_mapper.LampTest is { } test)
+            foreach (var lamp in test.Lamps)
+                SendDerived(lamp, LampLevel(_sim.IsConnected && _lampTestOn));
 
         if (_sim.IsConnected)
         {
@@ -761,6 +766,7 @@ public sealed class SimBridge
             var attempted = 0;
             var succeeded = 0;
             var antiOopsNow = AntiOopsNow();
+            _lampTestOn = _mapper.LampTest is { } lampTest && _sim.TryRead(lampTest.Controller, out var testValue) && testValue >= 0.5;
             if (antiOopsNow)
             {
                 _antiOopsRunning = true;
@@ -804,6 +810,8 @@ public sealed class SimBridge
                         _smoothers[name] = smoother = new NeedleSmoother(_needleApplySeconds, _needleReleaseSeconds, ProtocolConstants.GaugeMax);
                     panelValue = (int)Math.Round(smoother.Step(panelValue, _clock()), MidpointRounding.AwayFromZero);
                 }
+                if (_lampTestOn && binding.Control.Kind == ControlKind.Led && _mapper.LampTest!.Lamps.Contains(name))
+                    panelValue = ProtocolConstants.LedMax;
                 if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)
                     panelValue = (int)Math.Round(panelValue * _lampBrightness / 100.0, MidpointRounding.AwayFromZero);
                 if (binding.Control.Kind == ControlKind.Gauge && _gaugeTrims.TryGetValue(name, out var trim))

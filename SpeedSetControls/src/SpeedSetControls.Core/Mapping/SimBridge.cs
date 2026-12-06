@@ -804,6 +804,9 @@ public sealed class SimBridge
                     haveFirst = true;
                 }
 
+                if (haveFirst && binding.AndController is not null && _sim.TryRead(binding.AndController, out var andValue))
+                    simValue = Math.Min(simValue, andValue);
+
                 if (!haveFirst)
                     continue;
 

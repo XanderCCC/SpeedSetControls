@@ -505,6 +505,27 @@ public class MappingTests
         Assert.Empty(MappingConfig.Load(TestDataPath("sim-mapping-tsw.json")).RequiresControllers);
     }
 
+    [Fact]
+    public void The_387_mapping_is_picked_by_its_system_select_and_maps_its_own_doors_dra_brake_hold_and_power_lamps()
+    {
+        var config = MappingConfig.Load(TestDataPath("sim-mapping-tsw-387.json"));
+        var mapper = new SimMapper(Catalogue, config);
+        const string P = "CurrentDrivableActor/";
+
+        Assert.Contains(P + "DCPower_SystemSelect.InputValue", config.RequiresControllers);
+        Assert.Contains(mapper.TranslateInput("BRAKE_HOLD", 1), w => w.Controller == P + "HillStart.InputValue");
+        Assert.Contains(mapper.TranslateInput("DRA", 1), w => w.Controller == P + "DRASwitch.InputValue");
+        Assert.Contains(mapper.TranslateInput("DS_DOOR_RELEASE", 1), w => w.Controller == P + "DoorRelease_L2.InputValue");
+        Assert.Contains(mapper.TranslateInput("DS_ALL_RELEASE", 1), w => w.Controller == P + "DoorRelease_L1.InputValue");
+        Assert.Contains(mapper.TranslateInput("DS_DOOR_CLOSE", 1), w => w.Controller == P + "DoorClose_L.InputValue");
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_LINE"
+            && b.Controller == P + "CurrentCollector_DC.Property.bHasLocalSupply"
+            && b.OrController == P + "CurrentCollector_AC.Property.bHasLocalSupply" && b.HoldOffMs == 1000);
+        Assert.Contains(mapper.Outputs, b => b.Control.Name == "LAMP_MCB_VCB"
+            && b.Controller == P + "CurrentCollector_DC.Property.bCircuitBreakerOpen"
+            && b.AndController == P + "CurrentCollector_AC.Property.bCircuitBreakerOpen");
+    }
+
     [Theory]
     [InlineData("sim-mapping-tsw.json")]
     [InlineData("sim-mapping-tsw-hs375.json")]

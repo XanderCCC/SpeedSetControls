@@ -1,0 +1,491 @@
+{
+  "_comment": "Class 387 (Electrostar dual-voltage, TSW). Picked automatically when the loco has DCPower_SystemSelect. Built from the 6 Dec 387 dumps and recordings; other controls are shared with sim-mapping-tsw.json. 387-specific: no shoe/pan buttons that do anything in the game; power comes from CurrentCollector_AC / _DC; brake hold is the Hill Start button (HillStart); DRA is a latching DRASwitch; door release = hold DoorRelease_L2 / R2 and press L1 / R1 (the game enforces the hold itself).",
+  "settings": {
+    "pollHz": 10,
+    "tswBaseUrl": "http://127.0.0.1:31270",
+    "tswKeyFile": ""
+  },
+  "mappings": [
+    {
+      "control": "LAMP_DRA",
+      "controller": "CurrentDrivableActor.Property.bIsDRA_Set",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "Real DRA state (3 Dec recording): 1 when set, 0 when reset or after a Brake Hold trip; unlike DRA_Button, which only pulses while the plunger moves."
+    },
+    {
+      "control": "LAMP_TPWS_FAULT",
+      "controller": "CurrentDrivableActor/AWS_TPWS.Property.bTemporaryIsolation_TPWS",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "TPWS Temporary Isolation / Fault lamp (the middle lamp on the TPWS plate). 3 Dec recording: 1 while the TPWS is temporarily isolated (12:33:53 to 12:34:16), 0 after the cancel. User saw the lamp light in the game."
+    },
+    {
+      "control": "LAMP_SAND",
+      "controller": "CurrentDrivableActor.Property.bIsWheelSlip",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "Traction sand lamp. 3 Dec recording: bIsWheelSlip is 1 while the wheels slip (12:35:45 to 12:35:48, with bCanManualSand and HUD_GetIsSlipping) and the user saw the lamp light in the game. Pressing the Sand button on its own does not change it."
+    },
+    {
+      "control": "HAZARD_BTN",
+      "controller": "CurrentDrivableActor/HazardLights.InputValue",
+      "note": "Hazard lights. The control exists in the dump (HazardLights, input range 0..1) and the user says the hazard button works in TSW. Not yet verified how it behaves (latching state or press toggles it): try it."
+    },
+    {
+      "control": "LAMP_MCB_VCB",
+      "controller": "CurrentDrivableActor/CurrentCollector_DC.Property.bCircuitBreakerOpen",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "holdOffMs": 1000,
+      "check": true,
+      "note": "MCB/VCB lamp. 387: each collector has its own breaker flag, open (1) on the one not in use, so the lamp is lit only when BOTH are open (andController takes the lower reading). 6 Dec recording: choosing the other supply system with the system select opened the DC breaker (0 -> 1) and the DC collector dropped supply; the AC breaker went 1 -> 0 when the selection returned. The shoe and pan buttons do nothing on this train.",
+      "andController": "CurrentDrivableActor/CurrentCollector_AC.Property.bCircuitBreakerOpen"
+    },
+    {
+      "control": "LAMP_LINE",
+      "controller": "CurrentDrivableActor/CurrentCollector_DC.Property.bHasLocalSupply",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "orController": "CurrentDrivableActor/CurrentCollector_AC.Property.bHasLocalSupply",
+      "holdOffMs": 1000,
+      "check": true,
+      "note": "Line lamp. 387 recording (6 Dec, 20:02): CurrentCollector_DC.bHasLocalSupply dropped 1 -> 0 for about 2 s through a dead section (20:02:08.6 to 20:02:10.4) and the user saw the lamp go out. The AC collector is the alternative supply (higher of the two, 1 s hold-off like the other trains)."
+    },
+    {
+      "control": "LAMP_DS_DOOR_CLOSE",
+      "controller": "CurrentDrivableActor.Property.LastBrakeHold",
+      "curve": [
+        [
+          -1,
+          0
+        ],
+        [
+          -0.5,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "Blue door interlock lamp. 3 Dec recording: LastBrakeHold is 3 with all doors closed, -1 from the moment a release opens the doors until about 1 s after they finish closing (each -1 span in the recording began as a door started to move and ended about a second after it finished closing), and 2 while Brake Hold is held. Lit unless -1. Train-wide, so both lamps use it."
+    },
+    {
+      "control": "LAMP_SM_DOOR_CLOSE",
+      "controller": "CurrentDrivableActor.Property.LastBrakeHold",
+      "curve": [
+        [
+          -1,
+          0
+        ],
+        [
+          -0.5,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "As LAMP_DS_DOOR_CLOSE."
+    },
+    {
+      "control": "MASTER_KEY",
+      "controller": "CurrentDrivableActor/MasterKey.InputValue",
+      "note": "Confirmed: 0 = key out, 1 = key in."
+    },
+    {
+      "control": "HANDLE",
+      "controller": "CurrentDrivableActor/PowerHandle.InputValue",
+      "curve": [
+        [
+          0,
+          -1
+        ],
+        [
+          1023,
+          1
+        ]
+      ],
+      "notches": [
+        {
+          "name": "E",
+          "value": -1
+        },
+        {
+          "name": "B3",
+          "value": -0.6
+        },
+        {
+          "name": "B2",
+          "value": -0.4
+        },
+        {
+          "name": "B1",
+          "value": -0.2
+        },
+        {
+          "name": "OFF",
+          "value": 0
+        },
+        {
+          "name": "P1",
+          "value": 0.25
+        },
+        {
+          "name": "P2",
+          "value": 0.5
+        },
+        {
+          "name": "P3",
+          "value": 0.75
+        },
+        {
+          "name": "P4",
+          "value": 1
+        }
+      ],
+      "note": "Confirmed in recording: nine notches, input -1 = E (emergency applied), -0.6/-0.4/-0.2 = B3/B2/B1, 0 = off, 0.25/0.5/0.75/1 = P1-P4. NOT evenly spaced on the brake side, unlike Classic. Still a straight line over the raw handle range; calibrate the real detents and replace with a stepped curve."
+    },
+    {
+      "control": "REVERSER",
+      "controller": "CurrentDrivableActor/Reverser.InputValue",
+      "curve": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0.5
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          -0.5
+        ]
+      ],
+      "note": "From recording: input 1 = OFF (the starting position), 0.5 = forward (HUD direction went to 1), 0 = neutral, -0.5 = reverse. Panel order is OFF, F, N, R."
+    },
+    {
+      "control": "BRAKE_HOLD",
+      "controller": "CurrentDrivableActor/HillStart.InputValue",
+      "note": "387: the Hill Start button is the brake hold (user, 6 Dec). Recording: press 0 -> 1 -> 0, LastBrakeHold 3 -> 2 about a second after the press and back to 3 about a second after release."
+    },
+    {
+      "control": "DS_DOOR_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_L2.InputValue",
+      "note": "387: the hold-to-enable half of the left door release (held while L1 is pressed). Recording 6 Dec."
+    },
+    {
+      "control": "DS_ALL_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_L1.InputValue",
+      "note": "387: DoorRelease_L1 (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Left side confirmed: holding DoorRelease_L2 and pressing L1 opened the left doors, DoorClose_L closed them. "
+    },
+    {
+      "control": "DS_SDO_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_L1.InputValue",
+      "note": "387: DoorRelease_L1 (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Left side confirmed: holding DoorRelease_L2 and pressing L1 opened the left doors, DoorClose_L closed them. "
+    },
+    {
+      "control": "DS_DOOR_CLOSE",
+      "controller": "CurrentDrivableActor/DoorClose_L.InputValue",
+      "note": "387: DoorClose_L (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Left side confirmed: holding DoorRelease_L2 and pressing L1 opened the left doors, DoorClose_L closed them. "
+    },
+    {
+      "control": "SM_DOOR_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_R2.InputValue",
+      "note": "387: the hold-to-enable half of the right door release. Same as the left (by symmetry)."
+    },
+    {
+      "control": "SM_ALL_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_R1.InputValue",
+      "note": "387: DoorRelease_R1 (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Right side by symmetry (the recording had no platform on that side, so no door moved)."
+    },
+    {
+      "control": "SM_SDO_RELEASE",
+      "controller": "CurrentDrivableActor/DoorRelease_R1.InputValue",
+      "note": "387: DoorRelease_R1 (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Right side by symmetry (the recording had no platform on that side, so no door moved)."
+    },
+    {
+      "control": "SM_DOOR_CLOSE",
+      "controller": "CurrentDrivableActor/DoorClose_R.InputValue",
+      "note": "387: DoorClose_R (6 Dec recording). The game enforces the hold-then-press rule itself, so no desk chord. Right side by symmetry (the recording had no platform on that side, so no door moved)."
+    },
+    {
+      "control": "LAMP_DS_DOORS_OPEN",
+      "controller": "CurrentDrivableActor/PassengerDoor_FL.Function.GetCurrentOutputValue",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.02,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "Property.DoorsOpen did NOT change when the doors opened in the recording, so use the door itself: lit as soon as the front left door moves (0 shut, 1 open). A proxy for the real lamp, which covers the whole train. User confirmed: the cross-hatch lamp lights on the side whose doors are open."
+    },
+    {
+      "control": "LAMP_SM_DOORS_OPEN",
+      "controller": "CurrentDrivableActor/PassengerDoor_FR.Function.GetCurrentOutputValue",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.02,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "As the driver lamp, using the front right door. User confirmed: the cross-hatch lamp lights on the side whose doors are open."
+    },
+    {
+      "control": "SUNFLOWER",
+      "controller": "CurrentDrivableActor/AWS_TPWS.Property.AWS_SunflowerState",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "note": "Confirmed in recording: AWS_SunflowerState is 1 normally and drops to 0 during an AWS warning (until acknowledged) and during the 7 s self test, like the Classic sunflower. Other state on the same node: Get_WarningIndicator (1 during the warning), bIsBrakeDemand_AWS, bIsAcknowledged."
+    },
+    {
+      "control": "LAMP_TPWS_BRAKE",
+      "controller": "CurrentDrivableActor/AWS_TPWS.Property.bIsBrakeDemand_TPWS",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          255
+        ]
+      ],
+      "check": true,
+      "note": "From the dump: 0 at rest. Real rule (user, 2 Dec): lit only when TPWS is in brake demand mode, which is what this signal is."
+    },
+    {
+      "control": "CAB_LIGHT",
+      "controller": "CurrentDrivableActor/CabLight_R.InputValue",
+      "note": "Confirmed in recording: CabLight_R is the cab light button. It is a momentary press (input 0 -> 1 -> 0) and the GAME flips the light each press (CabLight_R/R2 output toggled), so it is a plain button here, not 'toggle'. CabLight_L is not the one."
+    },
+    {
+      "control": "WHISTLE",
+      "controller": "CurrentDrivableActor/DepotWhistle.InputValue"
+    },
+    {
+      "control": "COUPLE",
+      "controller": "CurrentDrivableActor/Couple.InputValue",
+      "note": "Confirmed in recording: momentary press, 0 -> 1 -> 0."
+    },
+    {
+      "control": "UNCOUPLE",
+      "controller": "CurrentDrivableActor/Uncouple.InputValue"
+    },
+    {
+      "control": "DRA",
+      "controller": "CurrentDrivableActor/DRASwitch.InputValue",
+      "note": "387: DRASwitch is a latching switch (0 -> 1 on, 1 -> 0 off); bIsDRA_Set follows about a second later. Recording 6 Dec."
+    },
+    {
+      "control": "SAND",
+      "controller": "CurrentDrivableActor/Sand.InputValue"
+    },
+    {
+      "control": "AWS_RESET",
+      "controller": "CurrentDrivableActor/AWS_Button.InputValue"
+    },
+    {
+      "control": "TSO",
+      "controller": "CurrentDrivableActor/TPWS_Override.InputValue"
+    },
+    {
+      "control": "WIPER",
+      "controller": "CurrentDrivableActor/Wiper.InputValue",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          -0.5
+        ],
+        [
+          2,
+          -0.5
+        ],
+        [
+          3,
+          -1
+        ]
+      ],
+      "check": true,
+      "note": "From recording: input 0 = off, -0.5 and -1 start the blades (slower / faster), +0.5 did not move them (probably wash). The real cab has OFF / INTERMITTENT / FAST, so panel positions 1 and 2 both give -0.5 for now."
+    },
+    {
+      "control": "HORN",
+      "controller": "CurrentDrivableActor/Horn.InputValue",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          -1
+        ]
+      ],
+      "note": "Confirmed: +1 = high tone, -1 = low tone (lever up / down), same as Classic."
+    },
+    {
+      "control": "GAUGE_SPEEDO",
+      "controller": "CurrentDrivableActor.Function.HUD_GetSpeed",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          53.64,
+          1000
+        ]
+      ],
+      "unit": "m/s",
+      "note": "Confirmed in recording: metres per second. Steady 50 mph read 22.5 and steady 30 mph read 13.4 (22.5 m/s = 50.3 mph). 120 mph = 53.64 m/s = full needle. IS_GetCurrentSpeedMS stayed 0 so it is not used."
+    },
+    {
+      "control": "GAUGE_BC",
+      "controller": "CurrentDrivableActor.Function.HUD_GetBrakeGauge_1",
+      "curve": [
+        [
+          101325,
+          0
+        ],
+        [
+          801325,
+          1000
+        ]
+      ],
+      "unit": "Pa",
+      "check": true,
+      "note": "Recording: reads ABSOLUTE pressure in pascals (101,283 = atmosphere with the brakes off, rising to 556,541 with a brake application). So bar gauge = (Pa - 101,325) / 100,000. The b.c. scale on the real dial is 0 to 7 bar with 7 at the top (reference screenshot, 1 Dec), so 7 bar = 801,325 Pa is full travel. (The m.r. scale is 0 to 10.)"
+    }
+  ],
+  "dialLights": {
+    "enabledBy": "CurrentDrivableActor/MasterKey.InputValue",
+    "controls": [
+      "LAMP_SPEEDO",
+      "LAMP_BRAKE_GAUGE"
+    ],
+    "level": 255,
+    "note": "Dial lights: allowed by the sim (master key in), then on or off by the Settings window (follow the sim, or a manual switch), with a brightness fader."
+  },
+  "isolatedWhenZero": [
+    "CurrentDrivableActor/AWS_Isolation.InputValue",
+    "CurrentDrivableActor/DSD_Isolation.InputValue",
+    "CurrentDrivableActor/VigilanceIsolation.InputValue"
+  ],
+  "lampTest": {
+    "controller": "CurrentDrivableActor/AWS_TPWS.Property.bIsSelfTestActive_AWS",
+    "lamps": [
+      "LAMP_TPWS_BRAKE",
+      "LAMP_TPWS_FAULT",
+      "LAMP_TSO"
+    ],
+    "note": "The AWS/TPWS self-test lights all three TPWS lamps, like the real dash and the game (user, 6 Dec). bIsSelfTestActive_AWS is 1 from the reverser leaving OFF (or isolation restored) until the AWS is reset or the vigilance pedal is pressed, or about 3 to 10 s."
+  },
+  "unmapped": [
+    {
+      "control": "LAMP_HAZARD",
+      "note": "Hazard lamp (RIGHT). Worked out by the app: lit while the latching HAZARD_BTN is on. Nothing in the sim drives it."
+    },
+    {
+      "control": "WASH_BTN",
+      "note": "Wash button (RIGHT). No sim function by design: neither Classic nor TSW has a washer (user, 2 Dec). The button stays on the desk and does nothing."
+    },
+    {
+      "control": "ANTI_ICE_BTN",
+      "note": "No sim function, by design: on the real 375 anti-icing changes nothing (Brad, 2 Dec). The PC app handles the hold: held about 2 s flips LAMP_ANTI_ICE on or off."
+    },
+    {
+      "control": "LAMP_ANTI_ICE",
+      "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."
+    },
+    {
+      "control": "LAMP_SAFETY_ISO",
+      "note": "App-derived: lit when the desk is off (sim reverser OFF) or when AWS_Isolation or DSD_Isolation reads 0 (isolatedWhenZero). 6 Dec recording: both read 1 normally and go to 0 when isolated, back to 1 when restored. 19:06 recording: VigilanceIsolation also reads 1 normally and 0 when isolated; TPWS temporary isolation (bTemporaryIsolation_TPWS) lights only the TPWS temporary isolation/fault lamp, not this one (user, 6 Dec). Older notes: Safety systems isolated lamp. Real cab (user, 1 Dec): lit whenever the DSD/DVD, TPWS or AWS is isolated. Not found in the sim as one lamp. 3 Dec recording: TPWS isolation is bTemporaryIsolation_TPWS (latched, now drives the TPWS lamp); AWS_Isolation, DSD_Isolation and VigilanceIsolation only blipped to 0 for about a second in the test, so how long they stay isolated is untried. Candidate is to derive this lamp from all three (AWS_Isolation, TPWS_TemporaryIsolation), which needs a controller dump to confirm what value means isolated."
+    },
+    {
+      "control": "LAMP_FAULT_ACK",
+      "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test)."
+    },
+    {
+      "control": "LAMP_TSO",
+      "note": "TPWS override (TSO) lamp. No sim lamp output found yet."
+    },
+    {
+      "control": "GAUGE_MR",
+      "note": "Recording: nothing that looks like the main reservoir changes on the TSW 375/3 (Simulation_MR stayed 1, and the only moving pressure is the brake cylinder). Probably nothing to drive; leave the needle at rest."
+    }
+  ],
+  "requiresControllers": [
+    "CurrentDrivableActor/DCPower_SystemSelect.InputValue"
+  ]
+}

@@ -3,7 +3,7 @@ using SpeedSetControls.Core.Definitions;
 namespace SpeedSetControls.Core.Mapping;
 
 /// <summary>A sim → panel link, resolved against the catalogue.</summary>
-public sealed record OutputBinding(ControlDefinition Control, string Controller, Curve? Curve, string? Unit = null, int HoldOffMs = 0, string? OrController = null);
+public sealed record OutputBinding(ControlDefinition Control, string Controller, Curve? Curve, string? Unit = null, int HoldOffMs = 0, string? OrController = null, string? AndController = null);
 
 /// <summary>
 /// A value to write to a sim controller. With <paramref name="Toggle"/> the bridge reads the controller and writes
@@ -42,7 +42,7 @@ public sealed class SimMapper
             {
                 if (!outputNames.Add(entry.Control))
                     throw new InvalidDataException($"Output '{entry.Control}' is mapped more than once.");
-                outputs.Add(new OutputBinding(control, entry.Controller, entry.Curve, entry.Unit, entry.HoldOffMs, entry.OrController));
+                outputs.Add(new OutputBinding(control, entry.Controller, entry.Curve, entry.Unit, entry.HoldOffMs, entry.OrController, entry.AndController));
             }
         }
 

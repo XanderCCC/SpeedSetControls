@@ -1164,6 +1164,30 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void An_and_controller_lights_the_lamp_only_when_both_readings_are_set()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [ { "control": "LAMP_MCB_VCB", "controller": "DC", "andController": "AC", "curve": [[0,0],[1,255]] } ] }"""));
+        var bridge = new SimBridge(sim, mapper, panels);
+        int Last() => panels.Sent.LastOrDefault(x => x.Control == "LAMP_MCB_VCB").Value;
+
+        sim.Values["DC"] = 0;
+        sim.Values["AC"] = 1; // parked on DC: the unused AC breaker reads open
+        bridge.Tick();
+        Assert.Equal(0, Last());
+
+        sim.Values["DC"] = 1; // both open
+        bridge.Tick();
+        Assert.Equal(255, Last());
+
+        sim.Values["AC"] = 0;
+        bridge.Tick();
+        Assert.Equal(0, Last());
+    }
+
+    [Fact]
     public void The_fault_ack_lamp_also_pulses_when_the_reverser_leaves_off_in_the_sim()
     {
         var sim = new FakeSim();

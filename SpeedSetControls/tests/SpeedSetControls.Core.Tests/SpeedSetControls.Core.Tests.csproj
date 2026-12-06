@@ -24,6 +24,7 @@
     <Content Include="..\..\config\sim-mapping.json" Link="TestData\sim-mapping.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\config\sim-mapping-tsw.json" Link="TestData\sim-mapping-tsw.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\config\sim-mapping-tsw-hs375.json" Link="TestData\sim-mapping-tsw-hs375.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\config\sim-mapping-tsw-378.json" Link="TestData\sim-mapping-tsw-378.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="TestData\ap-class375-controllers.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

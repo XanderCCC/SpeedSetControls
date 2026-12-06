@@ -754,6 +754,7 @@ public sealed class SimBridge
         lock (_gate)
         {
             EvaluateHoldToggles();
+            _lampTestOn = _mapper.LampTest is { } lampTest && _sim.TryRead(lampTest.Controller, out var testValue) && testValue >= 0.5;
             UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
@@ -767,7 +768,6 @@ public sealed class SimBridge
             var attempted = 0;
             var succeeded = 0;
             var antiOopsNow = AntiOopsNow();
-            _lampTestOn = _mapper.LampTest is { } lampTest && _sim.TryRead(lampTest.Controller, out var testValue) && testValue >= 0.5;
             if (antiOopsNow)
             {
                 _antiOopsRunning = true;

@@ -1090,6 +1090,22 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void The_dra_lamp_goes_dark_when_the_reverser_goes_to_off_even_with_dra_set()
+    {
+        var (bridge, _, panels, _) = BuildRealism();
+        bridge.Tick();
+        bridge.HandlePanelInput("REVERSER", 2);
+        bridge.HandlePanelInput("DRA", 1);
+        Assert.Equal(("LAMP_DRA", 255), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+
+        bridge.HandlePanelInput("REVERSER", 0);
+        Assert.Equal(("LAMP_DRA", 0), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+
+        bridge.HandlePanelInput("REVERSER", 2);
+        Assert.Equal(("LAMP_DRA", 255), panels.Sent.Last(s => s.Control == "LAMP_DRA"));
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

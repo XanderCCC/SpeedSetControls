@@ -288,7 +288,8 @@ public sealed class SimBridge
         if (_outputsHeld || AntiOopsNow())
             return;
 
-        SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0));
+        // With the desk off (reverser OFF) the DRA lamp is dark even if the plunger is still set.
+        SendDerived(DraLamp, LampLevel(_down.GetValueOrDefault("DRA") != 0 && !(_sim.IsConnected && DeskOff())));
 
         // Like keying on in the real cab: the train fault lamp lights briefly when the reverser comes out of OFF.
         SendDerived(FaultAckLamp, LampLevel(_sim.IsConnected && _clock() < _faultPulseUntil));
@@ -810,6 +811,8 @@ public sealed class SimBridge
                         _smoothers[name] = smoother = new NeedleSmoother(_needleApplySeconds, _needleReleaseSeconds, ProtocolConstants.GaugeMax);
                     panelValue = (int)Math.Round(smoother.Step(panelValue, _clock()), MidpointRounding.AwayFromZero);
                 }
+                if (name == DraLamp && panelValue != 0 && DeskOff())
+                    panelValue = 0; // desk off: the DRA lamp goes dark even if the sim still has DRA set
                 if (_lampTestOn && binding.Control.Kind == ControlKind.Led && _mapper.LampTest!.Lamps.Contains(name))
                     panelValue = ProtocolConstants.LedMax;
                 if (_lampBrightness < 100 && binding.Control.Kind == ControlKind.Led)

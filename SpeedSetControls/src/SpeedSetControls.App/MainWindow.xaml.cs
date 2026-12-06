@@ -1196,7 +1196,11 @@ public partial class MainWindow : Window
                 var consecutive = 0;
                 foreach (var c in controllers)
                 {
-                    if (sim.TryRead(c.Name, out var current))
+                    if (RecordingNoise.IsAction(c.Name))
+                    {
+                        sb.AppendLine($"{c.Name,-32}{c.Min,12:0.####}{c.Max,12:0.####}{"(not read)",14}"); // calling it could change the train
+                    }
+                    else if (sim.TryRead(c.Name, out var current))
                     {
                         consecutive = 0;
                         sb.AppendLine($"{c.Name,-32}{c.Min,12:0.####}{c.Max,12:0.####}{current,14:0.####}");

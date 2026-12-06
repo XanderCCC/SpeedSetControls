@@ -233,7 +233,12 @@ public sealed class TswBackend : ISimBackend, IParallelReadBackend
                     foreach (var endpoint in list.EnumerateArray())
                     {
                         if (TryGetProperty(endpoint, "Name", out var name) && name.ValueKind == JsonValueKind.String)
-                            endpoints.Add($"{path}.{name.GetString()}");
+                        {
+                            // Reading a Function endpoint calls it, so never read the ones that set or handle something.
+                            var full = $"{path}.{name.GetString()}";
+                            if (!RecordingNoise.IsAction(full))
+                                endpoints.Add(full);
+                        }
                     }
                 }
 

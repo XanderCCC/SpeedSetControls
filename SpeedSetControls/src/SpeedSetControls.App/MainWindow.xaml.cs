@@ -585,8 +585,41 @@ public partial class MainWindow : Window
         UpdatePower();
     }
 
+    private bool _closingSafely;
+
+    /// <summary>The X button: shut the desk down safely (lamps off, needles to zero) and disconnect the sim first, then close for real.</summary>
+    private async Task CloseSafelyAsync()
+    {
+        _autoTimer.Stop();
+        _autoPaused = true; // no reconnecting while we shut down
+
+        try
+        {
+            if (_manager is not null)
+                await SafeShutdownAsync(allowClose: false);
+
+            if (_sim is not null)
+                Disconnect();
+        }
+        catch (Exception ex)
+        {
+            Log($"Closing: {ex.Message}");
+        }
+
+        _closingSafely = true;
+        Close();
+    }
+
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (!_closingSafely)
+        {
+            e.Cancel = true; // not yet: the safe shutdown runs first and then closes the window again
+            if (!_shuttingDown)
+                _ = CloseSafelyAsync();
+            return;
+        }
+
         RememberWindowPlacement();
         _autoTimer.Stop();
         _autoPaused = true;
@@ -945,7 +978,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Lamps off, needles eased down to zero, then the desk stops. The sim connection is left alone. Closes the app afterwards if Settings says so.</summary>
-    private async Task SafeShutdownAsync()
+    private async Task SafeShutdownAsync(bool allowClose = true)
     {
         _shuttingDown = true;
         SetStatus(Dot.Amber, "Shutting the desk down safely...", "Lamps off, needles to zero.");
@@ -1002,7 +1035,7 @@ public partial class MainWindow : Window
         SetStatus(Dot.Grey, "Desk shut down safely", "Lamps are off and needles are at zero. Safe to switch the desk off.");
         Log("Safe shutdown finished.");
 
-        if (_settings.CloseAfterShutdown)
+        if (allowClose && _settings.CloseAfterShutdown)
             Close();
     }
 

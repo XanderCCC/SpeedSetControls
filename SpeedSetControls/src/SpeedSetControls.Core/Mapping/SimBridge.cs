@@ -907,6 +907,7 @@ public sealed class SimBridge
 
     private long _nextAvailableCheckMs;
     private int _unavailableChecks;
+    private bool _unavailableRaised;
 
     /// <summary>Checks once a second that the backend still has its sim; three bad checks in a row count as lost.</summary>
     private void WatchSimAvailable()
@@ -919,12 +920,13 @@ public sealed class SimBridge
         if (_sim.StillAvailable())
         {
             _unavailableChecks = 0;
+            _unavailableRaised = false;
             return;
         }
 
-        if (++_unavailableChecks >= 3 && !_lostRaised)
+        if (++_unavailableChecks >= 3 && !_unavailableRaised)
         {
-            _lostRaised = true;
+            _unavailableRaised = true; // own flag: good stale reads reset _lostRaised every tick
             SimLost?.Invoke();
         }
     }

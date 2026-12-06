@@ -981,6 +981,43 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void A_hold_off_keeps_a_lamp_lit_through_short_sim_dropouts_but_not_long_ones()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [ { "control": "LAMP_LINE", "controller": "Line", "curve": [[0,0],[1,255]], "holdOffMs": 2000 } ] }"""));
+        var bridge = new SimBridge(sim, mapper, panels, () => now);
+        int Last() => panels.Sent.Last(x => x.Control == "LAMP_LINE").Value;
+
+        sim.Values["Line"] = 1;
+        bridge.Tick();
+        Assert.Equal(255, Last());
+
+        sim.Values["Line"] = 0; // short gap: stays lit
+        now += TimeSpan.FromMilliseconds(1500);
+        bridge.Tick();
+        Assert.Equal(255, Last());
+
+        sim.Values["Line"] = 1; // back, and the clock restarts
+        now += TimeSpan.FromMilliseconds(100);
+        bridge.Tick();
+        sim.Values["Line"] = 0;
+        now += TimeSpan.FromMilliseconds(1900);
+        bridge.Tick();
+        Assert.Equal(255, Last());
+
+        now += TimeSpan.FromMilliseconds(200); // a real dead section: goes out
+        bridge.Tick();
+        Assert.Equal(0, Last());
+
+        sim.Values["Line"] = 1; // rising is instant
+        bridge.Tick();
+        Assert.Equal(255, Last());
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

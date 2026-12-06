@@ -758,6 +758,14 @@ public sealed class SimBridge
                 _simValues[name] = simValue;
 
                 var panelValue = _mapper.TranslateOutput(binding, simValue);
+                if (binding.HoldOffMs > 0)
+                {
+                    var nowMs = _clock().ToUnixTimeMilliseconds();
+                    if (panelValue != 0)
+                        _holdLast[name] = (nowMs, panelValue);
+                    else if (_holdLast.TryGetValue(name, out var held) && nowMs - held.AtMs < binding.HoldOffMs)
+                        panelValue = held.Value;
+                }
                 if (name == SpeedoControl)
                     _lastSpeedPerMille = panelValue;
                 if (name == BrakeCylinderControl)
@@ -791,6 +799,8 @@ public sealed class SimBridge
                 UpdateDialLights();
         }
     }
+
+    private readonly Dictionary<string, (long AtMs, int Value)> _holdLast = new();
 
     private double _lastBcPerMille;
 

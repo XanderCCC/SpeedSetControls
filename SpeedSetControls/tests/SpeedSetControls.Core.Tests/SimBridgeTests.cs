@@ -981,14 +981,25 @@ public class SimBridgeTests
     }
 
     [Fact]
-    public void The_hazard_lamp_follows_the_latching_hazard_switch()
+    public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
-        var (bridge, _, panels) = Build();
+        var (bridge, _, panels, advance) = BuildRealism();
+        bridge.Tick();
 
         bridge.HandlePanelInput("HAZARD_BTN", 1);
-        Assert.Equal(("LAMP_HAZARD", 255), panels.Sent.Last(s => s.Control == "LAMP_HAZARD"));
+        var seen = new HashSet<int>();
+        for (var i = 0; i < 8; i++)
+        {
+            bridge.Tick();
+            seen.Add(panels.Sent.Last(s => s.Control == "LAMP_HAZARD").Value);
+            advance(340);
+        }
+
+        Assert.Contains(0, seen);
+        Assert.Contains(255, seen);
 
         bridge.HandlePanelInput("HAZARD_BTN", 0);
+        bridge.Tick();
         Assert.Equal(("LAMP_HAZARD", 0), panels.Sent.Last(s => s.Control == "LAMP_HAZARD"));
     }
 

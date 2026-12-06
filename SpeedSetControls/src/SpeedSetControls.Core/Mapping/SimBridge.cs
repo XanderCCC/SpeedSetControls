@@ -234,6 +234,11 @@ public sealed class SimBridge
         return _lastReverser == 0;
     }
 
+    /// <summary>Hazard flasher: about 1.5 flashes a second (333 ms on, 333 ms off).</summary>
+    public static readonly TimeSpan HazardHalfPeriod = TimeSpan.FromMilliseconds(333);
+
+    private bool HazardPhaseOn() => (_clock().ToUnixTimeMilliseconds() / (long)HazardHalfPeriod.TotalMilliseconds) % 2 == 0;
+
     private int LampLevel(bool on) =>
         on ? (int)Math.Round(ProtocolConstants.LedMax * _lampBrightness / 100.0, MidpointRounding.AwayFromZero) : 0;
 
@@ -263,8 +268,8 @@ public sealed class SimBridge
 
         // The real cab lights Safety systems isolated while the desk is off (reverser in OFF). Where the mapping drives the lamp itself
         // (Classic, from DVDIsolate) that mapping wins.
-        // The hazard button latches and is lit while on. Nothing in the sim drives its lamp.
-        SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0));
+        // The hazard button latches and its lamp blinks while on, like the indicators. Nothing in the sim drives it.
+        SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0 && HazardPhaseOn()));
         SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && DeskOff()));
 
         if (_sim.IsConnected)

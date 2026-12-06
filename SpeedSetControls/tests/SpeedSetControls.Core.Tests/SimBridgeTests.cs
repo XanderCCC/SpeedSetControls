@@ -1106,6 +1106,30 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void An_or_controller_lights_the_lamp_when_either_reading_is_set()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [ { "control": "LAMP_LINE", "controller": "F", "orController": "B", "curve": [[0,0],[1,255]] } ] }"""));
+        var bridge = new SimBridge(sim, mapper, panels);
+        int Last() => panels.Sent.LastOrDefault(x => x.Control == "LAMP_LINE").Value;
+
+        sim.Values["F"] = 0;
+        sim.Values["B"] = 1; // only the back collector has supply
+        bridge.Tick();
+        Assert.Equal(255, Last());
+
+        sim.Values["B"] = 0;
+        bridge.Tick();
+        Assert.Equal(0, Last());
+
+        sim.Values["F"] = 1;
+        bridge.Tick();
+        Assert.Equal(255, Last());
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

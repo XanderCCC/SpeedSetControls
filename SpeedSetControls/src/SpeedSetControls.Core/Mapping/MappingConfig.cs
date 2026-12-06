@@ -19,6 +19,7 @@ namespace SpeedSetControls.Core.Mapping;
 /// are down and have been for the hold time, and drop back as soon as either is let go. Used for the doors: on the real
 /// train Door Release must be held and All Release pressed with it before anything happens.
 /// </param>
+/// <param name="OrController">Outputs only: a second sim controller; the higher of the two readings is used (a lamp lit by either collector, say).</param>
 /// <param name="HoldOffMs">Outputs only: once the panel value has been non-zero, a drop to 0 is held back this long, so a lamp rides over short flickers in the sim signal (rising is instant). 0 = off.</param>
 /// <param name="Unit">Display unit of the sim value, such as <c>mph</c> or <c>bar</c>. Only the emulator shows it.</param>
 /// <param name="Notches">Named sim values of a handle's detents. Only the emulator uses them, for its notch picker.</param>
@@ -32,7 +33,8 @@ public sealed record MappingEntry(
     string? Unit = null,
     IReadOnlyList<Notch>? Notches = null,
     ChordSpec? Chord = null,
-    int HoldOffMs = 0);
+    int HoldOffMs = 0,
+    string? OrController = null);
 
 /// <summary>The second button of a chord and how long both must be held before the sim is told.</summary>
 public sealed record ChordSpec(string With, int HoldMs);
@@ -210,7 +212,8 @@ public sealed class MappingConfig
                 e.Notches?.Where(n => !string.IsNullOrWhiteSpace(n.Name) && double.IsFinite(n.Value))
                     .Select(n => new Notch(n.Name!.Trim(), n.Value)).ToList(),
                 chord,
-                holdOff));
+                holdOff,
+                string.IsNullOrWhiteSpace(e.OrController) ? null : e.OrController.Trim()));
         }
 
         var unmapped = new List<UnmappedNote>();
@@ -410,6 +413,7 @@ public sealed class MappingConfig
         public ChordModel? Chord { get; set; }
         public string? Unit { get; set; }
         public int? HoldOffMs { get; set; }
+        public string? OrController { get; set; }
         public List<NotchModel>? Notches { get; set; }
     }
 

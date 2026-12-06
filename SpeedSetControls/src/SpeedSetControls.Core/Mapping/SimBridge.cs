@@ -782,7 +782,14 @@ public sealed class SimBridge
             foreach (var binding in _mapper.Outputs)
             {
                 attempted++;
-                if (!_sim.TryRead(binding.Controller, out var simValue))
+                var haveFirst = _sim.TryRead(binding.Controller, out var simValue);
+                if (binding.OrController is not null && _sim.TryRead(binding.OrController, out var orValue))
+                {
+                    simValue = haveFirst ? Math.Max(simValue, orValue) : orValue;
+                    haveFirst = true;
+                }
+
+                if (!haveFirst)
                     continue;
 
                 succeeded++;

@@ -234,6 +234,27 @@ public sealed class SimBridge
         return _lastReverser == 0;
     }
 
+    private bool _isolatedCached;
+    private long _isolatedReadAtMs = long.MinValue;
+
+    /// <summary>True when the sim says AWS or DSD is isolated (a listed controller reads 0). Read at most 4 times a second: over TSW's HTTP API each read is a request.</summary>
+    private bool AnySafetySystemIsolated()
+    {
+        if (_mapper.IsolatedWhenZero.Count == 0)
+            return false;
+
+        var now = _clock().ToUnixTimeMilliseconds();
+        if (now - _isolatedReadAtMs < 250)
+            return _isolatedCached;
+
+        _isolatedReadAtMs = now;
+        _isolatedCached = false;
+        foreach (var controller in _mapper.IsolatedWhenZero)
+            if (_sim.TryRead(controller, out var v) && v < 0.5)
+                _isolatedCached = true;
+        return _isolatedCached;
+    }
+
     /// <summary>Hazard flasher: about 1.5 flashes a second (333 ms on, 333 ms off).</summary>
     public static readonly TimeSpan HazardHalfPeriod = TimeSpan.FromMilliseconds(333);
 
@@ -270,7 +291,7 @@ public sealed class SimBridge
         // (Classic, from DVDIsolate) that mapping wins.
         // The hazard button latches and its lamp blinks while on, like the indicators. Nothing in the sim drives it.
         SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0 && HazardPhaseOn()));
-        SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && DeskOff()));
+        SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && (DeskOff() || AnySafetySystemIsolated())));
 
         if (_sim.IsConnected)
         {

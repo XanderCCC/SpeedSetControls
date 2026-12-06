@@ -49,7 +49,11 @@ public sealed class SimMapper
         Outputs = outputs;
         DialLights = config.DialLights;
         AlwaysOn = config.AlwaysOn;
+        IsolatedWhenZero = config.IsolatedWhenZero;
     }
+
+    /// <summary>Sim controllers that read 0 while a safety system is isolated.</summary>
+    public IReadOnlyList<string> IsolatedWhenZero { get; }
 
     /// <summary>Dial light rules from the mapping, or null.</summary>
     public DialLightsSpec? DialLights { get; }

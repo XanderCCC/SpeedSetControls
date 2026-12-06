@@ -1018,6 +1018,34 @@ public class SimBridgeTests
     }
 
     [Fact]
+    public void The_safety_isolated_lamp_lights_when_a_listed_isolation_reads_zero()
+    {
+        var sim = new FakeSim();
+        var panels = new RecordingPanels();
+        var now = DateTimeOffset.UtcNow;
+        var mapper = new SimMapper(PanelCatalogue.LoadDefault(), MappingConfig.FromJson(
+            """{ "mappings": [], "isolatedWhenZero": ["Aws", "Dsd"] }"""));
+        var bridge = new SimBridge(sim, mapper, panels, () => now);
+        int Last() => panels.Sent.LastOrDefault(x => x.Control == "LAMP_SAFETY_ISO").Value;
+
+        sim.Values["Aws"] = 1;
+        sim.Values["Dsd"] = 1;
+        bridge.HandlePanelInput("REVERSER", 2);
+        bridge.Tick();
+        Assert.Equal(0, Last());
+
+        sim.Values["Dsd"] = 0;
+        now += TimeSpan.FromMilliseconds(300);
+        bridge.Tick();
+        Assert.NotEqual(0, Last());
+
+        sim.Values["Dsd"] = 1;
+        now += TimeSpan.FromMilliseconds(300);
+        bridge.Tick();
+        Assert.Equal(0, Last());
+    }
+
+    [Fact]
     public void The_hazard_lamp_blinks_while_the_latching_hazard_switch_is_on()
     {
         var (bridge, _, panels, advance) = BuildRealism();

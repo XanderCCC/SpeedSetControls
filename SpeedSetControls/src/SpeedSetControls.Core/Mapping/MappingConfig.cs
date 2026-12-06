@@ -86,8 +86,10 @@ public sealed class MappingConfig
         IReadOnlyList<MappingEntry> entries,
         IReadOnlyList<UnmappedNote> unmapped,
         DialLightsSpec? dialLights = null,
-        IReadOnlyList<string>? alwaysOn = null)
+        IReadOnlyList<string>? alwaysOn = null,
+        IReadOnlyList<string>? isolatedWhenZero = null)
     {
+        IsolatedWhenZero = isolatedWhenZero ?? Array.Empty<string>();
         DialLights = dialLights;
         AlwaysOn = alwaysOn ?? Array.Empty<string>();
         PollHz = pollHz;
@@ -119,6 +121,9 @@ public sealed class MappingConfig
 
     /// <summary>Lamps the app keeps lit whenever the sim is connected, for signals the sim does not provide (the Line lamp in Classic).</summary>
     public IReadOnlyList<string> AlwaysOn { get; }
+
+    /// <summary>Sim controllers that read 0 while a safety system (AWS, DSD) is isolated. Any one of them lights the Safety systems isolated lamp, on top of the desk being off.</summary>
+    public IReadOnlyList<string> IsolatedWhenZero { get; }
 
     public static MappingConfig Load(string path) => FromJson(File.ReadAllText(path));
 
@@ -238,7 +243,8 @@ public sealed class MappingConfig
             if (!ProtocolParser.IsValidName(n))
                 throw new InvalidDataException($"alwaysOn: '{n}' is not a panel control name (A-Z, 0-9, _).");
 
-        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn);
+        return new MappingConfig(pollHz, dllPath, tswBaseUrl, tswKeyFile, entries, unmapped, dial, alwaysOn,
+            (file.IsolatedWhenZero ?? new List<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList());
     }
 
     /// <summary>
@@ -347,6 +353,7 @@ public sealed class MappingConfig
         public List<UnmappedModel>? Unmapped { get; set; }
         public DialLightsModel? DialLights { get; set; }
         public List<string>? AlwaysOn { get; set; }
+        public List<string>? IsolatedWhenZero { get; set; }
     }
 
     private sealed class DialLightsModel

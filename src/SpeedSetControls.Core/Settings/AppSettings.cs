@@ -32,7 +32,7 @@ public sealed class AppSettings
     public int Backend { get; set; } = 0;
 
     /// <summary>0 none, 1 emulator, 2 USB panels.</summary>
-    public int Panels { get; set; } = 1;
+    public int Panels { get; set; } = 2;
 
     public bool StartWithWindows { get; set; }
 

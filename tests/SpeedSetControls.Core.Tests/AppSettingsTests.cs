@@ -7,12 +7,12 @@ public class AppSettingsTests
     private static string TempFile() => Path.Combine(Path.GetTempPath(), "speedsetcontrols-tests-" + Guid.NewGuid().ToString("N"), "settings.json");
 
     [Fact]
-    public void Defaults_are_automatic_sim_and_emulator()
+    public void Defaults_are_automatic_sim_and_usb_panels()
     {
         var settings = AppSettings.Load(TempFile());
 
         Assert.Equal(0, settings.Backend);
-        Assert.Equal(1, settings.Panels);
+        Assert.Equal(2, settings.Panels);
         Assert.False(settings.DeveloperMode);
     }
 

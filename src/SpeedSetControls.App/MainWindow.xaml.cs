@@ -213,6 +213,10 @@ public partial class MainWindow : Window
         if (!engineer)
             PlugPanel.Visibility = Visibility.Collapsed;
         TestSimItem.Visibility = engineerOnly;
+        EmulatorItem.Visibility = engineerOnly;
+        EmulatorButton.Visibility = engineerOnly;
+        if (!engineer && PanelsBox.SelectedIndex == 1 && _manager is null)
+            PanelsBox.SelectedIndex = 2; // the on-screen emulator is for engineers; everyone else uses the USB panels
         if (!engineer && BackendBox.SelectedIndex == 3)
             BackendBox.SelectedIndex = 0; // the test sim is for engineers only
     }

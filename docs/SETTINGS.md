@@ -10,7 +10,7 @@ Nothing to set. When the app opens the desk turns on (panels open, self-test run
 
 - **Normal** (default): the driver view, Settings, and the Firmware tab for flashing the 375 firmware.
 - **Developer** (tick *Developer mode* in Settings > General, anyone can): live values, the log, Test page, Run self-test and Reload mapping.
-- **Engineer** (tick Developer mode, then enter the engineer code in the box that appears; Lock puts it back): everything else: Dump controllers, Full TSW dump, Record changes, the Debug window, Simulate plugging panels, the Test sim in the Simulator box, and the Firmware tab's Advanced options (DEV builds, your own `.hex`, the avrdude choice). The code only keeps clutter away from ordinary users; the source is public, so it is not a secret.
+- **Engineer** (tick Developer mode, then enter the engineer code in the box that appears; Lock puts it back): everything else: Dump controllers, Full TSW dump, Record changes, the Debug window, Simulate plugging panels, the panel emulator (the Emulator choice in the Panels box and Show emulator), the Test sim in the Simulator box, and the Firmware tab's Advanced options (DEV builds, your own `.hex`, the avrdude choice). The code only keeps clutter away from ordinary users; the source is public, so it is not a secret.
 
 ## Power button (top left of the main window)
 

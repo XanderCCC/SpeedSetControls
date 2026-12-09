@@ -60,7 +60,7 @@
             <TextBlock Text="Panels" VerticalAlignment="Center" Margin="18,0,8,0" />
             <ComboBox x:Name="PanelsBox" Width="120" SelectedIndex="0" VerticalAlignment="Center">
                 <ComboBoxItem Content="None" />
-                <ComboBoxItem Content="Emulator" />
+                <ComboBoxItem x:Name="EmulatorItem" Content="Emulator" Visibility="Collapsed" />
                 <ComboBoxItem Content="USB panels" />
             </ComboBox>
             <Button x:Name="EmulatorButton" Content="Show emulator" Margin="18,0,0,0" Padding="12,3"

@@ -23,6 +23,11 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 ### Firmware tab
 
+**Firmware on GitHub:** Check GitHub lists the `.hex` files attached to the project's releases (panel, real or bench, release, date,
+size, and whether it is already on this PC). Click one to download it into a `firmware` folder beside the exe and use it. Only
+github.com files named `*.hex` are accepted, and the download is checked for size and for looking like an Intel hex file.
+Files already downloaded keep working offline, and you can still browse for your own `.hex`.
+
 Pick the panel's normal COM port (the list shows which panel and firmware is online on each), a `.hex` file, and avrdude.exe
 (blank = the newest one in the Arduino IDE's `%LOCALAPPDATA%\Arduino15\packages\arduino\tools\avrdude`). Flash firmware asks
 for confirmation, warning first if the file is a bench build over real firmware (or the reverse) or is named for a different panel.

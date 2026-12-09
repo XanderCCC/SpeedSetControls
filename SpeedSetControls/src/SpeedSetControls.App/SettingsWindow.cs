@@ -467,7 +467,7 @@ public sealed partial class SettingsWindow : Window
         return row;
     }
 
-    private UIElement TextRow(string label, string value, Action<string> set, Browse browse, string? filter = null)
+    private UIElement TextRow(string label, string value, Action<string> set, Browse browse, string? filter = null, Action<Action<string>>? bind = null)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
@@ -522,6 +522,11 @@ public sealed partial class SettingsWindow : Window
             if (e.Key == System.Windows.Input.Key.Enter)
                 Commit();
         };
+        bind?.Invoke(text =>
+        {
+            box.Text = text;
+            value = text;
+        });
         row.Children.Add(box);
         panel.Children.Add(row);
         return panel;

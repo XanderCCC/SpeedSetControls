@@ -17,6 +17,16 @@ public sealed partial class SettingsWindow
     private TextBlock _flashAvrdudeNote = null!;
     private CancellationTokenSource? _flashCts;
     private bool _flashing;
+    private ListView _fwList = null!;
+    private TextBlock _fwStatus = null!;
+    private CheckBox _fwOnlyPanel = null!;
+    private Action<string>? _setHexBox;
+    private IReadOnlyList<FirmwareAsset> _fwAssets = Array.Empty<FirmwareAsset>();
+    private bool _fwBusy;
+
+    private static string FirmwareFolder => Path.Combine(AppContext.BaseDirectory, "firmware");
+
+    private sealed record FwRow(FirmwareAsset Asset, string Panel, string Kind, string Release, string Date, string Size, string OnPc);
 
     private void UpdateFirmwareTab()
     {
@@ -64,7 +74,35 @@ public sealed partial class SettingsWindow
         p.Children.Add(Note("Pick the port the panel normally uses (the one the app connects to), not a bootloader port."));
         RefreshFlashPorts();
 
-        p.Children.Add(TextRow("Firmware file (.hex)", _s.FlashHexPath, v => _s.FlashHexPath = v, Browse.File, "Firmware (*.hex)|*.hex|All files (*.*)|*.*"));
+        p.Children.Add(Heading("Firmware on GitHub"));
+        p.Children.Add(Note("The firmware files published with the project's releases. Click one to download it and use it."));
+        var fwButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        var fwRefresh = new Button { Content = "Check GitHub", Padding = new Thickness(12, 3, 12, 3) };
+        fwRefresh.Click += async (_, _) => await LoadFirmwareListAsync();
+        _fwOnlyPanel = new CheckBox { Content = "Only the selected panel's files", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
+        _fwOnlyPanel.Click += (_, _) => ShowFirmwareList();
+        _flashPort.SelectionChanged += (_, _) => ShowFirmwareList();
+        fwButtons.Children.Add(fwRefresh);
+        fwButtons.Children.Add(_fwOnlyPanel);
+        p.Children.Add(fwButtons);
+
+        var grid = new GridView();
+        void Col(string header, string path, double width) =>
+            grid.Columns.Add(new GridViewColumn { Header = header, Width = width, DisplayMemberBinding = new System.Windows.Data.Binding(path) });
+        Col("Panel", nameof(FwRow.Panel), 70);
+        Col("Type", nameof(FwRow.Kind), 60);
+        Col("Release", nameof(FwRow.Release), 110);
+        Col("Date", nameof(FwRow.Date), 90);
+        Col("Size", nameof(FwRow.Size), 60);
+        Col("On this PC", nameof(FwRow.OnPc), 80);
+        _fwList = new ListView { View = grid, Height = 170, Margin = new Thickness(0, 6, 0, 0), SelectionMode = SelectionMode.Single };
+        _fwList.SelectionChanged += async (_, _) => await UseSelectedFirmwareAsync();
+        p.Children.Add(_fwList);
+        _fwStatus = Note("Not checked yet.");
+        p.Children.Add(_fwStatus);
+
+        p.Children.Add(TextRow("Firmware file in use (.hex) - or browse for your own", _s.FlashHexPath, v => _s.FlashHexPath = v, Browse.File,
+            "Firmware (*.hex)|*.hex|All files (*.*)|*.*", set => _setHexBox = set));
         p.Children.Add(TextRow("avrdude.exe (blank = use the one from the Arduino IDE)", _s.FlashAvrdudePath, v =>
         {
             _s.FlashAvrdudePath = v;
@@ -89,6 +127,70 @@ public sealed partial class SettingsWindow
         };
         p.Children.Add(_flashLog);
         return p;
+    }
+
+    private async Task LoadFirmwareListAsync()
+    {
+        if (_fwBusy)
+            return;
+        _fwBusy = true;
+        _fwStatus.Text = "Checking GitHub...";
+        try
+        {
+            using var client = FirmwareCatalogue.CreateClient();
+            _fwAssets = await new FirmwareCatalogue(client).ListAsync();
+            ShowFirmwareList();
+        }
+        catch (Exception ex)
+        {
+            _fwStatus.Text = $"Could not reach GitHub ({ex.Message}). Files already downloaded still work; or browse for a .hex file.";
+        }
+        finally
+        {
+            _fwBusy = false;
+        }
+    }
+
+    private void ShowFirmwareList()
+    {
+        var panel = _fwOnlyPanel.IsChecked == true ? (_flashPort.SelectedItem as PortChoice)?.Module : null;
+        var rows = _fwAssets
+            .Where(a => panel is null || a.Panel is null || string.Equals(a.Panel, panel, StringComparison.OrdinalIgnoreCase))
+            .Select(a => new FwRow(a, a.Panel ?? "?", a.IsBench ? "Bench" : "Real", a.PreRelease ? a.Release + " (pre)" : a.Release,
+                a.Published?.ToLocalTime().ToString("d MMM yyyy") ?? "", $"{a.Size / 1024.0:0.#} KB",
+                FirmwareCatalogue.IsDownloaded(FirmwareFolder, a) ? "yes" : ""))
+            .ToList();
+
+        _fwList.ItemsSource = rows;
+        if (_fwAssets.Count > 0)
+            _fwStatus.Text = rows.Count == 0 ? "No firmware files for that panel in the latest releases." : $"{rows.Count} file(s). Click one to download and use it.";
+    }
+
+    private async Task UseSelectedFirmwareAsync()
+    {
+        if (_fwList.SelectedItem is not FwRow row || _fwBusy || _flashing)
+            return;
+
+        _fwBusy = true;
+        _fwStatus.Text = $"Downloading {row.Asset.FileName}...";
+        try
+        {
+            using var client = FirmwareCatalogue.CreateClient();
+            var path = await new FirmwareCatalogue(client).DownloadAsync(row.Asset, FirmwareFolder);
+            _s.FlashHexPath = path;
+            _setHexBox?.Invoke(path);
+            _host.Changed();
+            _fwStatus.Text = $"Using {row.Asset.FileName} ({row.Asset.Release}).";
+        }
+        catch (Exception ex)
+        {
+            _fwStatus.Text = $"Could not get that file: {ex.Message}";
+        }
+        finally
+        {
+            _fwBusy = false;
+            ShowFirmwareList();
+        }
     }
 
     private sealed record PortChoice(string Port, string Label, string? Module, string? Firmware);

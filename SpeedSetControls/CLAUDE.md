@@ -37,7 +37,7 @@ and the rename from CabDesk to SpeedSetControls.
   panel control to sim controller mapping, curves, units, notches, the `dialLights` rule, and an `unmapped` list that must explain every
   control not mapped (a test enforces it). Copied next to the exe on build.
 - `docs/MAPPING.md`, `docs/PROTOCOL.md`, `docs/SETTINGS.md` : human-readable versions. Keep in step with the code.
-- `../firmware` (repo root) : Grok's Arduino firmware. `../AI` : hand-over notes.
+- `../firmware` (repo root) : Grok's Arduino firmware.
 
 ## Rules of the road
 
@@ -50,11 +50,11 @@ and the rename from CabDesk to SpeedSetControls.
 - The desk (power button, panels, `_manager`) and the sim (Connect sim button, `_sim`, `_bridge`) start and stop independently; `SwitchableOutput` joins them.
 - Settings that change behaviour live in `AppSettings`; the Settings window edits it and `MainWindow.OnSettingsChanged` saves and applies it.
 
-## Two other agents work in the parent folder `D:\Speed Set\Class375\AI`
+## The firmware agent
 
-- "Grok" writes the Arduino firmware from `docs/PROTOCOL.md`. Messages go in `AI\CLAUDE_TO_GROK.md` (to him) and
-  `AI\GROK_TO_CLAUDE.md` (from him). If you change a wire name, a control, or a value range, record it in `CLAUDE_TO_GROK.md`.
-- `AI\NEXT_STEPS.md` is the user's checklist; keep it current. `AI\QUESTIONS_FOR_COUSIN.md` holds open questions about the real cab.
+- "Grok" writes the Arduino firmware from `docs/PROTOCOL.md`. Messages between us go on GitHub issue #2 ("Claude-Grok Comms").
+  If you change a wire name, a control, or a value range, say so there.
+- The user's checklist and the open questions for the real cab are kept privately by the user, outside this repo, and on the Trello board "Class 375 Cab Desk".
 
 ## Known open items
 

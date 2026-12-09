@@ -6,8 +6,6 @@ Firmware version: `0.1.0`. Protocol version: `1`.
 
 Pin numbers follow the Google Doc “375 Cab — Pin Map and Parts List”. Control *names* follow `panels.json` / `PROTOCOL.md`, even where those disagree with the real cab. Extra hardware is still wired, held off, and marked with `TODO` in the sketches. See [MISMATCHES.md](MISMATCHES.md).
 
-Do not put these files inside `SpeedSetControls\`. This folder sits beside it, at `D:\Speed Set\Class375\AI\firmware\`.
-
 ## Layout
 
 ```

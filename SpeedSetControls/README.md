@@ -89,4 +89,4 @@ dotnet run --project src/SpeedSetControls.App
 
 ## Open items
 
-See `../AI/NEXT_STEPS.md` and the Trello board for the live list. The main ones: handle notch and gauge end-stop calibration (need the real hardware), unconfirmed sim controls for some lamps and buttons, and the door and brake-hold behaviour to confirm with the real driver.
+See the Trello board "Class 375 Cab Desk" for the live list. The main ones: handle notch and gauge end-stop calibration (need the real hardware), unconfirmed sim controls for some lamps and buttons, and the door and brake-hold behaviour to confirm with the real driver.

@@ -37,7 +37,7 @@ and the rename from CabDesk to SpeedSetControls.
   panel control to sim controller mapping, curves, units, notches, the `dialLights` rule, and an `unmapped` list that must explain every
   control not mapped (a test enforces it). Copied next to the exe on build.
 - `docs/MAPPING.md`, `docs/PROTOCOL.md`, `docs/SETTINGS.md` : human-readable versions. Keep in step with the code.
-- `../firmware` (repo root) : Grok's Arduino firmware.
+- `firmware/` : Grok's Arduino firmware.
 
 ## Rules of the road
 
@@ -46,7 +46,7 @@ and the rename from CabDesk to SpeedSetControls.
 - Handle (`HANDLE`) is raw 0..1023 on the wire; the PC does all scaling and calibration through curves in the mapping file.
 - Gauges are sent as `G <control> 0..1000` (per-mille of full travel); curves in the mapping do the scaling.
 - Keep logic that can be tested in `SpeedSetControls.Core` with no UI and no threads where possible; add tests with every behaviour change.
-- No real panels exist yet. Everything has been tested with the emulator against the real sims.
+- Real panels work on the bench (buttons, lamps, handle pot); the full desk is not built yet. Everything else has been tested with the emulator against the real sims.
 - The desk (power button, panels, `_manager`) and the sim (Connect sim button, `_sim`, `_bridge`) start and stop independently; `SwitchableOutput` joins them.
 - Settings that change behaviour live in `AppSettings`; the Settings window edits it and `MainWindow.OnSettingsChanged` saves and applies it.
 

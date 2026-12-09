@@ -7,7 +7,7 @@ namespace SpeedSetControls.Core.Flashing;
 /// <summary>One firmware file attached to a GitHub release.</summary>
 public sealed record FirmwareAsset(string Release, DateTimeOffset? Published, bool PreRelease, string FileName, long Size, string Url)
 {
-    /// <summary>"LEFT", "CENTRE", "RIGHT", or null if the file name doesn't say.</summary>
+    /// <summary>"LEFT", "CENTRE", "RIGHT", "PBC", or null if the file name doesn't say.</summary>
     public string? Panel => FlashChecks.PanelInName(FileName);
 
     public bool IsBench => FlashChecks.IsBenchName(FileName);

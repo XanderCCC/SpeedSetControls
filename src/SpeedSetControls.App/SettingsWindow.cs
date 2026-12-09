@@ -103,7 +103,7 @@ public sealed partial class SettingsWindow : Window
     private StackPanel BuildGeneral()
     {
         var p = Page();
-        p.Children.Add(Note("Nothing to switch on: when the app opens the desk (your three panels) turns on and the app connects to the sim by itself. "
+        p.Children.Add(Note("Nothing to switch on: when the app opens the desk (your panels) turns on and the app connects to the sim by itself. "
             + "It reconnects if the sim closes or you change train. The power button turns the desk off and on again; Connect sim disconnects or reconnects the sim."));
 
         p.Children.Add(Heading("The app and Windows"));

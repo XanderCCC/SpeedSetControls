@@ -846,6 +846,7 @@ public partial class MainWindow : Window
     {
         ModuleId.Left => PlugLeft,
         ModuleId.Centre => PlugCentre,
+        ModuleId.Pbc => PlugPbc,
         _ => PlugRight,
     };
 
@@ -1296,6 +1297,7 @@ public partial class MainWindow : Window
         Set(ModuleId.Left, UnitLeft, UnitLeftText);
         Set(ModuleId.Centre, UnitCentre, UnitCentreText);
         Set(ModuleId.Right, UnitRight, UnitRightText);
+        Set(ModuleId.Pbc, UnitPbc, UnitPbcText);
     }
 
     private void UpdateStatus()

@@ -1,6 +1,6 @@
 # Speed Set Controls serial protocol — version 1
 
-How the PC app talks to the three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT). One protocol, one USB serial port per module. Everything is plain ASCII lines so you can test a module from any serial terminal.
+How the PC app talks to the four Arduino Pro Micro units (the desk panels LEFT, CENTRE, RIGHT and the driving controls unit PBC). One protocol, one USB serial port per module. Everything is plain ASCII lines so you can test a module from any serial terminal.
 
 The PC-side implementation is `src/SpeedSetControls.Core/Protocol/` (parser, formatter, message types, unit tests). If this document and the code disagree, that is a bug — fix one of them.
 
@@ -35,7 +35,7 @@ Integers are decimal, optional leading `-`, no decimal point. Control names are 
 
 | Line | Meaning |
 |---|---|
-| `ID <module> <firmware> <protocol>` | Identity. `<module>` is `LEFT`, `CENTRE` or `RIGHT`. `<firmware>` is a version string with no spaces (e.g. `0.1.0`). `<protocol>` is this document's version (`1`). |
+| `ID <module> <firmware> <protocol>` | Identity. `<module>` is `LEFT`, `CENTRE`, `RIGHT` or `PBC`. `<firmware>` is a version string with no spaces (e.g. `0.1.0`). `<protocol>` is this document's version (`1`). |
 | `I <control> <value>` | An input changed, or is being reported because of `SYNC`. |
 | `PONG` | Reply to `PING`. |
 | `ERR <code> [detail]` | The module rejected a command. See §6. |
@@ -121,10 +121,6 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 
 | Name | Kind | Values | Description |
 |---|---|---|---|
-| `MASTER_KEY` | Switch | 0 off, 1 on | Master key |
-| `REVERSER` | Selector | 0=OFF, 1=F, 2=N, 3=R | Reverser |
-| `HANDLE` | Analog | raw 0..1023 | Power/brake handle |
-| `BRAKE_HOLD` | Button | 0 released, 1 pressed | Brake hold |
 | `DS_DOOR_RELEASE` | Button | 0 released, 1 pressed | Door release (driver) |
 | `DS_ALL_RELEASE` | Button | 0 released, 1 pressed | All release (driver) |
 | `DS_SDO_RELEASE` | Button | 0 released, 1 pressed | SDO release (driver) |
@@ -197,6 +193,19 @@ Value ranges: Button/Switch `0..1`, Analog `0..1023`, LED `0..255`, Gauge `0..10
 | `LAMP_SM_DOOR_CLOSE` | Led | 0 off .. 255 full | Door close / interlock lamp (second man) |
 | `LAMP_HAZARD` | Led | 0 off .. 255 full | Hazard lights lamp (lit while the latching button is on; PC-driven) |
 
+### Driving controls (`PBC`)
+
+The power/brake handle, reverser, master key and brake hold, on their own unit so it can also be used without the desk. Inputs only (no lamps or gauges).
+
+**Inputs (module → PC, `I`)**
+
+| Name | Kind | Values | Description |
+|---|---|---|---|
+| `MASTER_KEY` | Switch | 0 off, 1 on | Master key |
+| `REVERSER` | Selector | 0=OFF, 1=F, 2=N, 3=R | Reverser |
+| `HANDLE` | Analog | raw 0..1023 | Power/brake handle |
+| `BRAKE_HOLD` | Button | 0 released, 1 pressed | Brake hold |
+
 ### Assumptions to check against your wiring
 
 These names and counts were guessed from your description. Change `panels.json` (and the firmware) if the real hardware differs:
@@ -208,7 +217,7 @@ These names and counts were guessed from your description. Change `panels.json` 
 - There is no emergency stop button and no fault acknowledge button on the desk (agreed 5 Dec); `LAMP_FAULT_ACK` stays as a lamp only. There is no speed set.
 - The AWS sunflower is driven as an on/off output (`SUNFLOWER`).
 
-To add a control: add an entry to `panels.json`, then handle the same name in the firmware. Names must be unique across all three modules.
+To add a control: add an entry to `panels.json`, then handle the same name in the firmware. Names must be unique across all four modules.
 
 ## 10. Example session
 

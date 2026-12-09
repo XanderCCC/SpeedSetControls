@@ -1,6 +1,6 @@
 # SpeedSetControls: project notes for Claude Code
 
-PC app for a home-built Class 375 Electrostar cab desk. Three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talk to this
+PC app for a home-built Class 375 Electrostar cab desk. Four Arduino Pro Micro units (panels LEFT, CENTRE, RIGHT and the PBC: handle, reverser, master key, brake hold) talk to this
 Windows app over USB serial; the app talks to Train Simulator Classic (RailDriver DLL) and Train Sim World (HTTP API).
 C#, .NET 8, WPF. App is x64 (raildriver64.dll).
 
@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 405 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 406 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt

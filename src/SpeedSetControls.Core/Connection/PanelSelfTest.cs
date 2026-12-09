@@ -36,6 +36,9 @@ public static class PanelSelfTest
         var lamps = controls.Where(c => c.Kind == ControlKind.Led).ToList();
         var gauges = controls.Where(c => c.Kind == ControlKind.Gauge).ToList();
 
+        if (lamps.Count == 0 && gauges.Count == 0)
+            return; // nothing to light or move (the PBC has only inputs), so nothing to wait for
+
         try
         {
             // 1. every lamp held on for two seconds, then released

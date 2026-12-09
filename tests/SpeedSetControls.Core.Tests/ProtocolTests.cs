@@ -183,6 +183,7 @@ public class ProtocolTests
     [InlineData("LEFT", ModuleId.Left)]
     [InlineData("CENTRE", ModuleId.Centre)]
     [InlineData("RIGHT", ModuleId.Right)]
+    [InlineData("PBC", ModuleId.Pbc)]
     public void Module_wire_names_round_trip(string wire, ModuleId id)
     {
         Assert.True(ModuleIdExtensions.TryParseWire(wire, out var parsed));

@@ -67,8 +67,8 @@ public class ConnectionTests
     public void Later_input_changes_arrive_as_input_messages()
     {
         var clock = new FakeClock();
-        var (host, device) = InMemoryTransport.CreatePair("left");
-        var module = new EmulatedModule(ModuleId.Left, Catalogue, device, clock.Get);
+        var (host, device) = InMemoryTransport.CreatePair("pbc");
+        var module = new EmulatedModule(ModuleId.Pbc, Catalogue, device, clock.Get);
         module.Start(runWatchdog: false);
         var link = new ModuleLink(host, Catalogue, null, clock.Get);
         var inputs = new List<InputMessage>();
@@ -85,8 +85,8 @@ public class ConnectionTests
     public void Traffic_reports_every_line_in_both_directions()
     {
         var clock = new FakeClock();
-        var (host, device) = InMemoryTransport.CreatePair("left");
-        var module = new EmulatedModule(ModuleId.Left, Catalogue, device, clock.Get);
+        var (host, device) = InMemoryTransport.CreatePair("pbc");
+        var module = new EmulatedModule(ModuleId.Pbc, Catalogue, device, clock.Get);
         module.Start(runWatchdog: false);
         var link = new ModuleLink(host, Catalogue, null, clock.Get);
         var traffic = new List<(bool Outgoing, string Line)>();
@@ -95,7 +95,7 @@ public class ConnectionTests
         link.Start();
 
         Assert.Contains((true, "WHO"), traffic);
-        Assert.Contains(traffic, t => !t.Outgoing && t.Line.StartsWith("ID LEFT ", StringComparison.Ordinal));
+        Assert.Contains(traffic, t => !t.Outgoing && t.Line.StartsWith("ID PBC ", StringComparison.Ordinal));
         Assert.Contains((true, "SYNC"), traffic);
         Assert.Contains(traffic, t => !t.Outgoing && t.Line.StartsWith("I MASTER_KEY ", StringComparison.Ordinal));
     }
@@ -173,7 +173,7 @@ public class ConnectionTests
     {
         var rig = new ManualRig();
         rig.Link.Start();
-        rig.Device.SendLine("ID LEFT 0.1.0 1");
+        rig.Device.SendLine("ID PBC 0.1.0 1");
         rig.Inputs.Clear();
 
         rig.Device.SendLine("I GAUGE_MR 1");   // a gauge on another panel
@@ -325,7 +325,7 @@ public class ConnectionTests
 
         Assert.Equal(0, rig.Module.GetValue("DRA")); // DRA out
 
-        var left = new EmuRig(ModuleId.Left);
+        var left = new EmuRig(ModuleId.Pbc);
         Assert.Equal(511, left.Module.GetValue("HANDLE")); // mid-travel = notch 0
         Assert.Equal(0, left.Module.GetValue("REVERSER"));  // OFF
     }
@@ -359,13 +359,14 @@ public class ConnectionTests
     }
 
     [Fact]
-    public void Manager_finds_all_three_panels_by_their_ID()
+    public void Manager_finds_all_four_units_by_their_ID()
     {
         var rig = new ManagerRig();
 
         rig.Add(ModuleId.Right);
         rig.Add(ModuleId.Left);
         rig.Add(ModuleId.Centre);
+        rig.Add(ModuleId.Pbc);
 
         Assert.All(rig.Manager.GetStatus(), s => Assert.True(s.Online));
     }
@@ -398,7 +399,7 @@ public class ConnectionTests
     public void Manager_forwards_panel_inputs_including_the_sync_replay()
     {
         var rig = new ManagerRig();
-        var left = rig.Add(ModuleId.Left);
+        var left = rig.Add(ModuleId.Pbc);
         Assert.Contains(rig.Inputs, i => i.Control == "HANDLE" && i.Value == 511);
         rig.Inputs.Clear();
 

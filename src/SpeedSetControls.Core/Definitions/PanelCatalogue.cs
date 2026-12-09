@@ -5,7 +5,7 @@ namespace SpeedSetControls.Core.Definitions;
 
 /// <summary>
 /// Every control on the desk, loaded from <c>panels.json</c>.
-/// Names are unique across all three modules.
+/// Names are unique across all four modules.
 /// </summary>
 public sealed class PanelCatalogue
 {
@@ -70,7 +70,7 @@ public sealed class PanelCatalogue
             if (!seen.Add(e.Name!))
                 throw new InvalidDataException($"{where}: duplicate control name.");
             if (!ModuleIdExtensions.TryParseWire(e.Module?.ToUpperInvariant(), out var module))
-                throw new InvalidDataException($"{where}: module must be LEFT, CENTRE or RIGHT.");
+                throw new InvalidDataException($"{where}: module must be LEFT, CENTRE, RIGHT or PBC.");
             if (e.Kind is null || !Enum.TryParse<ControlKind>(e.Kind, ignoreCase: true, out var kind)
                 || !Enum.IsDefined(kind))
                 throw new InvalidDataException($"{where}: unknown kind '{e.Kind}'.");

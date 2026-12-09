@@ -11,7 +11,7 @@ using SpeedSetControls.Core.Protocol;
 namespace SpeedSetControls.App;
 
 /// <summary>
-/// Clickable stand-in for the three panels. Hold a button with the mouse, flip switches, pick selector positions,
+/// Clickable stand-in for the panels (LEFT, CENTRE, RIGHT and PBC). Hold a button with the mouse, flip switches, pick selector positions,
 /// drag the handle; lamps light up and gauge bars move as the sim drives them. Built from panels.json, so it always
 /// matches the catalogue.
 /// </summary>
@@ -31,7 +31,7 @@ public partial class EmulatorWindow : Window
 
         foreach (var module in modules.OrderBy(m => m.Id))
         {
-            RootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(module.Id.ToWire() switch { "LEFT" => PanelWidthLeft, "CENTRE" => PanelWidthCentre, _ => PanelWidthRight }, GridUnitType.Star) });
+            RootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(module.Id.ToWire() switch { "LEFT" => PanelWidthLeft, "CENTRE" => PanelWidthCentre, "PBC" => PanelWidthPbc, _ => PanelWidthRight }, GridUnitType.Star) });
 
             var box = BuildModule(module);
             Grid.SetColumn(box, RootGrid.ColumnDefinitions.Count - 1);
@@ -56,7 +56,7 @@ public partial class EmulatorWindow : Window
     private Border BuildModule(EmulatedModule module)
     {
         var placed = new HashSet<string>(StringComparer.Ordinal);
-        var width = module.Id.ToWire() switch { "LEFT" => PanelWidthLeft, "CENTRE" => PanelWidthCentre, _ => PanelWidthRight };
+        var width = module.Id.ToWire() switch { "LEFT" => PanelWidthLeft, "CENTRE" => PanelWidthCentre, "PBC" => PanelWidthPbc, _ => PanelWidthRight };
 
         // The panel is laid out in the coordinates of the in-game photo, then the whole thing is scaled to fit the window.
         var canvas = new Canvas
@@ -130,7 +130,7 @@ public partial class EmulatorWindow : Window
     // ───────────── desk layout, after the in-game picture of the Class 375/3 cab (TSW) ─────────────
 
     // Panel sizes in the picture's pixels, so the positions below are the picture's own coordinates.
-    internal const double PanelWidthLeft = 575, PanelWidthCentre = 706, PanelWidthRight = 436;
+    internal const double PanelWidthLeft = 575, PanelWidthCentre = 706, PanelWidthRight = 436, PanelWidthPbc = 480;
 
     private static readonly Color PlateDark = Color.FromRgb(0x2A, 0x2A, 0x2A);
     private static readonly Color PlateYellow = Color.FromRgb(0xD8, 0xC6, 0x3A);
@@ -324,11 +324,6 @@ public partial class EmulatorWindow : Window
                     Cell("LAMP_MCB_VCB", "MCB/ADD", size: 46, width: 80),
                     Cell("LAMP_LINE", "Line", size: 46, width: 80)));
 
-                // Driving controls are not in the photo; kept on their own plate under the panel.
-                var driving = new StackPanel();
-                driving.Children.Add(RowOf(Cell("MASTER_KEY", "Master key", width: double.NaN), Cell("REVERSER", "Reverser", width: double.NaN), Cell("BRAKE_HOLD", "Brake hold", width: double.NaN)));
-                driving.Children.Add(Cell("HANDLE", "Power / brake handle", width: double.NaN));
-                Put(Plate(driving, "DRIVING", PlateDark), 60, 610);
                 break;
 
             case "CENTRE":
@@ -381,6 +376,15 @@ public partial class EmulatorWindow : Window
 
                 Plate1(X(1077), Y(487), 98, 123, Cell("LAMP_SAFETY_ISO", "SAFETY SYSTEMS\nISOLATED", size: 50, fontSize: 9.5, width: 92));
                 Plate1(X(1190), Y(478), 108, 122, Cell("AWS_RESET", "AWS RESET", size: 78, fontSize: 10, width: 100), null, 14);
+                break;
+
+            case "PBC":
+                // The driving controls (not in the in-game photo) on their own unit.
+                Screws(PanelWidthPbc);
+                var driving = new StackPanel();
+                driving.Children.Add(RowOf(Cell("MASTER_KEY", "Master key", width: double.NaN), Cell("REVERSER", "Reverser", width: double.NaN), Cell("BRAKE_HOLD", "Brake hold", width: double.NaN)));
+                driving.Children.Add(Cell("HANDLE", "Power / brake handle", width: double.NaN));
+                Put(Plate(driving, "PBC", PlateDark), 40, 60);
                 break;
 
             case "RIGHT":

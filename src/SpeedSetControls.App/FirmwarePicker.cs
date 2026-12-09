@@ -41,7 +41,7 @@ internal sealed class FirmwarePicker : StackPanel
     private sealed record Row(FirmwareAsset Asset, string Panel, string Type, string Release, string Date);
 
     /// <param name="filter">Which assets this list shows.</param>
-    /// <param name="panel">The panel of the selected port (LEFT, CENTRE, RIGHT), or null when unknown.</param>
+    /// <param name="panel">The panel of the selected port (LEFT, CENTRE, RIGHT, PBC), or null when unknown.</param>
     /// <param name="chosen">Called when a row is clicked. Nothing is downloaded until the flash starts.</param>
     /// <param name="emptyText">Shown when the filter leaves nothing.</param>
     public FirmwarePicker(Func<FirmwareAsset, bool> filter, Func<string?> panel, Action<FirmwareAsset> chosen, string emptyText)

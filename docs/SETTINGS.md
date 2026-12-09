@@ -25,7 +25,7 @@ One icon sits by the clock while the app runs: a **speedometer** badge for the d
 
 ## Panel boxes (under the status text)
 
-Three small boxes, LEFT, CENTRE and RIGHT, show which panels are connected: green when online, grey when not (all grey while the desk is off). Hover one for its port and firmware version.
+Four small boxes show which units are connected: LEFT, CENTRE and RIGHT in a row, with PBC (the handle, reverser, master key and brake hold unit) underneath LEFT: green when online, grey when not (all grey while the desk is off). Hover one for its port and firmware version.
 
 ## Settings window (Settings button)
 
@@ -63,7 +63,7 @@ The window position and size are remembered too.
 
 ## Notes
 
-- **Panels are found by name, not by port.** Each panel reports LEFT, CENTRE or RIGHT, so there is nothing to assign. (The settings file still has `AllowedPorts` and `IgnoredPorts` for restricting which ports the app opens, but they are not shown in the window.)
+- **Panels are found by name, not by port.** Each unit reports LEFT, CENTRE, RIGHT or PBC, so there is nothing to assign. (The settings file still has `AllowedPorts` and `IgnoredPorts` for restricting which ports the app opens, but they are not shown in the window.)
 - **Handle calibration.** Move the handle to a notch, press Learn, repeat for all nine (E, B3, B2, B1, Off, P1 to P4). Once all nine are set the handle snaps to the nearest learned notch and sends that notch's sim value from the mapping file. Fewer than nine means the straight-line curve is still used. Reverse only affects the straight line; learned notches already include the direction.
 - **Gauge needles.** Use the sliders on the Test page (Developer mode) to find the 0 to 1000 position where each needle sits on its printed zero and full-scale mark, then type them in. The sim's values are spread across exactly that span.
 - **Park at zero.** Disconnecting always sends lamps off and gauges to zero, so there is no setting for it.

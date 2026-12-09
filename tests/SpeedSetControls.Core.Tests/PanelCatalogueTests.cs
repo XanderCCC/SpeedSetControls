@@ -48,7 +48,7 @@ public class PanelCatalogueTests
         var handle = Catalogue.Find("HANDLE");
 
         Assert.NotNull(handle);
-        Assert.Equal(ModuleId.Left, handle!.Module);
+        Assert.Equal(ModuleId.Pbc, handle!.Module);
         Assert.Equal(ControlKind.Analog, handle.Kind);
         Assert.Equal(0, handle.Min);
         Assert.Equal(1023, handle.Max);

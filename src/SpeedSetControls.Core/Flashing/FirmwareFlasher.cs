@@ -260,10 +260,10 @@ public static partial class FlashChecks
         return null;
     }
 
-    /// <summary>"LEFT", "CENTRE" or "RIGHT" if the hex file's name says so.</summary>
+    /// <summary>"LEFT", "CENTRE", "RIGHT" or "PBC" if the hex file's name says so.</summary>
     public static string? PanelInName(string fileName)
     {
-        foreach (var name in new[] { "LEFT", "CENTRE", "CENTER", "RIGHT" })
+        foreach (var name in new[] { "LEFT", "CENTRE", "CENTER", "RIGHT", "PBC" })
         {
             if (fileName.Contains(name, StringComparison.OrdinalIgnoreCase))
                 return name == "CENTER" ? "CENTRE" : name;

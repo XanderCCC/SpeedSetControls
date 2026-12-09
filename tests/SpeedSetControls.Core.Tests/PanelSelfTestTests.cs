@@ -120,4 +120,22 @@ public class PanelSelfTestTests
         Assert.True(lamps.Count > 1);
         Assert.Equal(1, maxLitAtOnce);
     }
+
+    [Fact]
+    public async Task A_unit_with_no_lamps_or_gauges_is_left_alone_and_does_not_wait()
+    {
+        var output = new Recorder();
+        var delays = 0;
+
+        Task Count(TimeSpan _, CancellationToken __)
+        {
+            delays++;
+            return Task.CompletedTask;
+        }
+
+        await PanelSelfTest.RunAsync(Catalogue, output, ModuleId.Pbc, CancellationToken.None, Count);
+
+        Assert.Empty(output.Calls);
+        Assert.Equal(0, delays);
+    }
 }

@@ -2,7 +2,7 @@
 
 # Speed Set Controls
 
-A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels (LEFT, CENTRE, RIGHT) talking over USB to a Windows app (C# / .NET 8 / WPF, x64) that drives **Train Simulator Classic** (RailDriver DLL) and **Train Sim World** (HTTP API).
+A home-built **Class 375 Electrostar cab desk**: four Arduino Pro Micro units (panels LEFT, CENTRE, RIGHT and the driving controls unit PBC) talking over USB to a Windows app (C# / .NET 8 / WPF, x64) that drives **Train Simulator Classic** (RailDriver DLL) and **Train Sim World** (HTTP API).
 
 ```
  Arduino LEFT ─┐                                   ┌─ Test sim (fake, moves gauges and lamps)
@@ -16,7 +16,7 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 |---|---|
 | `src/`, `tests/`, `config/` | The Windows app, its tests, and the sim mapping files. |
 | `docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button). |
-| `firmware/` | Arduino firmware for the three panels, written against `PROTOCOL.md` v1. See `firmware/README.md` and `firmware/MISMATCHES.md`. |
+| `firmware/` | Arduino firmware for the panels, written against `PROTOCOL.md` v1. See `firmware/README.md` and `firmware/MISMATCHES.md`. |
 | `tools/` | Windows scripts to update, build, run and publish. |
 
 ## Where things stand

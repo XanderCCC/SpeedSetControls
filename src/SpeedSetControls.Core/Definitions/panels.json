@@ -2,10 +2,10 @@
   "_comment": "Single source of truth for every control on the desk. Names are used on the wire (see docs/PROTOCOL.md), in the emulator and in sim-mapping.json. Edit here when the hardware changes.",
   "controls": [
 
-    { "module": "LEFT", "name": "MASTER_KEY",     "kind": "Switch",   "label": "Master key" },
-    { "module": "LEFT", "name": "REVERSER",       "kind": "Selector", "label": "Reverser", "positions": ["OFF", "F", "N", "R"] },
-    { "module": "LEFT", "name": "HANDLE",         "kind": "Analog",   "label": "Power/brake handle" },
-    { "module": "LEFT", "name": "BRAKE_HOLD",     "kind": "Button",   "label": "Brake hold" },
+    { "module": "PBC", "name": "MASTER_KEY",     "kind": "Switch",   "label": "Master key" },
+    { "module": "PBC", "name": "REVERSER",       "kind": "Selector", "label": "Reverser", "positions": ["OFF", "F", "N", "R"] },
+    { "module": "PBC", "name": "HANDLE",         "kind": "Analog",   "label": "Power/brake handle" },
+    { "module": "PBC", "name": "BRAKE_HOLD",     "kind": "Button",   "label": "Brake hold" },
     { "module": "LEFT", "name": "DS_DOOR_RELEASE", "kind": "Button",  "label": "Door release (driver)" },
     { "module": "LEFT", "name": "DS_ALL_RELEASE",  "kind": "Button",  "label": "All release (driver)" },
     { "module": "LEFT", "name": "DS_SDO_RELEASE",  "kind": "Button",  "label": "SDO release (driver)" },

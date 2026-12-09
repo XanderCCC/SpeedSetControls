@@ -76,7 +76,7 @@ dotnet test tests/SpeedSetControls.Core.Tests
 dotnet run --project src/SpeedSetControls.App
 ```
 
-**Trying it against a sim:** start the sim and load a Class 375, run the app; the desk turns on and the sim is found and connected by itself. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option); the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
+**Trying it against a sim:** start the sim and load a Class 375, run the app; the desk turns on and the sim is found and connected by itself. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option); the app reads the key from Documents\My Games. In Developer mode, pick *Test sim* to see it work with no game running.
 
 ## Quick scripts (Windows)
 

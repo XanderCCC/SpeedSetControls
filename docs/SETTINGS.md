@@ -14,7 +14,7 @@ Nothing to set. When the app opens the desk turns on (panels open, self-test run
 
 ## Tray icons
 
-Two icons sit by the clock while the app runs: a **speedometer** for the desk (green = on, red = off) and a **socket-and-plug** for the sim (green = connected, red = not). Hover for the detail. Right-click either one for: Show window, Turn the desk on/off, Connect/Disconnect sim, Exit. Double-click shows the window. Minimising keeps the normal taskbar button too, and the window's X still does the safe shutdown.
+One icon sits by the clock while the app runs: a **speedometer** badge for the desk (green = on, red = off) with a **dot in the corner** for the sim (green = connected, red = not). Hover for both in words. Right-click it for: Show window, Turn the desk on/off, Connect/Disconnect sim, Exit. Double-click shows the window. Minimising keeps the normal taskbar button too, and the window's X still does the safe shutdown.
 
 ## Power button (top left of the main window)
 

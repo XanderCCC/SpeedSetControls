@@ -179,8 +179,8 @@ public partial class MainWindow : Window
         var deskOn = _manager is not null;
         var simOn = _sim is not null;
         var panelsOnline = _manager?.GetStatus().Count(s => s.Online) ?? 0;
-        var deskText = deskOn ? $"Desk: on, {panelsOnline} of 3 panels online" : "Desk: off";
-        var simText = simOn ? $"Sim: connected to {SimName}" : _autoPaused ? "Sim: not connected" : "Sim: waiting for a sim";
+        var deskText = deskOn ? $"Desk: on, {panelsOnline} of 3 panels" : "Desk: off";
+        var simText = simOn ? $"Sim: {SimName}" : _autoPaused ? "Sim: not connected" : "Sim: waiting for a sim";
         _tray.Update(deskOn, simOn, deskText, simText);
     }
 

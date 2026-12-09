@@ -6,59 +6,23 @@ using Forms = System.Windows.Forms;
 namespace SpeedSetControls.App;
 
 /// <summary>
-/// Two icons by the clock: a speedometer for the desk (the panels) and a socket-and-plug for the sim. Green = on or connected,
-/// red = off or not connected. Right-click gives the same controls as the main window; double-click shows the window.
-/// The icons are drawn here, so there are no image files.
+/// One icon by the clock: a speedometer badge for the desk (green = on, red = off) with a small dot in the corner for the sim
+/// (green = connected, red = not). Hover for both in words. Right-click gives the same controls as the main window; double-click
+/// shows the window. The icons are drawn here, so there are no image files.
 /// </summary>
 internal sealed class TrayStatus : IDisposable
 {
     private static readonly Color Green = Color.FromArgb(46, 160, 67);
     private static readonly Color Red = Color.FromArgb(204, 59, 59);
 
-    private readonly Forms.NotifyIcon _desk;
-    private readonly Forms.NotifyIcon _sim;
-    private readonly Icon _deskOn;
-    private readonly Icon _deskOff;
-    private readonly Icon _simOn;
-    private readonly Icon _simOff;
+    private readonly Forms.NotifyIcon _notify;
+    private readonly Icon[] _icons = new Icon[4]; // index = (desk on ? 2 : 0) + (sim on ? 1 : 0)
 
     public TrayStatus(Action show, Action toggleDesk, Action toggleSim, Action exit, Func<bool> deskIsOn, Func<bool> simIsOn)
     {
-        _deskOn = Draw(true, Green);
-        _deskOff = Draw(true, Red);
-        _simOn = Draw(false, Green);
-        _simOff = Draw(false, Red);
+        for (var i = 0; i < _icons.Length; i++)
+            _icons[i] = Draw(deskOn: i >= 2, simOn: i % 2 == 1);
 
-        _desk = Create(_deskOff, "Desk", show, toggleDesk, toggleSim, exit, deskIsOn, simIsOn);
-        _sim = Create(_simOff, "Sim", show, toggleDesk, toggleSim, exit, deskIsOn, simIsOn);
-    }
-
-    /// <summary>Shows the current state. The tooltip texts are cut to the 63 characters Windows allows.</summary>
-    public void Update(bool deskOn, bool simOn, string deskText, string simText)
-    {
-        _desk.Icon = deskOn ? _deskOn : _deskOff;
-        _desk.Text = Cut(deskText);
-        _sim.Icon = simOn ? _simOn : _simOff;
-        _sim.Text = Cut(simText);
-    }
-
-    public void Dispose()
-    {
-        _desk.Visible = false;
-        _sim.Visible = false;
-        _desk.Dispose();
-        _sim.Dispose();
-        _deskOn.Dispose();
-        _deskOff.Dispose();
-        _simOn.Dispose();
-        _simOff.Dispose();
-    }
-
-    private static string Cut(string text) => text.Length <= 63 ? text : text[..60] + "...";
-
-    private static Forms.NotifyIcon Create(Icon icon, string text, Action show, Action toggleDesk, Action toggleSim, Action exit,
-        Func<bool> deskIsOn, Func<bool> simIsOn)
-    {
         var showItem = new Forms.ToolStripMenuItem("Show window");
         showItem.Click += (_, _) => show();
         var deskItem = new Forms.ToolStripMenuItem("Turn the desk on");
@@ -76,39 +40,50 @@ internal sealed class TrayStatus : IDisposable
             simItem.Text = simIsOn() ? "Disconnect sim" : "Connect sim";
         };
 
-        var notify = new Forms.NotifyIcon { Icon = icon, Text = text, ContextMenuStrip = menu, Visible = true };
-        notify.DoubleClick += (_, _) => show();
-        return notify;
+        _notify = new Forms.NotifyIcon { Icon = _icons[0], Text = "Speed Set Controls", ContextMenuStrip = menu, Visible = true };
+        _notify.DoubleClick += (_, _) => show();
+    }
+
+    /// <summary>Shows the current state. The tooltip is cut to the 63 characters Windows allows.</summary>
+    public void Update(bool deskOn, bool simOn, string deskText, string simText)
+    {
+        _notify.Icon = _icons[(deskOn ? 2 : 0) + (simOn ? 1 : 0)];
+        var text = deskText + "\n" + simText;
+        _notify.Text = text.Length <= 63 ? text : text[..60] + "...";
+    }
+
+    public void Dispose()
+    {
+        _notify.Visible = false;
+        _notify.Dispose();
+        foreach (var icon in _icons)
+            icon.Dispose();
     }
 
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr handle);
 
-    // A round badge with a white speedometer (desk) or socket-and-plug (sim) on it.
-    private static Icon Draw(bool speedometer, Color background)
+    // A round badge (colour = desk) with a white speedometer, and a ringed dot in the corner (colour = sim).
+    private static Icon Draw(bool deskOn, bool simOn)
     {
         using var bitmap = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bitmap))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
-            using (var fill = new SolidBrush(background))
+            using (var fill = new SolidBrush(deskOn ? Green : Red))
                 g.FillEllipse(fill, 1, 1, 30, 30);
 
-            using var pen = new Pen(Color.White, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            using var brush = new SolidBrush(Color.White);
-            if (speedometer)
+            using (var pen = new Pen(Color.White, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
-                g.DrawArc(pen, 6, 8, 20, 20, 180, 180); // the dial
-                g.DrawLine(pen, 16, 19, 22, 12);         // the needle
+                g.DrawArc(pen, 5, 6, 20, 20, 180, 180); // the dial
+                g.DrawLine(pen, 15, 17, 21, 10);         // the needle
             }
-            else
-            {
-                g.FillRectangle(brush, 10, 12, 12, 8);   // the plug body
-                g.DrawLine(pen, 13, 6, 13, 12);          // the pins
-                g.DrawLine(pen, 19, 6, 19, 12);
-                g.DrawLine(pen, 16, 20, 16, 26);         // the cord
-            }
+
+            using (var ring = new SolidBrush(Color.White))
+                g.FillEllipse(ring, 15, 15, 17, 17);
+            using (var dot = new SolidBrush(simOn ? Green : Red))
+                g.FillEllipse(dot, 18, 18, 11, 11);
         }
 
         var handle = bitmap.GetHicon();

@@ -1,4 +1,7 @@
 // Class 375 cab — LEFT module (desk left plate + motion module).
+// 0.2.0 (5 Dec 2026): agreed controls list (no speed-set work here). The white
+// button next to the Line lamp is not an MCB/VCB input: Line/MCB-VCB are lamps
+// only. LAMP_MCB_VCB is unchanged. 165 #2 bit 5 stays spare.
 // Arduino Pro Micro / Leonardo (ATmega32U4), PROTOCOL.md v1.
 //
 // Pin assignments from "375 Cab — Pin Map and Parts List".
@@ -11,6 +14,8 @@
 #include <CabShift.h>
 #include <CabDebounce.h>
 #include <avr/pgmspace.h>
+
+static const char kFwVersion[] = "0.2.0";  // shown in the ID line
 
 static const uint8_t PIN_165_PL   = 2;
 static const uint8_t PIN_165_CP   = 3;
@@ -235,7 +240,7 @@ void setup() {
     handleHist_[i] = analogRead(PIN_HANDLE);
   }
 
-  proto.begin("LEFT", &kHandlers);
+  proto.begin("LEFT", &kHandlers, kFwVersion);
   proto.sendId();
 }
 

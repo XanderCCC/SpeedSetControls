@@ -1,7 +1,9 @@
 #include "CabProtocol.h"
 
-void CabProtocol::begin(const char *moduleName, const CabHandlers *handlers) {
+void CabProtocol::begin(const char *moduleName, const CabHandlers *handlers,
+                        const char *fwVersion) {
   module_ = moduleName;
+  fwVersion_ = fwVersion;
   handlers_ = handlers;
   length_ = 0;
   overflow_ = false;
@@ -216,7 +218,13 @@ void CabProtocol::onFailSafe() {
 void CabProtocol::sendId() {
   Serial.print(F("ID "));
   Serial.print(module_);
-  Serial.print(F(" " CAB_FW_VERSION " "));
+  Serial.print(' ');
+  if (fwVersion_) {
+    Serial.print(fwVersion_);
+  } else {
+    Serial.print(F(CAB_FW_VERSION));
+  }
+  Serial.print(' ');
   Serial.print(CAB_PROTOCOL_VERSION);
   Serial.print('\n');
 }

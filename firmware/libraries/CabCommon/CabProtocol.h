@@ -4,7 +4,9 @@
 
 #include <Arduino.h>
 
+#ifndef CAB_FW_VERSION
 #define CAB_FW_VERSION        "0.1.0"
+#endif
 #define CAB_PROTOCOL_VERSION  1
 #define CAB_LINE_MAX          96
 #define CAB_DEBOUNCE_MS       10
@@ -30,7 +32,9 @@ struct CabHandlers {
 
 class CabProtocol {
  public:
-  void begin(const char *moduleName, const CabHandlers *handlers);
+  // fwVersion (optional, must outlive the object) overrides CAB_FW_VERSION in the ID line.
+  void begin(const char *moduleName, const CabHandlers *handlers,
+             const char *fwVersion = nullptr);
 
   // Call from loop(). Reads serial, dispatches commands, watches the
   // 3 s PC-silence fail-safe, and re-announces ID when the USB port opens.
@@ -59,6 +63,7 @@ class CabProtocol {
   static bool validName(const char *s);
 
   const char *module_;
+  const char *fwVersion_;
   const CabHandlers *handlers_;
   char line_[CAB_LINE_MAX + 1];
   uint8_t length_;

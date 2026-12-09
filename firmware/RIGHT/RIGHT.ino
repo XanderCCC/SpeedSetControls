@@ -1,6 +1,10 @@
 // Class 375 cab — RIGHT module (right-side door cluster, uncouple, horn,
-// wipers, pillar emergency stop). Arduino Pro Micro / Leonardo (ATmega32U4),
+// wipers, hazard, wash). Arduino Pro Micro / Leonardo (ATmega32U4),
 // PROTOCOL.md v1. Direct pins, no shift registers.
+//
+// 0.2.0 (5 Dec 2026): agreed controls list. EMERGENCY_STOP removed (not on the
+// desk). Adds LAMP_HAZARD (D16): the hazard button is latching and lit; HAZARD_BTN
+// stays a raw button, the PC decides latch/toggle and drives the lamp.
 //
 // The SM_* door cluster is the right-side door buttons (names unchanged).
 // Buttons are reported raw; the PC applies the hold-Door-Release-then-press
@@ -11,7 +15,9 @@
 #include <CabDebounce.h>
 #include <avr/pgmspace.h>
 
-// Inputs (active low except EMG, which is NC-to-GND: HIGH = emergency).
+static const char kFwVersion[] = "0.2.0";  // shown in the ID line
+
+// Inputs (all active low, INPUT_PULLUP, switch to GND).
 static const uint8_t PIN_DOOR_RELEASE = 2;   // physical: Door Release (SM)
 static const uint8_t PIN_ALL_RELEASE  = 3;   // physical: All Release (SM)
 static const uint8_t PIN_SDO_RELEASE  = A0;  // SDO Release (SM), spare pin A0/D18
@@ -24,12 +30,12 @@ static const uint8_t PIN_WIPER_SLOW   = 9;
 static const uint8_t PIN_WIPER_INT    = 10;
 static const uint8_t PIN_HAZARD       = A1;  // Hazard lights, raw button
 static const uint8_t PIN_WASH         = A2;  // Wash, momentary
-static const uint8_t PIN_EMG          = 14;
+// D14 is spare (was the emergency stop).
 
-// Lamp outputs. D16 and D0 are unused: the red release-button lamps are
-// wired through the button contacts, so they are held LOW.
+// Lamp outputs. D0 is unused: the red release-button lamps are wired through
+// the button contacts, so it is held LOW. D16 is the hazard lamp.
 static const uint8_t PIN_LAMP_DOORS_OPEN = 15;
-static const uint8_t PIN_LAMP_DR         = 16;  // unused
+static const uint8_t PIN_LAMP_HAZARD     = 16;
 static const uint8_t PIN_LAMP_AR         = 0;   // unused
 static const uint8_t PIN_LAMP_CLOSE      = 1;
 
@@ -44,7 +50,6 @@ static const char kNHazard[] PROGMEM    = "HAZARD_BTN";
 static const char kNWash[] PROGMEM      = "WASH_BTN";
 static const char kNHorn[] PROGMEM      = "HORN";
 static const char kNWiper[] PROGMEM     = "WIPER";
-static const char kNEmg[] PROGMEM       = "EMERGENCY_STOP";
 
 enum {
   IN_SM_RELEASE = 0,
@@ -69,7 +74,6 @@ static CabDebounce debHornLow;
 static CabDebounce debWiperInt;
 static CabDebounce debWiperSlow;
 static CabDebounce debWiperFast;
-static CabDebounce debEmg;
 static int8_t horn_ = 0;   // 0=CENTRE, 1=UP, 2=DOWN
 static int8_t wiper_ = 0;  // 0=OFF, 1=INT, 2=SLOW, 3=FAST
 
@@ -79,10 +83,12 @@ struct LampEntry {
 };
 static const char kLSmOpen[] PROGMEM  = "LAMP_SM_DOORS_OPEN";
 static const char kLSmClose[] PROGMEM = "LAMP_SM_DOOR_CLOSE";
+static const char kLHazard[] PROGMEM  = "LAMP_HAZARD";
 
 static const LampEntry kLamps[] PROGMEM = {
     {kLSmOpen, PIN_LAMP_DOORS_OPEN},
     {kLSmClose, PIN_LAMP_CLOSE},
+    {kLHazard, PIN_LAMP_HAZARD},
 };
 
 static const char *nameAt(const char *const *table, uint8_t i) {
@@ -92,10 +98,6 @@ static const char *nameAt(const char *const *table, uint8_t i) {
 static uint8_t readActiveLow(uint8_t pin) {
   return digitalRead(pin) == LOW ? 1 : 0;
 }
-
-// EMG: NC contact to GND, pull-up. Closed (not pressed) reads LOW = safe 0.
-// Open (pressed or broken wire) reads HIGH = emergency 1.
-static uint8_t readEmg() { return digitalRead(PIN_EMG) == HIGH ? 1 : 0; }
 
 static bool setLamp(const char *name, int value) {
   const uint8_t n = sizeof(kLamps) / sizeof(kLamps[0]);
@@ -116,7 +118,7 @@ static void reportAll();
 
 static void allOff() {
   digitalWrite(PIN_LAMP_DOORS_OPEN, LOW);
-  digitalWrite(PIN_LAMP_DR, LOW);
+  digitalWrite(PIN_LAMP_HAZARD, LOW);
   digitalWrite(PIN_LAMP_AR, LOW);
   digitalWrite(PIN_LAMP_CLOSE, LOW);
 }
@@ -172,11 +174,6 @@ static void sampleInputs(bool forceReport) {
   } else if (forceReport) {
     proto.sendI_P(kNWiper, wiper_);
   }
-
-  const bool emgChanged = debEmg.update(readEmg());
-  if (forceReport || emgChanged) {
-    proto.sendI_P(kNEmg, debEmg.stable);
-  }
 }
 
 static void reportAll() { sampleInputs(true); }
@@ -185,13 +182,12 @@ void setup() {
   const uint8_t inputs[] = {
       PIN_DOOR_RELEASE, PIN_ALL_RELEASE, PIN_SDO_RELEASE, PIN_DOOR_CLOSE,
       PIN_UNCOUPLE,     PIN_HAZARD,      PIN_WASH,        PIN_HORN_HIGH,
-      PIN_HORN_LOW,     PIN_WIPER_FAST,  PIN_WIPER_SLOW,  PIN_WIPER_INT,
-      PIN_EMG};
+      PIN_HORN_LOW,     PIN_WIPER_FAST,  PIN_WIPER_SLOW,  PIN_WIPER_INT};
   for (uint8_t i = 0; i < sizeof(inputs); i++) {
     pinMode(inputs[i], INPUT_PULLUP);
   }
 
-  const uint8_t lamps[] = {PIN_LAMP_DOORS_OPEN, PIN_LAMP_DR, PIN_LAMP_AR,
+  const uint8_t lamps[] = {PIN_LAMP_DOORS_OPEN, PIN_LAMP_HAZARD, PIN_LAMP_AR,
                            PIN_LAMP_CLOSE};
   for (uint8_t i = 0; i < sizeof(lamps); i++) {
     pinMode(lamps[i], OUTPUT);
@@ -224,9 +220,7 @@ void setup() {
     wiper_ = 0;
   }
 
-  debEmg.init(readEmg());
-
-  proto.begin("RIGHT", &kHandlers);
+  proto.begin("RIGHT", &kHandlers, kFwVersion);
   proto.sendId();
 }
 

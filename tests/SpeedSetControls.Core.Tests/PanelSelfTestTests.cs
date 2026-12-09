@@ -90,4 +90,34 @@ public class PanelSelfTestTests
         var heldOn = output.Calls.Take(firstDelayAt).Where(c => c.Value > 0).Select(c => c.Control).ToHashSet();
         Assert.True(lamps.SetEquals(heldOn));
     }
+
+    [Fact]
+    public async Task Lamps_sweep_one_at_a_time_after_the_hold()
+    {
+        var output = new Recorder();
+        var delays = 0;
+        var sweepStart = 0;
+
+        Task Capture(TimeSpan _, CancellationToken __)
+        {
+            delays++;
+            if (delays == 2)
+                sweepStart = output.Calls.Count; // after hold (1) and the short pause (2)
+            return Task.CompletedTask;
+        }
+
+        await PanelSelfTest.RunAsync(Catalogue, output, ModuleId.Centre, CancellationToken.None, Capture);
+
+        var lamps = Catalogue.Controls.Where(c => c.Kind == ControlKind.Led && c.Module == ModuleId.Centre).ToList();
+        var lit = new HashSet<string>();
+        var maxLitAtOnce = 0;
+        foreach (var call in output.Calls.Skip(sweepStart).Take((lamps.Count * 2 - 1) * 2))
+        {
+            if (call.Value > 0) lit.Add(call.Control); else lit.Remove(call.Control);
+            maxLitAtOnce = Math.Max(maxLitAtOnce, lit.Count);
+        }
+
+        Assert.True(lamps.Count > 1);
+        Assert.Equal(1, maxLitAtOnce);
+    }
 }

@@ -31,7 +31,7 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 - **The sim** is found and connected by itself when the app opens (Automatic spots whether Train Simulator Classic or Train Sim World is running), and reconnects if it drops or the train changes. **Connect sim** is only there to disconnect it (and connect again). The log says when a panel goes offline.
 - **Tray icon** by the clock: a speedometer for the desk with a corner dot for the sim, green or red, with a right-click menu.
 - **Panel emulator** (engineer tool) that looks like the real panels and speaks the real protocol, so everything runs without hardware.
-- **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
+- **Panel self-test** when USB panels connect: lamps held on, a lamp sweep, then slow gauge sweeps.
 - **Settings window** (General, Simulator, Panels and lights, Calibration, Realism, Logs, Firmware): sim connection and mapping choice, door hold time, dial lights, lamp brightness, handle notch learning, gauge end stops, startup options, realism options, log folder. See `docs/SETTINGS.md`.
 - **Developer mode** (a tick box in Settings > General): live values, log, test page, self-test. An **engineer code** unlocks the deepest tools (controller and TSW dumps, change recording, debug window, panel emulator and plug simulation, test sim, firmware Advanced options). See `docs/SETTINGS.md`.
 - **Train changes in TSW:** if every mapped control stops answering (new train, or you left the cab) the app disconnects, reconnects and picks the mapping that suits the new train. Mappings are per train family (375, 378, 387) and picked automatically.

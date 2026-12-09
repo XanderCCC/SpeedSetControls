@@ -5,13 +5,13 @@ using SpeedSetControls.Core.Protocol;
 namespace SpeedSetControls.Core.Connection;
 
 /// <summary>
-/// Power-on style check of the desk's outputs: every lamp is held on for two seconds, released, then blinks a few
-/// times; then every gauge makes slow full sweeps of its range. Everything ends at zero.
+/// Power-on style check of the desk's outputs: every lamp is held on for two seconds, released, then a single lamp
+/// runs along the list and back; then every gauge makes slow full sweeps of its range. Everything ends at zero.
 /// </summary>
 public static class PanelSelfTest
 {
     private static readonly TimeSpan HoldLamps = TimeSpan.FromSeconds(2);
-    private const int BlinkCount = 3;
+    private static readonly TimeSpan ChaseStep = TimeSpan.FromMilliseconds(60);
     private const int SweepCount = 2;
     private const int SweepSteps = 50;
     private static readonly TimeSpan SweepStep = TimeSpan.FromMilliseconds(70); // 50 steps = 3.5 s each way
@@ -47,16 +47,16 @@ public static class PanelSelfTest
                 output.SetOutput(lamp.Name, lamp.Min);
             await delay(TimeSpan.FromMilliseconds(500), cancellationToken);
 
-            // 2. all lamps blink together
-            for (var i = 0; i < BlinkCount; i++)
+            // 2. lamp sweep: one lamp at a time, out along the list and back again
+            var order = lamps.Concat(Enumerable.Reverse(lamps).Skip(1)).ToList();
+            foreach (var lamp in order)
             {
-                foreach (var lamp in lamps)
-                    output.SetOutput(lamp.Name, lamp.Max);
-                await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
-                foreach (var lamp in lamps)
-                    output.SetOutput(lamp.Name, lamp.Min);
-                await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
+                output.SetOutput(lamp.Name, lamp.Max);
+                await delay(ChaseStep, cancellationToken);
+                output.SetOutput(lamp.Name, lamp.Min);
             }
+
+            await delay(TimeSpan.FromMilliseconds(300), cancellationToken);
 
             // 3. gauges: slow full sweeps, up to full scale and back to zero, together
             for (var sweep = 0; sweep < SweepCount; sweep++)

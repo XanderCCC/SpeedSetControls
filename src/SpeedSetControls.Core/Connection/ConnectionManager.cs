@@ -214,7 +214,16 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
                     link.Send(new GaugeCommand(gauge.Name, 0));
             }
 
-            link.Dispose();
+        }
+
+        // Close every port at the same time, and wait only a short while: a panel that was unplugged can be slow to close.
+        try
+        {
+            Task.WaitAll(links.Select(l => Task.Run(l.Dispose)).ToArray(), TimeSpan.FromSeconds(2));
+        }
+        catch
+        {
+            // a failed close is not worth stopping for
         }
 
         StatusChanged?.Invoke();

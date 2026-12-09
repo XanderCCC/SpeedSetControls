@@ -736,7 +736,7 @@ public partial class MainWindow : Window
         RememberWindowPlacement();
         _autoTimer.Stop();
         _autoPaused = true;
-        StopPanels();
+        StopPanels(waitForClose: true);
         _recordTimer.Stop();
         _uiTimer.Stop();
         _cts?.Cancel();
@@ -1244,10 +1244,21 @@ public partial class MainWindow : Window
         manager.Start();
     }
 
-    private void StopPanels()
+    private void StopPanels(bool waitForClose = false)
     {
-        _manager?.Shutdown();
+        // Shut the panels down on another thread: with the desk unplugged, writes and port closes can be slow, and the
+        // window must never freeze waiting for them. At exit we wait a few seconds so lamps and needles still get zeroed.
+        var manager = _manager;
         _manager = null;
+        if (manager is not null)
+        {
+            var closing = Task.Run(() =>
+            {
+                try { manager.Shutdown(); } catch { /* nothing more to do */ }
+            });
+            if (waitForClose)
+                closing.Wait(TimeSpan.FromSeconds(3));
+        }
 
         foreach (var module in _emuModules)
             module.Dispose();

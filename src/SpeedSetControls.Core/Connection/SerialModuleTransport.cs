@@ -35,7 +35,7 @@ public sealed class SerialModuleTransport : IModuleTransport
             DtrEnable = true,
             RtsEnable = true,
             ReadTimeout = 500,
-            WriteTimeout = 500,
+            WriteTimeout = 250,
             Encoding = Encoding.ASCII,
             NewLine = "\n"
         };
@@ -81,18 +81,35 @@ public sealed class SerialModuleTransport : IModuleTransport
 
         Interlocked.Exchange(ref _closedRaised, 1); // our own close is not a "lost connection"
         port.DataReceived -= OnDataReceived;
-        try
-        {
-            if (port.IsOpen)
-                port.Close();
-        }
-        catch
-        {
-            // already gone
-        }
 
-        port.Dispose();
+        // Closing a port whose USB device has just been unplugged can hang, and closing it from inside its own DataReceived
+        // handler deadlocks outright. So close on another thread and wait only a moment: the caller (which may be the screen)
+        // never freezes, and a close that is stuck is simply left to finish by itself.
+        var closer = Task.Run(() =>
+        {
+            try
+            {
+                if (port.IsOpen)
+                    port.Close();
+            }
+            catch
+            {
+                // already gone
+            }
+
+            try
+            {
+                port.Dispose();
+            }
+            catch
+            {
+                // already gone
+            }
+        });
+        closer.Wait(CloseWait);
     }
+
+    private static readonly TimeSpan CloseWait = TimeSpan.FromMilliseconds(700);
 
     public void Dispose() => Close();
 

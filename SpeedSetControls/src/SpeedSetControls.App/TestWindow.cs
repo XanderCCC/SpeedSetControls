@@ -17,7 +17,7 @@ public sealed class TestWindow : Window
     private readonly ConnectionManager _manager;
     private readonly Dictionary<string, Action<int>> _inputViews = new();
     private readonly Dictionary<string, Slider> _sliders = new();
-    private readonly Dictionary<string, CheckBox> _lampBoxes = new();
+    private readonly Dictionary<string, System.Windows.Controls.Primitives.ToggleButton> _lampBoxes = new();
     private readonly Dictionary<ModuleId, (System.Windows.Shapes.Ellipse Dot, TextBlock Text)> _health = new();
     private readonly System.Windows.Threading.DispatcherTimer _healthTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
@@ -128,9 +128,16 @@ public sealed class TestWindow : Window
         if (control.Kind == ControlKind.Led)
         {
             // Lamps are just on or off here; brightness comes from the sim and the settings.
-            var box = new CheckBox { Content = "On", VerticalAlignment = VerticalAlignment.Center };
-            box.Checked += (_, _) => _manager.SetOutput(control.Name, control.Max);
-            box.Unchecked += (_, _) => _manager.SetOutput(control.Name, control.Min);
+            var box = new System.Windows.Controls.Primitives.ToggleButton
+            {
+                Content = "Off",
+                Width = 70,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(8, 2, 8, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            box.Checked += (_, _) => { box.Content = "On"; _manager.SetOutput(control.Name, control.Max); };
+            box.Unchecked += (_, _) => { box.Content = "Off"; _manager.SetOutput(control.Name, control.Min); };
             _lampBoxes[control.Name] = box;
             Grid.SetColumn(box, 1);
             grid.Children.Add(box);

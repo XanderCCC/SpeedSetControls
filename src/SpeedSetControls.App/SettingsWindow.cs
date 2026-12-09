@@ -130,7 +130,6 @@ public sealed partial class SettingsWindow : Window
                 UpdateFirmwareTab();
             }));
         p.Children.Add(engineerRow);
-        p.Children.Add(connectOnLaunch);
 
         p.Children.Add(Heading("Everything"));
         var reset = new Button { Content = "Restore all defaults", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };

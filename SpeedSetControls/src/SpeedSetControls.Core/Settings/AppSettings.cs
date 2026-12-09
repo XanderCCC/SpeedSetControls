@@ -98,9 +98,6 @@ public sealed class AppSettings
     /// <summary>Never open these COM ports (comma separated).</summary>
     public string IgnoredPorts { get; set; } = "";
 
-    /// <summary>A panel that is silent this long is shown as offline.</summary>
-    public int LinkTimeoutSeconds { get; set; } = 3;
-
     /// <summary>How long Door Release and the release button must be held together.</summary>
     public int DoorHoldMs { get; set; } = 1000;
 
@@ -139,9 +136,6 @@ public sealed class AppSettings
     /// <summary>The last firmware .hex chosen on the Firmware tab.</summary>
     public string FlashHexPath { get; set; } = "";
 
-    /// <summary>How many log files to keep.</summary>
-    public int LogKeepFiles { get; set; } = 20;
-
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>Reads the file. A missing, unreadable or damaged file gives the defaults; it never throws.</summary>
@@ -168,10 +162,8 @@ public sealed class AppSettings
         Backend = Math.Clamp(Backend, 0, 2);
         Panels = Math.Clamp(Panels, 0, 2);
         LampBrightness = Math.Clamp(LampBrightness, 0, 100);
-        LinkTimeoutSeconds = Math.Clamp(LinkTimeoutSeconds, 2, 30);
         DoorHoldMs = Math.Clamp(DoorHoldMs, 0, 5000);
         HandleDeadband = Math.Clamp(HandleDeadband, 0, 100);
-        LogKeepFiles = Math.Clamp(LogKeepFiles, 1, 200);
         BrakeHoldLimitMph = Math.Clamp(double.IsFinite(BrakeHoldLimitMph) ? BrakeHoldLimitMph : 3.0, 0.5, 20);
         BrakeGaugeApplySeconds = ClampSeconds(BrakeGaugeApplySeconds, 3.0);
         BrakeGaugeReleaseSeconds = ClampSeconds(BrakeGaugeReleaseSeconds, 5.0);

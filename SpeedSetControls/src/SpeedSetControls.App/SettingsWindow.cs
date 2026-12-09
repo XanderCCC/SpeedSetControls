@@ -107,9 +107,6 @@ public sealed partial class SettingsWindow : Window
         p.Children.Add(Box("Connect automatically", _s.AutoConnect,
             "Keeps trying in the background until the sim is up, and reconnects if the connection drops.",
             v => _s.AutoConnect = v));
-        p.Children.Add(Box("Connect to the sim when the app starts", _s.ConnectOnLaunch,
-            "Presses Connect (the sim) for you at launch. Off by default, so the app always starts disconnected.",
-            v => _s.ConnectOnLaunch = v));
         p.Children.Add(Box("Start the desk when the app starts", _s.StartDeskOnLaunch,
             "Presses the power button for you at launch: opens the panels and runs the self-test. Independent of the sim.",
             v => _s.StartDeskOnLaunch = v));
@@ -127,13 +124,19 @@ public sealed partial class SettingsWindow : Window
             v => _s.CloseAfterShutdown = v));
 
         p.Children.Add(Heading("Developer"));
+        var connectOnLaunch = Box("Connect to the sim when the app starts", _s.ConnectOnLaunch,
+            "Presses Connect (the sim) for you at launch. Off by default, so the app always starts disconnected.",
+            v => _s.ConnectOnLaunch = v);
+        connectOnLaunch.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
         p.Children.Add(Box("Developer mode", _s.DeveloperMode,
             "Shows the developer tools on the main window: live values, log, controller dump, change recording, test page, debug window, self-test and the emulator plug simulation.",
             v =>
             {
                 _s.DeveloperMode = v;
+                connectOnLaunch.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 UpdateFirmwareTab();
             }));
+        p.Children.Add(connectOnLaunch);
 
         p.Children.Add(Heading("Everything"));
         var reset = new Button { Content = "Restore all defaults", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -198,7 +201,6 @@ public sealed partial class SettingsWindow : Window
             "Hold every lamp on for 2 seconds, blink them, then sweep every gauge slowly through its full range.",
             v => _s.SelfTest = v));
         p.Children.Add(Note("Panels are recognised by the name each one reports, not by COM port, so you never have to say which port is which."));
-        p.Children.Add(IntRow("Panel timeout: seconds of silence before a panel shows offline", _s.LinkTimeoutSeconds, 2, 30, v => _s.LinkTimeoutSeconds = v));
         _panelStatus = new TextBlock { FontFamily = new FontFamily("Consolas"), Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.DimGray };
         p.Children.Add(_panelStatus);
 
@@ -356,7 +358,6 @@ public sealed partial class SettingsWindow : Window
         var p = Page();
         p.Children.Add(Heading("Log files"));
         p.Children.Add(TextRow("Folder for log files (blank = a logs folder beside the app)", _s.LogFolder, v => _s.LogFolder = v, Browse.Folder));
-        p.Children.Add(IntRow("Number of log files to keep", _s.LogKeepFiles, 1, 200, v => _s.LogKeepFiles = v));
         var open = new Button { Content = "Open the logs folder", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
         open.Click += (_, _) => _host.OpenLogs();
         p.Children.Add(open);

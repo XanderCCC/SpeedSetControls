@@ -76,7 +76,7 @@ public class AppSettingsTests
     {
         var settings = new AppSettings
         {
-            Backend = 0, AutoConnect = false, DoorHoldMs = 2500, LogKeepFiles = 5, TswKeyFile = "x.txt",
+            Backend = 0, AutoConnect = false, DoorHoldMs = 2500, TswKeyFile = "x.txt",
             HandleDetents = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, StartMinimised = true
         };
         settings.GaugeTrims["GAUGE_MR"] = new GaugeTrim { Zero = 50, Full = 900 };
@@ -86,7 +86,6 @@ public class AppSettingsTests
         Assert.Equal(2, settings.Backend);
         Assert.True(settings.AutoConnect);
         Assert.Equal(1000, settings.DoorHoldMs);
-        Assert.Equal(20, settings.LogKeepFiles);
         Assert.Equal("", settings.TswKeyFile);
         Assert.Empty(settings.HandleDetents);
         Assert.Empty(settings.GaugeTrims);
@@ -99,7 +98,7 @@ public class AppSettingsTests
         var path = TempFile();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, """
-            { "TswBaseUrl": null, "LinkTimeoutSeconds": 99, "DoorHoldMs": -5, "LogKeepFiles": 0, "HandleDeadband": 500,
+            { "TswBaseUrl": null, "DoorHoldMs": -5, "HandleDeadband": 500,
               "HandleDetents": [1, 2, 3],
               "GaugeTrims": { "GAUGE_MR": { "Zero": 300, "Full": 300 }, "GAUGE_BC": { "Zero": -20, "Full": 5000 } } }
             """);
@@ -107,9 +106,7 @@ public class AppSettingsTests
         var settings = AppSettings.Load(path);
 
         Assert.Equal("", settings.TswBaseUrl);
-        Assert.Equal(30, settings.LinkTimeoutSeconds);
         Assert.Equal(0, settings.DoorHoldMs);
-        Assert.Equal(1, settings.LogKeepFiles);
         Assert.Equal(100, settings.HandleDeadband);
         Assert.Empty(settings.HandleDetents);
         Assert.False(settings.GaugeTrims.ContainsKey("GAUGE_MR"));

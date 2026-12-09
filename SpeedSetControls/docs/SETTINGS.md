@@ -13,12 +13,12 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 | Tab | What is on it |
 |---|---|
-| General | Connect automatically, Connect to the sim when the app starts (off by default), Start the desk when the app starts (off by default), Start with Windows (published exe only), Start minimised, Close the app after a safe shutdown, Restore all defaults. |
+| General | Connect automatically, Start the desk when the app starts (off by default), Start with Windows (published exe only), Start minimised, Close the app after a safe shutdown, Developer mode (which also shows Connect to the sim when the app starts, off by default), Restore all defaults. |
 | Simulator | TSW address and API key file, RailDriver DLL path (blank = what the mapping file says), mapping choice (Automatic, or a specific `sim-mapping*.json`). Applies at the next Connect. |
-| Panels and lights | Panel self-test, panel timeout, door hold time, dial lights (follow the sim, or a manual switch), lamp brightness, and a live panel and port status. |
+| Panels and lights | Panel self-test, door hold time, dial lights (follow the sim, or a manual switch), lamp brightness, and a live panel and port status. |
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |
 | Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter. |
-| Logs | Log folder, number of log files, open the logs folder. |
+| Logs | Log folder (the app keeps the 20 newest log files), open the logs folder. |
 | Firmware | Developer mode only. Flash a panel's Arduino (see below). |
 
 ### Firmware tab
@@ -49,4 +49,4 @@ The window position and size are remembered too.
 - **Handle calibration.** Move the handle to a notch, press Learn, repeat for all nine (E, B3, B2, B1, Off, P1 to P4). Once all nine are set the handle snaps to the nearest learned notch and sends that notch's sim value from the mapping file. Fewer than nine means the straight-line curve is still used. Reverse only affects the straight line; learned notches already include the direction.
 - **Gauge needles.** Use the sliders on the Test page (Developer mode) to find the 0 to 1000 position where each needle sits on its printed zero and full-scale mark, then type them in. The sim's values are spread across exactly that span.
 - **Park at zero.** Disconnecting always sends lamps off and gauges to zero, so there is no setting for it.
-- **Panel timeout.** The firmware has its own 3 second watchdog; this setting only changes how long the app waits before showing a panel offline.
+- **Panel timeout.** Fixed at 3 seconds, matching the firmware's own watchdog. There is no setting for it.

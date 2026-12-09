@@ -96,7 +96,7 @@ public partial class MainWindow : Window
             var logFolder = string.IsNullOrWhiteSpace(_settings.LogFolder)
                 ? Path.Combine(AppContext.BaseDirectory, "logs")
                 : _settings.LogFolder;
-            _fileLog = new FileLogger(logFolder, keepFiles: _settings.LogKeepFiles);
+            _fileLog = new FileLogger(logFolder);
             Log($"Logging to {_fileLog.FilePath}");
         }
         catch (Exception ex)
@@ -912,13 +912,12 @@ public partial class MainWindow : Window
             bridge.SetGaugeTrim(control, trim.Zero, trim.Full);
     }
 
-    /// <summary>Panel timeout and the allowed COM ports.</summary>
+    /// <summary>The allowed COM ports.</summary>
     private void ApplyManagerSettings(ConnectionManager? manager)
     {
         if (manager is null)
             return;
 
-        manager.LinkTimeout = TimeSpan.FromSeconds(_settings.LinkTimeoutSeconds);
         var allowed = _settings.AllowedPorts;
         var ignored = _settings.IgnoredPorts;
         manager.PortAllowed = port => PortFilter.Allows(port, allowed, ignored);

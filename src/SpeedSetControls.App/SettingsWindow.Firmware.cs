@@ -18,6 +18,7 @@ public sealed partial class SettingsWindow
     private CancellationTokenSource? _flashCts;
     private bool _flashing;
     private FirmwarePicker _fwMain = null!;
+    private Button _fwAdvanced = null!;
     private TextBlock _hexLabel = null!;
 
     private string? SelectedPanel => (_flashPort.SelectedItem as PortChoice)?.Module;
@@ -40,18 +41,16 @@ public sealed partial class SettingsWindow
         _hexLabel.ToolTip = _selectedAsset?.Url ?? path;
     }
 
+    /// <summary>The Firmware tab is always there; only its Advanced button (DEV builds, own file, avrdude) needs Developer mode.</summary>
     private void UpdateFirmwareTab()
     {
-        if (_s.DeveloperMode && _firmwareTab is null)
+        if (_firmwareTab is null)
         {
             _firmwareTab = Tab("Firmware", BuildFirmware());
             _tabs.Items.Add(_firmwareTab);
         }
-        else if (!_s.DeveloperMode && _firmwareTab is not null && !_flashing)
-        {
-            _tabs.Items.Remove(_firmwareTab);
-            _firmwareTab = null;
-        }
+
+        _fwAdvanced.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -98,9 +97,11 @@ public sealed partial class SettingsWindow
         p.Children.Add(_hexLabel);
         UpdateHexLabel();
 
-        var advanced = new Button { Content = "Advanced...", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
-        advanced.Click += (_, _) => OpenAdvancedFirmware();
-        p.Children.Add(advanced);
+        _fwAdvanced = new Button { Content = "Advanced...", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+        _fwAdvanced.Click += (_, _) => OpenAdvancedFirmware();
+        p.Children.Add(_fwAdvanced);
+        if (ResolveAvrdude() is null)
+            p.Children.Add(Note("The flash program (avrdude) was not found. Install the Arduino IDE, or turn on Developer mode and choose avrdude.exe under Advanced."));
 
         _flashButton = new Button { Content = "Flash firmware", Padding = new Thickness(16, 5, 16, 5), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0) };
         _flashButton.Click += async (_, _) => await FlashAsync();
@@ -229,14 +230,14 @@ public sealed partial class SettingsWindow
         var hex = _selectedAsset is null ? _s.FlashHexPath.Trim() : "";
         if (_selectedAsset is null && (hex.Length == 0 || !File.Exists(hex)))
         {
-            MessageBox.Show(this, "Pick a firmware file from the list first (or choose your own under Advanced).", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Pick a firmware file from the list first.", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var avrdude = ResolveAvrdude();
         if (avrdude is null || !File.Exists(avrdude.Value.Exe))
         {
-            MessageBox.Show(this, "I can't find avrdude.exe. Install the Arduino IDE, or choose avrdude.exe under Advanced.", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "I can't find avrdude.exe. Install the Arduino IDE (or, in Developer mode, choose avrdude.exe under Advanced).", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

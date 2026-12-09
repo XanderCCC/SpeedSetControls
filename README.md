@@ -21,7 +21,7 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 
 ## Where things stand
 
-- **PC app:** working against both simulators with the built-in panel emulator. Panel emulator, test page, self-test, calibration, settings, power button and safe shutdown are all in. Real panels now work on the bench (buttons, lamps and the handle pot), and the app can flash their firmware (developer mode: Settings > Firmware).
+- **PC app:** working against both simulators with the built-in panel emulator. Panel emulator, test page, self-test, calibration, settings, power button and safe shutdown are all in. Real panels now work on the bench (buttons, lamps and the handle pot), and the app can flash their firmware (Settings > Firmware).
 - **Firmware:** written, matching the control names in `panels.json`. Bench-tested on a real board; released as `.hex` files on the GitHub releases page.
 - **Next:** build the desk, then calibrate the handle notches and gauge end stops from the Settings window. The live to-do list is on the Trello board "Class 375 Cab Desk".
 
@@ -31,8 +31,8 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 - **Connect sim** is separate from the desk: it connects automatically once pressed, and reconnects if the sim drops. The log says when a panel goes offline.
 - **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware.
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
-- **Settings window** (General, Simulator, Panels and lights, Calibration, Realism, Logs, and Firmware in developer mode): sim connection and mapping choice, door hold time, dial lights, lamp brightness, handle notch learning, gauge end stops, startup options, realism options, log folder. See `docs/SETTINGS.md`.
-- **Developer mode** (a tick box in Settings > General): live values, log, controller dump, full TSW dump, change recording, test page, debug window, self-test, and the Firmware tab for flashing panels.
+- **Settings window** (General, Simulator, Panels and lights, Calibration, Realism, Logs, Firmware): sim connection and mapping choice, door hold time, dial lights, lamp brightness, handle notch learning, gauge end stops, startup options, realism options, log folder. See `docs/SETTINGS.md`.
+- **Developer mode** (a tick box in Settings > General): live values, log, controller dump, full TSW dump, change recording, test page, debug window, self-test, and the Firmware tab's Advanced options.
 - **Train changes in TSW:** if every mapped control stops answering (new train, or you left the cab) the app disconnects and, with Connect automatically on, reconnects and picks the mapping that suits the new train. Mappings are per train family (375, 378, 387) and picked automatically.
 
 ## Layout

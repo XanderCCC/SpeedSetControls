@@ -19,7 +19,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |
 | Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter. |
 | Logs | Log folder (the app keeps the 20 newest log files), open the logs folder. |
-| Firmware | Developer mode only. Flash a panel's Arduino (see below). |
+| Firmware | Flash a panel's Arduino (see below). The Advanced button (DEV builds, your own file, avrdude) shows in Developer mode only. |
 
 ### Firmware tab
 

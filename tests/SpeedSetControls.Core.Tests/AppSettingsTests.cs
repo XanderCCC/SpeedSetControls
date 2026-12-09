@@ -7,11 +7,11 @@ public class AppSettingsTests
     private static string TempFile() => Path.Combine(Path.GetTempPath(), "speedsetcontrols-tests-" + Guid.NewGuid().ToString("N"), "settings.json");
 
     [Fact]
-    public void Defaults_are_tsw_and_emulator()
+    public void Defaults_are_automatic_sim_and_emulator()
     {
         var settings = AppSettings.Load(TempFile());
 
-        Assert.Equal(2, settings.Backend);
+        Assert.Equal(0, settings.Backend);
         Assert.Equal(1, settings.Panels);
         Assert.False(settings.DeveloperMode);
     }
@@ -39,7 +39,7 @@ public class AppSettingsTests
 
         var settings = AppSettings.Load(path);
 
-        Assert.Equal(2, settings.Backend);
+        Assert.Equal(0, settings.Backend);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class AppSettingsTests
 
         var settings = AppSettings.Load(path);
 
-        Assert.Equal(2, settings.Backend);
+        Assert.Equal(3, settings.Backend);
         Assert.Equal(0, settings.Panels);
     }
 
@@ -73,14 +73,14 @@ public class AppSettingsTests
     {
         var settings = new AppSettings
         {
-            Backend = 0, DoorHoldMs = 2500, TswKeyFile = "x.txt",
+            Backend = 3, DoorHoldMs = 2500, TswKeyFile = "x.txt",
             HandleDetents = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, StartMinimised = true
         };
         settings.GaugeTrims["GAUGE_MR"] = new GaugeTrim { Zero = 50, Full = 900 };
 
         settings.CopyFrom(new AppSettings());
 
-        Assert.Equal(2, settings.Backend);
+        Assert.Equal(0, settings.Backend);
         Assert.Equal(1000, settings.DoorHoldMs);
         Assert.Equal("", settings.TswKeyFile);
         Assert.Empty(settings.HandleDetents);

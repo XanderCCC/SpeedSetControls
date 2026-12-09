@@ -4,7 +4,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 ## Starting up
 
-Nothing to set. When the app opens the desk turns on (panels open, self-test runs) and the app connects to the sim by itself, using the simulator chosen on the main window. It reconnects if the sim closes or you change train. The power button turns the desk off and on; **Connect sim** disconnects the sim (it then stays disconnected until you press it again).
+Nothing to set. When the app opens the desk turns on (panels open, self-test runs) and the app connects to the sim by itself, finding the running sim by itself (Train Simulator Classic or Train Sim World; the main window's Simulator box is Automatic by default, and Test sim appears there only in Developer mode). It reconnects if the sim closes or you change train. The power button turns the desk off and on; **Connect sim** disconnects the sim (it then stays disconnected until you press it again).
 
 ## Power button (top left of the main window)
 

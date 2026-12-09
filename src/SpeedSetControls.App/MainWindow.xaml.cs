@@ -25,6 +25,12 @@ public partial class MainWindow : Window
 {
     // Train Simulator Classic (RailDriver) and the test sim share one mapping; TSW's HTTP API has its own, because
     // its controller names are API paths.
+    // Which sim the choice means right now: the box, or (for Automatic) whatever was last found running.
+    // 1 Classic, 2 Train Sim World, 3 test sim, 0 none found yet.
+    private int _detectedSim;
+
+    private int EffectiveSim => BackendBox.SelectedIndex == 0 ? _detectedSim : BackendBox.SelectedIndex;
+
     // The file chosen in Settings, or the standard one for the chosen simulator.
     private string MappingPath
     {
@@ -34,7 +40,7 @@ public partial class MainWindow : Window
             if (!string.IsNullOrEmpty(forced) && File.Exists(Path.Combine(AppContext.BaseDirectory, forced)))
                 return Path.Combine(AppContext.BaseDirectory, forced);
 
-            return Path.Combine(AppContext.BaseDirectory, BackendBox.SelectedIndex == 2 ? "sim-mapping-tsw.json" : "sim-mapping.json");
+            return Path.Combine(AppContext.BaseDirectory, EffectiveSim == 2 ? "sim-mapping-tsw.json" : "sim-mapping.json");
         }
     }
 
@@ -134,7 +140,7 @@ public partial class MainWindow : Window
         {
             StartDesk();
             _autoPaused = false;
-            await ConnectAsync(true);
+            await AutoStepAsync(false);
         };
     }
 
@@ -193,6 +199,9 @@ public partial class MainWindow : Window
         EngineerBar.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
         Tabs.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
         OverviewCard.Visibility = developer ? Visibility.Collapsed : Visibility.Visible;
+        TestSimItem.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
+        if (!developer && BackendBox.SelectedIndex == 3)
+            BackendBox.SelectedIndex = 0; // the test sim is for developers only
     }
 
     private string _loadedMappingPath = "";
@@ -279,7 +288,7 @@ public partial class MainWindow : Window
         }
 
         _autoPaused = false;
-        await ConnectAsync(false);
+        await AutoStepAsync(false);
     }
 
     private async void AutoTick()
@@ -287,13 +296,58 @@ public partial class MainWindow : Window
         if (_autoPaused || _sim is not null || _connecting)
             return;
 
-        await ConnectAsync(true);
+        await AutoStepAsync(true);
+    }
+
+    private bool _detecting;
+
+    /// <summary>One attempt to connect. With Automatic it first looks for a running sim; with a chosen sim it just connects.</summary>
+    private async Task AutoStepAsync(bool automatic)
+    {
+        if (BackendBox.SelectedIndex != 0)
+        {
+            await ConnectAsync(automatic);
+            return;
+        }
+
+        if (_detecting || _connecting || _sim is not null)
+            return;
+
+        _detecting = true;
+        DetectedSim found;
+        try
+        {
+            found = await SimDetector.DetectAsync(Override(_settings.TswBaseUrl, _config?.TswBaseUrl));
+        }
+        finally
+        {
+            _detecting = false;
+        }
+
+        var kind = (int)found;
+        if (kind != _detectedSim)
+        {
+            _detectedSim = kind;
+            if (kind != 0)
+                Log($"Found {SimName} running.");
+            LoadMapping();
+            ShowDisconnected();
+        }
+
+        if (kind == 0)
+        {
+            if (!automatic)
+                Log("No sim is running yet (Train Simulator Classic or Train Sim World). It will connect as soon as one starts.");
+            return;
+        }
+
+        await ConnectAsync(automatic);
     }
 
     private async Task ConnectAsync(bool automatic)
     {
-        if (_connecting || _sim is not null)
-            return;
+        if (_connecting || _sim is not null || EffectiveSim == 0)
+            return; // nothing to connect to yet (Automatic has not found a sim)
 
         if (_config is null)
         {
@@ -309,7 +363,7 @@ public partial class MainWindow : Window
 
         _connecting = true;
         var config = _config;
-        ISimBackend sim = BackendBox.SelectedIndex switch
+        ISimBackend sim = EffectiveSim switch
         {
             1 => new RailDriverBackend(Override(_settings.RailDriverDllPath, config.RailDriverDllPath)),
             2 => new TswBackend(Override(_settings.TswBaseUrl, config.TswBaseUrl), Override(_settings.TswKeyFile, config.TswKeyFile)),
@@ -1042,11 +1096,12 @@ public partial class MainWindow : Window
             Close();
     }
 
-    private string SimName => BackendBox.SelectedIndex switch
+    private string SimName => EffectiveSim switch
     {
         1 => "Train Simulator Classic",
         2 => "Train Sim World",
-        _ => "the test sim",
+        3 => "the test sim",
+        _ => "a sim",
     };
 
     // The desk half of the status line.
@@ -1073,11 +1128,16 @@ public partial class MainWindow : Window
         var waiting = !_autoPaused;
         if (waiting)
         {
-            SetStatus(Dot.Amber, $"Waiting for {SimName}",
-                BackendBox.SelectedIndex == 2
-                    ? $"Start Train Sim World and load a train. It connects by itself as soon as the game is ready.  {DeskText()}"
-                    : $"Start {SimName}. It connects by itself as soon as it is ready.  {DeskText()}");
-            HintText.Text = $"Power button = the desk (panels). Connecting to {SimName} is automatic: start it and drive.";
+            var auto = BackendBox.SelectedIndex == 0 && _detectedSim == 0;
+            SetStatus(Dot.Amber, auto ? "Waiting for a sim" : $"Waiting for {SimName}",
+                auto
+                    ? $"Start Train Simulator Classic or Train Sim World. It finds it and connects by itself.  {DeskText()}"
+                    : EffectiveSim == 2
+                        ? $"Start Train Sim World and load a train. It connects by itself as soon as the game is ready.  {DeskText()}"
+                        : $"Start {SimName}. It connects by itself as soon as it is ready.  {DeskText()}");
+            HintText.Text = auto
+                ? "Power button = the desk (panels). The sim is found automatically: start it and drive."
+                : $"Power button = the desk (panels). Connecting to {SimName} is automatic: start it and drive.";
         }
         else
         {

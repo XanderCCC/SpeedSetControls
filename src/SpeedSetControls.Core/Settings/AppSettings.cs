@@ -23,8 +23,8 @@ public sealed class AppSettings
 
     // ---- General ----
 
-    /// <summary>0 test sim, 1 RailDriver (Classic), 2 Train Sim World.</summary>
-    public int Backend { get; set; } = 2;
+    /// <summary>0 automatic (finds the running sim), 1 RailDriver (Classic), 2 Train Sim World, 3 test sim (developer mode).</summary>
+    public int Backend { get; set; } = 0;
 
     /// <summary>0 none, 1 emulator, 2 USB panels.</summary>
     public int Panels { get; set; } = 1;
@@ -150,7 +150,7 @@ public sealed class AppSettings
     /// <summary>Puts every value in range and replaces missing text and lists, so a hand-edited file can't break the app.</summary>
     public void Normalise()
     {
-        Backend = Math.Clamp(Backend, 0, 2);
+        Backend = Math.Clamp(Backend, 0, 3);
         Panels = Math.Clamp(Panels, 0, 2);
         LampBrightness = Math.Clamp(LampBrightness, 0, 100);
         DoorHoldMs = Math.Clamp(DoorHoldMs, 0, 5000);

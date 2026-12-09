@@ -1,4 +1,7 @@
 // Class 375 cab — LEFT module (desk left plate + motion module).
+// 0.3.0 (9 Dec 2026): MASTER_KEY, REVERSER, HANDLE and BRAKE_HOLD moved to the
+// new PBC module (see PBC/PBC.ino). LEFT no longer reads or sends them. The
+// wiring is unchanged: 165 #1 bits 6-7, 165 #2 bits 8-11 and A0 are now spare.
 // 0.2.0 (5 Dec 2026): agreed controls list (no speed-set work here). The white
 // button next to the Line lamp is not an MCB/VCB input: Line/MCB-VCB are lamps
 // only. LAMP_MCB_VCB is unchanged. 165 #2 bit 5 stays spare.
@@ -15,7 +18,7 @@
 #include <CabDebounce.h>
 #include <avr/pgmspace.h>
 
-static const char kFwVersion[] = "0.2.0";  // shown in the ID line
+static const char kFwVersion[] = "0.3.0";  // shown in the ID line
 
 static const uint8_t PIN_165_PL   = 2;
 static const uint8_t PIN_165_CP   = 3;
@@ -24,7 +27,6 @@ static const uint8_t PIN_595_SER  = 5;
 static const uint8_t PIN_595_SRCLK = 6;
 static const uint8_t PIN_595_RCLK = 7;
 static const uint8_t PIN_595_OE   = 8;
-static const uint8_t PIN_HANDLE   = A0;
 
 // 74HC165 #1 bits (active low, switch to GND).
 static const uint8_t BIT_CAB_LIGHT    = 0;
@@ -33,13 +35,9 @@ static const uint8_t BIT_COUPLE       = 2;
 static const uint8_t BIT_DOOR_RELEASE = 3;  // physical: Door Release (DS)
 static const uint8_t BIT_ALL_RELEASE  = 4;  // physical: All Release (DS)
 static const uint8_t BIT_DOOR_CLOSE   = 5;  // physical: Door Close / Interlock (DS)
-static const uint8_t BIT_MASTER_KEY   = 6;
-static const uint8_t BIT_BRAKE_HOLD   = 7;
+// bits 6-7 spare (were MASTER_KEY and BRAKE_HOLD, now on PBC)
 // 74HC165 #2 bits.
-static const uint8_t BIT_REV_OFF      = 8;
-static const uint8_t BIT_REV_F        = 9;
-static const uint8_t BIT_REV_N        = 10;
-static const uint8_t BIT_REV_R        = 11;
+// bits 8-11 spare (were the reverser, now on PBC)
 static const uint8_t BIT_SDO_RELEASE  = 12;  // #2 bit 4: SDO Release (DS)
 // bits 13-15 spare
 
@@ -58,9 +56,7 @@ static CabShift165 in165 = {PIN_165_PL, PIN_165_CP, PIN_165_Q7, 2};
 static CabShift595 out595;
 
 enum {
-  IN_MASTER_KEY = 0,
-  IN_BRAKE_HOLD,
-  IN_DS_DOOR_RELEASE,
+  IN_DS_DOOR_RELEASE = 0,
   IN_DS_ALL_RELEASE,
   IN_DS_SDO_RELEASE,
   IN_DS_DOOR_CLOSE,
@@ -70,10 +66,6 @@ enum {
   IN_COUNT_BITS
 };
 
-static const char kNMasterKey[] PROGMEM = "MASTER_KEY";
-static const char kNReverser[] PROGMEM  = "REVERSER";
-static const char kNHandle[] PROGMEM    = "HANDLE";
-static const char kNBrakeHold[] PROGMEM = "BRAKE_HOLD";
 static const char kNDsRelease[] PROGMEM = "DS_DOOR_RELEASE";
 static const char kNDsAll[] PROGMEM     = "DS_ALL_RELEASE";
 static const char kNDsSdo[] PROGMEM     = "DS_SDO_RELEASE";
@@ -83,21 +75,14 @@ static const char kNWhistle[] PROGMEM   = "WHISTLE";
 static const char kNCouple[] PROGMEM    = "COUPLE";
 
 static const char *const kBitNames[IN_COUNT_BITS] PROGMEM = {
-    kNMasterKey, kNBrakeHold, kNDsRelease, kNDsAll, kNDsSdo, kNDsClose,
+    kNDsRelease, kNDsAll, kNDsSdo, kNDsClose,
     kNCabLight, kNWhistle, kNCouple};
 
 static const uint8_t kBitMap[IN_COUNT_BITS] = {
-    BIT_MASTER_KEY, BIT_BRAKE_HOLD, BIT_DOOR_RELEASE, BIT_ALL_RELEASE,
+    BIT_DOOR_RELEASE, BIT_ALL_RELEASE,
     BIT_SDO_RELEASE, BIT_DOOR_CLOSE, BIT_CAB_LIGHT, BIT_WHISTLE, BIT_COUPLE};
 
 static CabDebounce debBits[IN_COUNT_BITS];
-static CabDebounce debRev[4];
-static int8_t reverser_ = 0;  // 0=OFF, 1=F, 2=N, 3=R
-static int handleReported_ = -1;
-static uint16_t handleHist_[4];
-static uint8_t handleHistI_;
-static uint32_t handleLastMs_;
-static bool handleFilled_;
 
 struct LampEntry {
   const char *name;
@@ -165,46 +150,6 @@ static void sampleInputs(bool forceReport) {
       proto.sendI_P(nameAt(kBitNames, i), debBits[i].stable);
     }
   }
-
-  uint8_t revBits[4];
-  for (uint8_t i = 0; i < 4; i++) {
-    debRev[i].update(cabActiveLow(raw, (uint8_t)(BIT_REV_OFF + i)));
-    revBits[i] = debRev[i].stable;
-  }
-  const int pos = cabDecodeOneHot(revBits, 4);
-  if (pos >= 0 && (forceReport || pos != reverser_)) {
-    reverser_ = (int8_t)pos;
-    proto.sendI_P(kNReverser, reverser_);
-  } else if (forceReport) {
-    proto.sendI_P(kNReverser, reverser_);
-  }
-
-  // DOOR_OPEN_R / DOOR_CLOSE_R have been removed from the protocol.
-  // L / G with those names returns ERR UNKNOWN_CONTROL.
-
-  handleHist_[handleHistI_++ & 3] = analogRead(PIN_HANDLE);
-  if (handleHistI_ >= 4) {
-    handleFilled_ = true;
-  }
-  if (handleFilled_) {
-    uint32_t sum = 0;
-    for (uint8_t i = 0; i < 4; i++) {
-      sum += handleHist_[i];
-    }
-    const int avg = (int)(sum / 4);
-    const uint32_t now = millis();
-    const bool moved = (handleReported_ < 0) ||
-                       (avg - handleReported_ >= CAB_HANDLE_MIN_DELTA) ||
-                       (handleReported_ - avg >= CAB_HANDLE_MIN_DELTA);
-    if (forceReport ||
-        (moved && (now - handleLastMs_) >= CAB_HANDLE_MIN_MS)) {
-      handleReported_ = avg;
-      handleLastMs_ = now;
-      proto.sendI_P(kNHandle, handleReported_);
-    }
-  } else if (forceReport) {
-    proto.sendI_P(kNHandle, (int)analogRead(PIN_HANDLE));
-  }
 }
 
 static void reportAll() { sampleInputs(true); }
@@ -222,24 +167,6 @@ void setup() {
   for (uint8_t i = 0; i < IN_COUNT_BITS; i++) {
     debBits[i].init(cabActiveLow(raw, kBitMap[i]));
   }
-  uint8_t revBits[4];
-  for (uint8_t i = 0; i < 4; i++) {
-    debRev[i].init(cabActiveLow(raw, (uint8_t)(BIT_REV_OFF + i)));
-    revBits[i] = debRev[i].stable;
-  }
-  const int pos = cabDecodeOneHot(revBits, 4);
-  if (pos >= 0) {
-    reverser_ = (int8_t)pos;
-  }
-
-  handleHistI_ = 0;
-  handleFilled_ = false;
-  handleReported_ = -1;
-  handleLastMs_ = 0;
-  for (uint8_t i = 0; i < 4; i++) {
-    handleHist_[i] = analogRead(PIN_HANDLE);
-  }
-
   proto.begin("LEFT", &kHandlers, kFwVersion);
   proto.sendId();
 }

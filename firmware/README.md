@@ -1,17 +1,25 @@
 # Class 375 cab firmware
 
-Arduino firmware for the three Pro Micro modules (LEFT, CENTRE, RIGHT). It implements `PROTOCOL.md` v1 from the SpeedSetControls app exactly: ASCII lines at 115200, USB CDC, `ID` / `I` / `PONG` / `ERR` / `LOG` out, `WHO` / `SYNC` / `L` / `G` / `ALLOFF` / `HOME` / `PING` in.
+Arduino firmware for the four Pro Micro modules (LEFT, CENTRE, RIGHT and the standalone driving-controls unit PBC). It implements `PROTOCOL.md` v1 from the CabDesk app exactly: ASCII lines at 115200, USB CDC, `ID` / `I` / `PONG` / `ERR` / `LOG` out, `WHO` / `SYNC` / `L` / `G` / `ALLOFF` / `HOME` / `PING` in.
 
-Firmware version: `0.1.0`. Protocol version: `1`.
+Firmware versions: `0.3.0` for LEFT and PBC (9 Dec 2026), `0.2.0` for CENTRE and RIGHT (5 Dec 2026, the agreed controls list from GitHub issue #2). Protocol version: `1`. Releases are tagged `fw-vX.Y.Z` on GitHub.
+
+0.3.0 changes (9 Dec 2026): new **PBC** module (`PBC/PBC.ino`) owns `MASTER_KEY`, `REVERSER`, `HANDLE` and `BRAKE_HOLD`, so the driving controls can be used without the desk. LEFT no longer reads or sends those four. PBC is inputs only, no shift register: five switches on direct pins plus the handle pot on A0. Pin map is a first guess and sits at the top of `PBC.ino`. BENCH 0.3.2-bench (all modes): LEFT mode loses the four, and there is a new `-DBENCH_AS_PBC=1` mode.
+
+0.2.0 changes: CENTRE has no speed set and no `FAULT_ACK` button, and gains `ANTI_ICE_BTN` + `LAMP_ANTI_ICE`; RIGHT drops `EMERGENCY_STOP` and gains `LAMP_HAZARD`. There is no `MCB_VCB` button (Squishy, later on 5 Dec): `LAMP_MCB_VCB` stays as a lamp only. `panels.json` on GitHub does not yet list `LAMP_HAZARD` (Claude is adding it), so until it does the self-test will not light that lamp.
 
 Pin numbers follow the Google Doc “375 Cab — Pin Map and Parts List”. Control *names* follow `panels.json` / `PROTOCOL.md`, even where those disagree with the real cab. Extra hardware is still wired, held off, and marked with `TODO` in the sketches. See [MISMATCHES.md](MISMATCHES.md).
+
+Do not put these files inside `CabDesk\`. This folder sits beside it, at `D:\Speed Set\Class375\AI\firmware\`.
 
 ## Layout
 
 ```
 firmware/
   libraries/CabCommon/   shared protocol, debounce, 74HC165/595, gauge motion
+  BENCH/BENCH.ino        round-1 breadboard sketch (see BENCH/README.md)
   LEFT/LEFT.ino
+  PBC/PBC.ino            driving controls: master key, reverser, handle, brake hold
   CENTRE/CENTRE.ino
   RIGHT/RIGHT.ino
   README.md
@@ -56,23 +64,23 @@ A Pro Micro that has no bootloader, or is stuck, is recovered the usual way: res
 Settings: **115200 8N1**, newline (`\n`), DTR on. You should see `ID` as soon as the port opens:
 
 ```
-ID LEFT 0.1.0 1
+ID LEFT 0.2.0 1
 ```
 
-(or `CENTRE` / `RIGHT`). Then try:
+(or `CENTRE` / `RIGHT` / `PBC`). Then try:
 
 ```
 WHO
-# expect: ID LEFT 0.1.0 1
+# expect: ID LEFT 0.2.0 1
 
 PING
 # expect: PONG
 
 SYNC
 # expect one I line per input, for example:
-# I MASTER_KEY 0
-# I REVERSER 0
-# I HANDLE 512
+# (on PBC: I MASTER_KEY 0, I BRAKE_HOLD 0, I REVERSER 0, I HANDLE 512)
+# I CAB_LIGHT 0
+# I WHISTLE 0
 # ...
 
 L LAMP_MCB_VCB 255
@@ -113,7 +121,7 @@ Fail-safe: if the module hears no line at all for 3 s it turns every lamp off, s
 
 ## Wiring / pin tables
 
-Inputs are **active-low**: 74HC165 or Pro Micro pull-ups, switch closes to GND, unless noted. The emergency mushroom is the exception (see RIGHT).
+Inputs are **active-low**: 74HC165 or Pro Micro pull-ups, switch closes to GND.
 
 Do not power lamps or steppers from a Pro Micro 5 V pin. Common ground between the USB hub, the three boards, the VID6606 and the lamp rail.
 
@@ -128,7 +136,7 @@ Do not power lamps or steppers from a Pro Micro 5 V pin. Common ground between t
 | D6 | 74HC595 SRCLK |
 | D7 | 74HC595 RCLK |
 | D8 | 74HC595 OE (held low, outputs enabled) |
-| A0 | PBC analogue pot (5 V — wiper — GND) |
+| A0 | Spare (the PBC handle pot moved to the PBC module in 0.3.0) |
 
 74HC165 CE tied to GND. Chip 1 Q7' to chip 2 DS. One 74HC595 driving one ULN2803A. LEDs sunk by the ULN, series resistors from the 5 V lamp rail.
 
@@ -142,9 +150,8 @@ Do not power lamps or steppers from a Pro Micro 5 V pin. Common ground between t
 | #1 bit 3 | Door release (DS) | `DS_DOOR_RELEASE` | Left-side doors |
 | #1 bit 4 | All release (DS) | `DS_ALL_RELEASE` | |
 | #1 bit 5 | Door close / interlock (DS) | `DS_DOOR_CLOSE` | |
-| #1 bit 6 | Master key | `MASTER_KEY` | |
-| #1 bit 7 | Brake hold | `BRAKE_HOLD` | |
-| #2 bits 0–3 | Reverser OFF / F / N / R | `REVERSER` 0/1/2/3 | One-hot; mid-turn ignored |
+| #1 bits 6–7 | Spare | — | Were `MASTER_KEY` and `BRAKE_HOLD`, now on PBC (0.3.0) |
+| #2 bits 0–3 | Spare | — | Was the reverser, now on PBC (0.3.0) |
 | #2 bit 4 | SDO release (DS) | `DS_SDO_RELEASE` | First spare 165 bit |
 | #2 bits 5–7 | Spare | — | |
 
@@ -183,7 +190,7 @@ Lamps are on/off: any `L` value 1–255 is on, 0 is off. Individual PWM is not a
 | D9 | VID6606 f(scx) A — speedo step |
 | D10 | VID6606 CW/CCW A — speedo dir |
 | D14 | Brake gauge (MR/BC dial) light — `LAMP_BRAKE_GAUGE` (on/off only; D14 has no hardware PWM) |
-| D15 | Spare |
+| D15 | Anti-icing lamp (yellow) — `LAMP_ANTI_ICE` (on/off only; D15 has no hardware PWM). New in 0.2.0 |
 | A0 | Spare |
 | D16 | VID6606 f(scx) C — main reservoir step |
 | A1 | VID6606 CW/CCW C — main reservoir dir |
@@ -201,14 +208,14 @@ X27.168 travel is treated as 315° × 12 microsteps = 3780 steps for `G … 0..1
 |---------|----------|---------------|-------|
 | 0 | DRA plunger | `DRA` | |
 | 1 | Sand | `SAND` | |
-| 2 | Train fault ACK | `FAULT_ACK` | |
-| 3 | Speed-set down | `SPEEDSET_SW` 0 | Selector: 0=DOWN, 1=OFF, 2=UP |
-| 4 | Speed-set up | `SPEEDSET_SW` 2 | Centred (neither bit) = 1 |
-| 5 | Speed-set button | `SPEEDSET_BTN` | |
+| 2 | Anti-icing button | `ANTI_ICE_BTN` | New in 0.2.0, in the old `FAULT_ACK` slot. Button: 1 while pressed, 0 on release. **No hold timing here**: the PC times the ~2 s hold and latches the lamp |
+| 3–5 | Spare | none | |
 | 6 | AWS reset | `AWS_RESET` | |
 | 7 | Train stop override | `TSO` | |
 
 `TPWS_ACK` and `TPWS_OVERRIDE` have been removed; a command using those names returns `ERR UNKNOWN_CONTROL`. `TPWS_ACK` never had a 165 bit, so no input was freed.
+
+The desk has no speed set, and fault acknowledge is a lamp only (`LAMP_FAULT_ACK`, below). `SPEEDSET_SW`, `SPEEDSET_BTN` and the `FAULT_ACK` button are gone; a command using those names returns `ERR UNKNOWN_CONTROL`.
 
 #### CENTRE outputs
 
@@ -222,6 +229,8 @@ X27.168 travel is treated as 315° × 12 microsteps = 3780 steps for `G … 0..1
 | 595 bit 5 | TPWS temp ISO / fault (amber) | `LAMP_TPWS_FAULT` |
 | 595 bit 6 | TSO lamp | `LAMP_TSO` |
 | 595 bit 7 | Safety systems isolated | `LAMP_SAFETY_ISO` |
+| D14 | Brake gauge light | `LAMP_BRAKE_GAUGE` (on/off) |
+| D15 | Anti-icing lamp (yellow) | `LAMP_ANTI_ICE` (on/off) |
 | VID6606 A | Speedo needle | `GAUGE_SPEEDO` |
 | VID6606 B | Not used: the speed-set bug is fixed in place | none |
 | VID6606 C | Main reservoir | `GAUGE_MR` |
@@ -243,32 +252,52 @@ X27.168 travel is treated as 315° × 12 microsteps = 3780 steps for `G … 0..1
 | D10 in | Wiper INTERMITTENT | `WIPER` 1 | 0 = all open (OFF) |
 | A1 in | Hazard lights | `HAZARD_BTN` | INPUT_PULLUP, active low; raw button, PC decides latch/toggle |
 | A2 in | Wash | `WASH_BTN` | INPUT_PULLUP, active low; momentary |
-| D14 in | Emergency stop | `EMERGENCY_STOP` | NC contact to GND, pull-up. HIGH = pressed or broken wire = 1 |
+| D14 | — | unused | `EMERGENCY_STOP` removed in 0.2.0 (not on the desk). Pin is free and not configured |
 | D15 out | Doors-open lamp (SM) | `LAMP_SM_DOORS_OPEN` | Off at power-up, on `ALLOFF` and on the 3 s link timeout |
-| D16 out | — | unused | Red release lamps are contact-wired; pin held low and free to reuse |
-| D0 out | — | unused | Same as D16 |
+| D16 out | Hazard lamp (red, lit with the latching button) | `LAMP_HAZARD` | New in 0.2.0. Off at power-up, on `ALLOFF` and on the 3 s link timeout. PC-driven on/off |
+| D0 out | — | unused | Red release lamps are contact-wired; pin held low and free to reuse |
 | D1 out | Door-close / interlock LED (SM, blue) | `LAMP_SM_DOOR_CLOSE` | PC-driven 0..255; off at power-up, on `ALLOFF` and on the 3 s link timeout |
 
 The SM_* cluster is the right-side door buttons (names unchanged). As on LEFT, the three red release-button lamps are wired through the button contact (backlight while pressed) and have no firmware outputs. The blue Door Close / Interlock lamp stays a normal PC-driven output.
 
 Direct lamp pins are logic-level only. Use series resistors and keep current low, or add a ULN2803A if the 22 mm caps need more than a few milliamps.
 
-## Spare I/O (after 30 Nov extras)
+### PBC — Pro Micro pins (direct, no shift register; FIRST GUESS, 0.3.0)
+
+Inputs only. Each switch has one leg on its pin and the other leg on GND (`INPUT_PULLUP`, no resistors).
+
+| Pin | Control | Wiring | Sends |
+|-----|---------|--------|-------|
+| D2 | `MASTER_KEY` | key switch, closed = on | `I MASTER_KEY 0/1` |
+| D3 | `BRAKE_HOLD` | push button | `I BRAKE_HOLD 0/1` |
+| D4 | `REVERSER` F | rotary position F, common to GND | `I REVERSER 1` |
+| D5 | `REVERSER` N | rotary position N | `I REVERSER 2` |
+| D6 | `REVERSER` R | rotary position R | `I REVERSER 3` |
+| (none) | `REVERSER` OFF | OFF position left unwired | `I REVERSER 0` |
+| A0 | `HANDLE` | pot, outer legs 5 V and GND, wiper A0 | `I HANDLE 0..1023` |
+
+OFF is reported when none of D4/D5/D6 is grounded for 150 ms (ignores the gap between positions while turning). Two grounded at once keeps the last position. A broken wire reads OFF, the safe direction. If the handle reads backwards, swap the pot's outer legs.
+
+## Spare I/O (after the 5 Dec 2026 controls list)
 
 | Module | Spare inputs | Spare outputs | Notes |
 |--------|--------------|---------------|-------|
-| LEFT | 165 #2 bits 5–7 (3 bits). MCU: D9, D10, D14, D15, D16, A1, A2, A3, and D0/D1 (RX/TX; usable but better left alone) | 595 #1 bit 7. Bits 1–2 unused (red release backlights are contact-wired) | Plenty of room if another 165/595 is added |
-| CENTRE | No spare 165 bits (all 8 used). MCU: D15, A0, and D0/D1 | 595 fully used. VID6606 channel B unused | `LAMP_SPEEDO` is 595 bit 3; `LAMP_BRAKE_GAUGE` is D14 (on/off, no PWM). Separate lamps, not merged |
-| RIGHT | A3 only | D16 and D0 unused, held low (red release backlights are contact-wired) | Tightest module |
+| LEFT | 165 #1 bits 6–7 and #2 bits 0–3 and 5–7 (9 bits; 0.3.0 freed 6 of them). MCU: A0, D9, D10, D14, D15, D16, A1, A2, A3, and D0/D1 (RX/TX; usable but better left alone) | 595 #1 bit 7. Bits 1–2 unused (red release backlights are contact-wired) | Plenty of room if another 165/595 is added |
+| CENTRE | 165 bits 3–5 (3 bits; bit 2 is now `ANTI_ICE_BTN`). MCU: A0 only (D15 is now `LAMP_ANTI_ICE`), and D0/D1 | 595 fully used. VID6606 channel B unused | `LAMP_SPEEDO` is 595 bit 3; `LAMP_BRAKE_GAUGE` is D14 (on/off, no PWM). Separate lamps, not merged |
+| RIGHT | A3, D14 (freed from the emergency stop) | D14 (freed) and D0 (held low; red release backlights are contact-wired). D16 is now `LAMP_HAZARD` | Tightest module |
 
-Anti-icing and the notice board light are not fitted.
+The notice board light is not fitted (anti-icing now is, on CENTRE). The black rotary near anti-icing is a dummy and not wired.
 
-## Compile sizes (30 Nov 2026, `arduino:avr:leonardo`)
+## Compile sizes (9 Dec 2026, `arduino:avr:leonardo`)
+
+LEFT 0.3.0: 7388 B (25%) / 358 B SRAM. PBC 0.3.0: 7330 B (25%) / 357 B SRAM. BENCH 0.3.2-bench: LEFT mode 7888 B, PBC mode 7524 B, CENTRE mode 8094 B. No warnings with `--warnings all`.
+
+### Earlier sizes (5 Dec 2026, 0.2.0)
 
 | Sketch | Flash | SRAM globals |
 |--------|-------|----------------|
-| LEFT | 8260 / 28672 (28%) | 393 / 2560 (15%) |
-| CENTRE | 9090 / 28672 (31%) | 416 / 2560 (16%) |
-| RIGHT | 7682 / 28672 (26%) | 383 / 2560 (14%) |
+| LEFT | 8336 / 28672 (29%) | 401 / 2560 (15%) |
+| CENTRE | 8894 / 28672 (31%) | 410 / 2560 (16%) |
+| RIGHT | 7672 / 28672 (26%) | 385 / 2560 (15%) |
 
-Warnings from the Arduino AVR core `new.cpp` only; the sketches themselves compiled clean.
+Compiled with `--warnings all`: no warnings from the sketches or `CabCommon` (the only ones come from the Arduino AVR core's own `new.cpp`). BENCH 0.3.0-bench: CENTRE mode 8094 B (28%) / 372 B SRAM, LEFT mode 7964 B (27%) / 400 B SRAM.

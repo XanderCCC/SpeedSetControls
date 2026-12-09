@@ -11,6 +11,20 @@ public sealed record FirmwareAsset(string Release, DateTimeOffset? Published, bo
     public string? Panel => FlashChecks.PanelInName(FileName);
 
     public bool IsBench => FlashChecks.IsBenchName(FileName);
+
+    /// <summary>
+    /// For a bench build, the code name after "bench" in the file name ("LEFT-0.3.1-bench-pot.hex" gives "pot"), or just "bench".
+    /// </summary>
+    public string Codename
+    {
+        get
+        {
+            var parts = Path.GetFileNameWithoutExtension(FileName).Split('-', '_', ' ');
+            var i = Array.FindIndex(parts, x => x.Equals("bench", StringComparison.OrdinalIgnoreCase));
+            var rest = i < 0 ? Array.Empty<string>() : parts.Skip(i + 1).Where(x => x.Length > 0).ToArray();
+            return rest.Length == 0 ? "bench" : string.Join(' ', rest);
+        }
+    }
 }
 
 /// <summary>

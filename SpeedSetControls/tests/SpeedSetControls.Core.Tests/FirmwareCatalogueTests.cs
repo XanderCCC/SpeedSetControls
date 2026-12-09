@@ -23,6 +23,17 @@ public class FirmwareCatalogueTests
     ]
     """;
 
+    [Theory]
+    [InlineData("LEFT-0.3.1-bench.hex", "bench")]
+    [InlineData("LEFT-0.3.1-bench-pot.hex", "pot")]
+    [InlineData("CENTRE_0.3.1_BENCH_gauges_sweep.hex", "gauges sweep")]
+    public void Bench_builds_get_a_codename(string file, string codename)
+    {
+        var asset = new FirmwareAsset("fw", null, false, file, 1, "https://github.com/o/r/a.hex");
+        Assert.True(asset.IsBench);
+        Assert.Equal(codename, asset.Codename);
+    }
+
     private sealed class StubHandler(byte[] body) : HttpMessageHandler
     {
         public int Calls { get; private set; }

@@ -17,6 +17,7 @@ public sealed class TestWindow : Window
     private readonly ConnectionManager _manager;
     private readonly Dictionary<string, Action<int>> _inputViews = new();
     private readonly Dictionary<string, Slider> _sliders = new();
+    private readonly Dictionary<string, CheckBox> _lampBoxes = new();
     private readonly Dictionary<ModuleId, (System.Windows.Shapes.Ellipse Dot, TextBlock Text)> _health = new();
     private readonly System.Windows.Threading.DispatcherTimer _healthTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
@@ -102,7 +103,11 @@ public sealed class TestWindow : Window
             if (_sliders.TryGetValue(control.Name, out var slider))
                 slider.Value = v; // its change handler sends it
             else
-                _manager.SetOutput(control.Name, v);
+            {
+                if (_lampBoxes.TryGetValue(control.Name, out var box))
+                    box.IsChecked = v > control.Min;
+                _manager.SetOutput(control.Name, v); // sent even when the box already shows it, so the lamp always follows
+            }
         }
     }
 
@@ -120,6 +125,18 @@ public sealed class TestWindow : Window
     private UIElement OutputRow(ControlDefinition control)
     {
         var grid = Row(control);
+        if (control.Kind == ControlKind.Led)
+        {
+            // Lamps are just on or off here; brightness comes from the sim and the settings.
+            var box = new CheckBox { Content = "On", VerticalAlignment = VerticalAlignment.Center };
+            box.Checked += (_, _) => _manager.SetOutput(control.Name, control.Max);
+            box.Unchecked += (_, _) => _manager.SetOutput(control.Name, control.Min);
+            _lampBoxes[control.Name] = box;
+            Grid.SetColumn(box, 1);
+            grid.Children.Add(box);
+            return grid;
+        }
+
         var value = new TextBlock { Text = "0", Width = 40, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider
         {

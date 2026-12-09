@@ -103,15 +103,19 @@ public sealed partial class SettingsWindow : Window
     private StackPanel BuildGeneral()
     {
         var p = Page();
-        p.Children.Add(Heading("Connecting"));
-        p.Children.Add(Box("Connect automatically", _s.AutoConnect,
-            "Keeps trying in the background until the sim is up, and reconnects if the connection drops.",
-            v => _s.AutoConnect = v));
-        p.Children.Add(Box("Start the desk when the app starts", _s.StartDeskOnLaunch,
-            "Presses the power button for you at launch: opens the panels and runs the self-test. Independent of the sim.",
+        p.Children.Add(Heading("The desk (your panels)"));
+        p.Children.Add(Note("The desk is the three USB panels. The green power button at the top left turns it on and off. It has nothing to do with the sim."));
+        p.Children.Add(Box("Turn the desk on when the app opens", _s.StartDeskOnLaunch,
+            "Does what pressing the power button does: opens the panels and runs the self-test.",
             v => _s.StartDeskOnLaunch = v));
 
-        p.Children.Add(Heading("Starting and stopping"));
+        p.Children.Add(Heading("The simulator"));
+        p.Children.Add(Note("Press Connect sim on the main window to link to Train Simulator Classic or Train Sim World. Which one is chosen on the main window."));
+        p.Children.Add(Box("Reconnect to the sim automatically", _s.AutoConnect,
+            "If the sim closes, or you change train, the app keeps trying to connect again until the sim is back. Off means you press Connect sim again yourself.",
+            v => _s.AutoConnect = v));
+
+        p.Children.Add(Heading("The app and Windows"));
         var startup = Box("Start with Windows", _s.StartWithWindows,
             "Adds the app to your Windows startup. Only works from the published SpeedSetControls.exe, not from dotnet run.",
             v => _s.StartWithWindows = v);
@@ -119,12 +123,12 @@ public sealed partial class SettingsWindow : Window
         if (!StartupRegistration.CanRegister)
             p.Children.Add(Note("Start with Windows needs the published SpeedSetControls.exe; it has no effect when run from dotnet."));
         p.Children.Add(Box("Start minimised", _s.StartMinimised, "Opens the window minimised to the taskbar.", v => _s.StartMinimised = v));
-        p.Children.Add(Box("Close the app after a safe shutdown", _s.CloseAfterShutdown,
+        p.Children.Add(Box("Close the app after the desk shuts down", _s.CloseAfterShutdown,
             "The green power button shuts the desk down safely (lamps off, needles eased to zero). With this on, the app closes once that has finished.",
             v => _s.CloseAfterShutdown = v));
 
         p.Children.Add(Heading("Developer"));
-        var connectOnLaunch = Box("Connect to the sim when the app starts", _s.ConnectOnLaunch,
+        var connectOnLaunch = Box("Press Connect sim when the app opens", _s.ConnectOnLaunch,
             "Presses Connect (the sim) for you at launch. Off by default, so the app always starts disconnected.",
             v => _s.ConnectOnLaunch = v);
         connectOnLaunch.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;

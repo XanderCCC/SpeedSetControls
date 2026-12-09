@@ -13,7 +13,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 | Tab | What is on it |
 |---|---|
-| General | Connect automatically, Start the desk when the app starts (off by default), Start with Windows (published exe only), Start minimised, Close the app after a safe shutdown, Developer mode (which also shows Connect to the sim when the app starts, off by default), Restore all defaults. |
+| General | Grouped as The desk (Turn the desk on when the app opens), The simulator (Reconnect to the sim automatically), and The app and Windows (Start with Windows, Start minimised, Close the app after the desk shuts down). Developer mode, which also shows Press Connect sim when the app opens (off by default), and Restore all defaults. |
 | Simulator | TSW address and API key file, RailDriver DLL path (blank = what the mapping file says), mapping choice (Automatic, or a specific `sim-mapping*.json`). Applies at the next Connect. |
 | Panels and lights | Panel self-test, door hold time, dial lights (follow the sim, or a manual switch), lamp brightness, and a live panel and port status. |
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |

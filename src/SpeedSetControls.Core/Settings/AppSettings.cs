@@ -40,6 +40,13 @@ public sealed class AppSettings
     [JsonPropertyName("EngineerMode")]
     public bool DeveloperMode { get; set; }
 
+    /// <summary>The engineer code has been entered (Settings > General). Only has an effect while Developer mode is on.</summary>
+    public bool EngineerUnlocked { get; set; }
+
+    /// <summary>Developer mode on and the engineer code entered: the deepest tools are shown.</summary>
+    [JsonIgnore]
+    public bool Engineer => DeveloperMode && EngineerUnlocked;
+
     // ---- Realism (all off by default) ----
 
     /// <summary>Give the main reservoir and brake cylinder needles weight: they chase the sim's value at a limited speed.</summary>

@@ -6,6 +6,12 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 Nothing to set. When the app opens the desk turns on (panels open, self-test runs) and the app connects to the sim by itself, finding the running sim by itself (Train Simulator Classic or Train Sim World; the main window's Simulator box is Automatic by default, and Test sim appears there only in Developer mode). It reconnects if the sim closes or you change train. The power button turns the desk off and on; **Connect sim** disconnects the sim (it then stays disconnected until you press it again).
 
+## Three levels
+
+- **Normal** (default): the driver view, Settings, and the Firmware tab for flashing the 375 firmware.
+- **Developer** (tick *Developer mode* in Settings > General, anyone can): live values, the log, Test page, Run self-test and Reload mapping.
+- **Engineer** (tick Developer mode, then enter the engineer code in the box that appears; Lock puts it back): everything else: Dump controllers, Full TSW dump, Record changes, the Debug window, Simulate plugging panels, the Test sim in the Simulator box, and the Firmware tab's Advanced options (DEV builds, your own `.hex`, the avrdude choice). The code only keeps clutter away from ordinary users; the source is public, so it is not a secret.
+
 ## Power button (top left of the main window)
 
 - **Red**: the desk is off. Press it to start the desk: the panels open and the self-test runs. This does not connect to the sim; that connects by itself (see below).
@@ -23,7 +29,7 @@ Nothing to set. When the app opens the desk turns on (panels open, self-test run
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |
 | Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter. |
 | Logs | Log folder (the app keeps the 20 newest log files), open the logs folder. |
-| Firmware | Flash a panel's Arduino (see below). The Advanced button (DEV builds, your own file, avrdude) shows in Developer mode only. |
+| Firmware | Flash a panel's Arduino (see below). The Advanced button (DEV builds, your own file, avrdude) needs the engineer code. |
 
 ### Firmware tab
 

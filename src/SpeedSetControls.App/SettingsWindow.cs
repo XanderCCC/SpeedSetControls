@@ -119,13 +119,17 @@ public sealed partial class SettingsWindow : Window
             v => _s.CloseAfterShutdown = v));
 
         p.Children.Add(Heading("Developer"));
+        var engineerRow = BuildEngineerRow();
+        engineerRow.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
         p.Children.Add(Box("Developer mode", _s.DeveloperMode,
-            "Shows the developer tools on the main window: live values, log, controller dump, change recording, test page, debug window, self-test and the emulator plug simulation.",
+            "Shows the developer tools on the main window: live values, the log, the test page, self-test and reload mapping.",
             v =>
             {
                 _s.DeveloperMode = v;
+                engineerRow.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 UpdateFirmwareTab();
             }));
+        p.Children.Add(engineerRow);
         p.Children.Add(connectOnLaunch);
 
         p.Children.Add(Heading("Everything"));
@@ -138,6 +142,69 @@ public sealed partial class SettingsWindow : Window
         };
         p.Children.Add(reset);
         return p;
+    }
+
+    // The engineer code: a small box shown with Developer mode. Unlocks the deepest tools (dumps, recording, the debug window,
+    // the emulator plug simulation, the test sim and the firmware Advanced options).
+    private UIElement BuildEngineerRow()
+    {
+        var row = new StackPanel { Margin = new Thickness(18, 6, 0, 0) };
+        var entry = new StackPanel { Orientation = Orientation.Horizontal };
+        var box = new TextBox { Width = 90, VerticalAlignment = VerticalAlignment.Center };
+        var unlock = new Button { Content = "Unlock", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0) };
+        entry.Children.Add(new TextBlock { Text = "Engineer code ", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        entry.Children.Add(box);
+        entry.Children.Add(unlock);
+
+        var unlocked = new StackPanel { Orientation = Orientation.Horizontal };
+        unlocked.Children.Add(new TextBlock { Text = "Engineer tools are unlocked.", VerticalAlignment = VerticalAlignment.Center });
+        var lockButton = new Button { Content = "Lock", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0) };
+        unlocked.Children.Add(lockButton);
+
+        var message = new TextBlock { Foreground = Brushes.Gray, Margin = new Thickness(0, 3, 0, 0) };
+
+        void Show()
+        {
+            entry.Visibility = _s.EngineerUnlocked ? Visibility.Collapsed : Visibility.Visible;
+            unlocked.Visibility = _s.EngineerUnlocked ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void TryUnlock()
+        {
+            if (EngineerAccess.IsValid(box.Text))
+            {
+                _s.EngineerUnlocked = true;
+                box.Text = "";
+                message.Text = "";
+                Show();
+                UpdateFirmwareTab();
+                _host.Changed();
+            }
+            else
+            {
+                message.Text = "That code is not right.";
+            }
+        }
+
+        unlock.Click += (_, _) => TryUnlock();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                TryUnlock();
+        };
+        lockButton.Click += (_, _) =>
+        {
+            _s.EngineerUnlocked = false;
+            Show();
+            UpdateFirmwareTab();
+            _host.Changed();
+        };
+
+        row.Children.Add(entry);
+        row.Children.Add(unlocked);
+        row.Children.Add(message);
+        Show();
+        return row;
     }
 
     private StackPanel BuildSimulator()

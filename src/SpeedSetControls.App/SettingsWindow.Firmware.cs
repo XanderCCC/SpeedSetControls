@@ -7,7 +7,7 @@ using SpeedSetControls.Core.Protocol;
 
 namespace SpeedSetControls.App;
 
-/// <summary>The Firmware tab: flash a panel's Arduino from the app. Developer mode only.</summary>
+/// <summary>The Firmware tab: flash a panel's Arduino from the app. Its Advanced options need the engineer code.</summary>
 public sealed partial class SettingsWindow
 {
     private TabItem? _firmwareTab;
@@ -41,7 +41,7 @@ public sealed partial class SettingsWindow
         _hexLabel.ToolTip = _selectedAsset?.Url ?? path;
     }
 
-    /// <summary>The Firmware tab is always there; only its Advanced button (DEV builds, own file, avrdude) needs Developer mode.</summary>
+    /// <summary>The Firmware tab is always there; only its Advanced button (DEV builds, own file, avrdude) needs the engineer code.</summary>
     private void UpdateFirmwareTab()
     {
         if (_firmwareTab is null)
@@ -50,7 +50,7 @@ public sealed partial class SettingsWindow
             _tabs.Items.Add(_firmwareTab);
         }
 
-        _fwAdvanced.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
+        _fwAdvanced.Visibility = _s.Engineer ? Visibility.Visible : Visibility.Collapsed;
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -101,7 +101,7 @@ public sealed partial class SettingsWindow
         _fwAdvanced.Click += (_, _) => OpenAdvancedFirmware();
         p.Children.Add(_fwAdvanced);
         if (ResolveAvrdude() is null)
-            p.Children.Add(Note("The flash program (avrdude) was not found. Install the Arduino IDE, or turn on Developer mode and choose avrdude.exe under Advanced."));
+            p.Children.Add(Note("The flash program (avrdude) was not found. Install the Arduino IDE, or ask the person who built the desk to set avrdude.exe."));
 
         _flashButton = new Button { Content = "Flash firmware", Padding = new Thickness(16, 5, 16, 5), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0) };
         _flashButton.Click += async (_, _) => await FlashAsync();
@@ -237,7 +237,7 @@ public sealed partial class SettingsWindow
         var avrdude = ResolveAvrdude();
         if (avrdude is null || !File.Exists(avrdude.Value.Exe))
         {
-            MessageBox.Show(this, "I can't find avrdude.exe. Install the Arduino IDE (or, in Developer mode, choose avrdude.exe under Advanced).", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "I can't find avrdude.exe. Install the Arduino IDE (or set avrdude.exe in the engineer options).", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

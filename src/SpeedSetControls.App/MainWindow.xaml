@@ -90,7 +90,7 @@
                     Click="OnSelfTestClick" ToolTip="Lights every lamp and sweeps every gauge on the panels now" />
             <Button x:Name="TestPageButton" Content="Test page" Margin="8,0,0,0" Padding="10,3" IsEnabled="False"
                     Click="OnTestPageClick" ToolTip="Drive every lamp and gauge by hand and watch every button, switch and selector respond" />
-            <Button Content="Debug window" Margin="8,0,0,0" Padding="10,3" Click="OnDebugClick"
+            <Button x:Name="DebugButton" Content="Debug window" Margin="8,0,0,0" Padding="10,3" Click="OnDebugClick"
                     ToolTip="Live protocol traffic and sim writes. Everything is also saved in the logs folder beside the exe." />
             <Button Content="Reload mapping" Margin="8,0,0,0" Padding="10,3" Click="OnReloadClick" />
         </WrapPanel>

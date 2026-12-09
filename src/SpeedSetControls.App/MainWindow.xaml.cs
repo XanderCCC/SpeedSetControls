@@ -199,9 +199,22 @@ public partial class MainWindow : Window
         EngineerBar.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
         Tabs.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
         OverviewCard.Visibility = developer ? Visibility.Collapsed : Visibility.Visible;
-        TestSimItem.Visibility = developer ? Visibility.Visible : Visibility.Collapsed;
-        if (!developer && BackendBox.SelectedIndex == 3)
-            BackendBox.SelectedIndex = 0; // the test sim is for developers only
+
+        // Engineer level (the code in Settings > General): the deepest tools, for the person who builds the desk.
+        // Developer level (anyone): live values, log, test page, self-test, reload mapping.
+        var engineer = _settings.Engineer;
+        var engineerOnly = engineer ? Visibility.Visible : Visibility.Collapsed;
+        DumpButton.Visibility = engineerOnly;
+        FullDumpButton.Visibility = engineerOnly;
+        RecordButton.Visibility = engineerOnly;
+        RecordAllBox.Visibility = engineerOnly;
+        PlugSimBox.Visibility = engineerOnly;
+        DebugButton.Visibility = engineerOnly;
+        if (!engineer)
+            PlugPanel.Visibility = Visibility.Collapsed;
+        TestSimItem.Visibility = engineerOnly;
+        if (!engineer && BackendBox.SelectedIndex == 3)
+            BackendBox.SelectedIndex = 0; // the test sim is for engineers only
     }
 
     private string _loadedMappingPath = "";

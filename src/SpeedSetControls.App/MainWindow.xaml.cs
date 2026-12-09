@@ -1055,6 +1055,7 @@ public partial class MainWindow : Window
     {
         UpdatePower();
         StatusText.Text = text;
+        StatusText.FontWeight = _shuttingDown ? FontWeights.Bold : FontWeights.SemiBold; // bold while the desk shuts down
         DetailText.Text = detail;
     }
 
@@ -1094,7 +1095,7 @@ public partial class MainWindow : Window
     private async Task SafeShutdownAsync(bool allowClose = true)
     {
         _shuttingDown = true;
-        SetStatus(Dot.Amber, "Shutting the desk down safely...", "Lamps off, needles to zero.");
+        SetStatus(Dot.Amber, "Safely shutting down Desk", "");
         Log("Safe shutdown: lamps off, needles to zero, then the desk stops.");
 
         try

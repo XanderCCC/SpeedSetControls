@@ -180,8 +180,11 @@ public sealed class FirmwareFlasher
             }
             catch (IOException)
             {
-                await _io.DelayAsync(TouchRetry, ct);
+                // port not ready yet: wait and try again
             }
+
+            if (id is null)
+                await _io.DelayAsync(TouchRetry, ct);
         }
 
         if (id is null)

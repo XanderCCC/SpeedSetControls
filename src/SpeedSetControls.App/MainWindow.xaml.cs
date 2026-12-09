@@ -255,8 +255,11 @@ public partial class MainWindow : Window
         TestSimItem.Visibility = engineerOnly;
         EmulatorItem.Visibility = engineerOnly;
         EmulatorButton.Visibility = engineerOnly;
-        if (!engineer && PanelsBox.SelectedIndex == 1 && _manager is null)
-            PanelsBox.SelectedIndex = 2; // the on-screen emulator is for engineers; everyone else uses the USB panels
+        // Only engineers have a choice of panels (USB, emulator, none); everyone else just has the USB panels, so no box.
+        PanelsLabel.Visibility = engineerOnly;
+        PanelsBox.Visibility = engineerOnly;
+        if (!engineer && PanelsBox.SelectedIndex != 2 && _manager is null)
+            PanelsBox.SelectedIndex = 2;
         if (!engineer && BackendBox.SelectedIndex == 3)
             BackendBox.SelectedIndex = 0; // the test sim is for engineers only
     }

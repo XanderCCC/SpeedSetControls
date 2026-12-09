@@ -57,7 +57,7 @@
                 <ComboBoxItem Content="Train Sim World" />
                 <ComboBoxItem x:Name="TestSimItem" Content="Test sim" Visibility="Collapsed" />
             </ComboBox>
-            <TextBlock Text="Panels" VerticalAlignment="Center" Margin="18,0,8,0" />
+            <TextBlock x:Name="PanelsLabel" Text="Panels" VerticalAlignment="Center" Margin="18,0,8,0" />
             <ComboBox x:Name="PanelsBox" Width="120" SelectedIndex="0" VerticalAlignment="Center">
                 <ComboBoxItem Content="None" />
                 <ComboBoxItem x:Name="EmulatorItem" Content="Emulator" Visibility="Collapsed" />

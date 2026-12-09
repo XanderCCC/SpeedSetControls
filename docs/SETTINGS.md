@@ -23,6 +23,10 @@ One icon sits by the clock while the app runs: a **speedometer** badge for the d
 - **Amber**: busy (connecting or shutting down).
 - Settings > General > **Close the app after a safe shutdown** closes the window once the shutdown has finished.
 
+## Panel boxes (under the status text)
+
+Three small boxes, LEFT, CENTRE and RIGHT, show which panels are connected: green when online, grey when not (all grey while the desk is off). Hover one for its port and firmware version.
+
 ## Settings window (Settings button)
 
 | Tab | What is on it |

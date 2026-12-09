@@ -694,6 +694,7 @@ public partial class MainWindow : Window
         CancelFade();
         _deskOutput.Target = null;
         StopPanels();
+        UpdateUnits();
         PanelsBox.IsEnabled = true;
         SelfTestButton.IsEnabled = false;
         TestPageButton.IsEnabled = false;
@@ -1272,8 +1273,34 @@ public partial class MainWindow : Window
         EmulatorButton.IsEnabled = false;
     }
 
+    private static readonly System.Windows.Media.Brush UnitOnBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2E, 0x9E, 0x5B));
+    private static readonly System.Windows.Media.Brush UnitOffBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE4, 0xE4, 0xE4));
+    private static readonly System.Windows.Media.Brush UnitOnText = System.Windows.Media.Brushes.White;
+    private static readonly System.Windows.Media.Brush UnitOffText = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x99, 0x99, 0x99));
+
+    // The three panel boxes under the status text: green when that panel is online, grey when not (or the desk is off).
+    private void UpdateUnits()
+    {
+        var status = _manager?.GetStatus() ?? new List<ModuleStatus>();
+        void Set(ModuleId id, Border box, TextBlock text)
+        {
+            var found = status.FirstOrDefault(x => x.Module == id);
+            var online = found is { Online: true };
+            box.Background = online ? UnitOnBrush : UnitOffBrush;
+            text.Foreground = online ? UnitOnText : UnitOffText;
+            box.ToolTip = online
+                ? $"{id.ToWire()} is connected" + (found!.Port is null ? "" : $" on {found.Port}") + (found.Firmware is null ? "" : $", firmware {found.Firmware}")
+                : _manager is null ? $"{id.ToWire()}: the desk is off" : $"{id.ToWire()} is not connected";
+        }
+
+        Set(ModuleId.Left, UnitLeft, UnitLeftText);
+        Set(ModuleId.Centre, UnitCentre, UnitCentreText);
+        Set(ModuleId.Right, UnitRight, UnitRightText);
+    }
+
     private void UpdateStatus()
     {
+        UpdateUnits();
         if (_sim is null)
         {
             ShowDisconnected();

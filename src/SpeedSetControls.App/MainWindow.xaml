@@ -44,6 +44,21 @@
                     <TextBlock x:Name="DetailText" FontSize="13" Foreground="#555" Margin="0,2,0,0" TextWrapping="Wrap"
                                Height="52" TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    <!-- Which panels are connected: green when online, grey when not -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Border x:Name="UnitLeft" Width="92" Height="26" CornerRadius="5" Margin="0,0,6,0" Background="#E4E4E4">
+                            <TextBlock x:Name="UnitLeftText" Text="LEFT" FontSize="12" FontWeight="SemiBold" Foreground="#999"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="UnitCentre" Width="92" Height="26" CornerRadius="5" Margin="0,0,6,0" Background="#E4E4E4">
+                            <TextBlock x:Name="UnitCentreText" Text="CENTRE" FontSize="12" FontWeight="SemiBold" Foreground="#999"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="UnitRight" Width="92" Height="26" CornerRadius="5" Margin="0,0,6,0" Background="#E4E4E4">
+                            <TextBlock x:Name="UnitRightText" Text="RIGHT" FontSize="12" FontWeight="SemiBold" Foreground="#999"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
             </DockPanel>
         </Border>

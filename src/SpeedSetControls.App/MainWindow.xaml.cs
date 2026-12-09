@@ -1088,7 +1088,7 @@ public partial class MainWindow : Window
         else
         {
             SetStatus(Dot.Grey, "Sim not connected", $"Choose the simulator, then press Connect sim.  {DeskText()}");
-            HintText.Text = "The power button starts the desk (panels); Connect sim links the simulator. With Connect automatically ticked it keeps trying until the sim is up.";
+            HintText.Text = "The power button starts the desk (panels); Connect sim links the simulator. With Reconnect to the sim automatically ticked (Settings) it keeps trying until the sim is up.";
         }
     }
 

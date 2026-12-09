@@ -38,6 +38,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
     private bool _scanSerial;
     private bool _disposed;
     private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
+    private int _scanHolds;
 
     public ConnectionManager(PanelCatalogue catalogue, Func<DateTimeOffset>? clock = null)
     {
@@ -221,6 +222,78 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
 
     public void Dispose() => Shutdown();
 
+    /// <summary>
+    /// Stops the serial scan opening ports until the returned token is disposed (used while flashing, so the scan does not
+    /// grab the bootloader port or the rebooting panel). Holds can nest. Releasing the last one makes the next scan retry every port.
+    /// </summary>
+    public IDisposable HoldScanning()
+    {
+        lock (_gate)
+            _scanHolds++;
+        return new ScanHold(this);
+    }
+
+    private void EndHold()
+    {
+        lock (_gate)
+        {
+            if (_scanHolds > 0)
+                _scanHolds--;
+            if (_scanHolds == 0)
+            {
+                _portTried.Clear();
+                _lastScan = DateTimeOffset.MinValue;
+            }
+        }
+    }
+
+    private sealed class ScanHold : IDisposable
+    {
+        private ConnectionManager? _owner;
+
+        public ScanHold(ConnectionManager owner) => _owner = owner;
+
+        public void Dispose() => Interlocked.Exchange(ref _owner, null)?.EndHold();
+    }
+
+    /// <summary>Closes our connection to a port (if we have one) so something else, such as the flasher, can use it. Returns true if a link was closed.</summary>
+    public bool ReleasePort(string port)
+    {
+        ModuleLink[] found;
+        string[] gone;
+        lock (_gate)
+        {
+            found = _links.Where(l => string.Equals(l.PortName, port, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (found.Length == 0)
+                return false;
+
+            gone = found.Select(Describe).ToArray();
+            foreach (var link in found)
+            {
+                _links.Remove(link);
+                if (link.Module is { } module && _online.TryGetValue(module, out var online) && ReferenceEquals(online, link))
+                    _online.Remove(module);
+            }
+        }
+
+        foreach (var link in found)
+        {
+            if (link.State == LinkState.Online && link.Module is { } module)
+            {
+                link.Send(new AllOffCommand());
+                foreach (var gauge in _catalogue.ForModule(module).Where(c => c.Kind == ControlKind.Gauge))
+                    link.Send(new GaugeCommand(gauge.Name, 0));
+            }
+
+            link.Dispose();
+        }
+
+        foreach (var text in gone)
+            RaiseLog($"{text}: closed so the port can be used for flashing.");
+        StatusChanged?.Invoke();
+        return true;
+    }
+
     private bool TryAccept(ModuleId module)
     {
         lock (_gate)
@@ -295,7 +368,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
         var now = _clock();
         lock (_gate)
         {
-            if (!_scanSerial || now - _lastScan < ScanInterval || _online.Count >= Enum.GetValues<ModuleId>().Length)
+            if (!_scanSerial || _scanHolds > 0 || now - _lastScan < ScanInterval || _online.Count >= Enum.GetValues<ModuleId>().Length)
                 return;
             _lastScan = now;
         }

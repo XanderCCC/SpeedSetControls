@@ -35,7 +35,7 @@ public sealed class SettingsHost
 /// The Settings window, in tabs. It edits the shared <see cref="AppSettings"/> and calls <see cref="SettingsHost.Changed"/>
 /// after every edit so the main window can save and apply it. Code only, like the test page.
 /// </summary>
-public sealed class SettingsWindow : Window
+public sealed partial class SettingsWindow : Window
 {
     private static readonly string[] DetentNames =
         { "E (emergency)", "B3", "B2", "B1", "Off / coast", "P1", "P2", "P3", "P4" };
@@ -44,6 +44,7 @@ public sealed class SettingsWindow : Window
 
     private readonly AppSettings _s;
     private readonly SettingsHost _host;
+    private readonly TabControl _tabs = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
 
     private CheckBox _followSim = null!;
@@ -72,13 +73,15 @@ public sealed class SettingsWindow : Window
                 _detents[i] = _s.HandleDetents[i];
         }
 
-        var tabs = new TabControl { Margin = new Thickness(8) };
+        var tabs = _tabs;
+        tabs.Margin = new Thickness(8);
         tabs.Items.Add(Tab("General", BuildGeneral()));
         tabs.Items.Add(Tab("Simulator", BuildSimulator()));
         tabs.Items.Add(Tab("Panels and lights", BuildPanels()));
         tabs.Items.Add(Tab("Calibration", BuildCalibration()));
         tabs.Items.Add(Tab("Realism", BuildRealism()));
         tabs.Items.Add(Tab("Logs", BuildLogs()));
+        UpdateFirmwareTab();
 
         var close = new Button { Content = "Close", Padding = new Thickness(18, 4, 18, 4), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 12, 10), IsDefault = true };
         close.Click += (_, _) => Close();
@@ -126,7 +129,11 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Heading("Developer"));
         p.Children.Add(Box("Developer mode", _s.DeveloperMode,
             "Shows the developer tools on the main window: live values, log, controller dump, change recording, test page, debug window, self-test and the emulator plug simulation.",
-            v => _s.DeveloperMode = v));
+            v =>
+            {
+                _s.DeveloperMode = v;
+                UpdateFirmwareTab();
+            }));
 
         p.Children.Add(Heading("Everything"));
         var reset = new Button { Content = "Restore all defaults", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -460,7 +467,7 @@ public sealed class SettingsWindow : Window
         return row;
     }
 
-    private UIElement TextRow(string label, string value, Action<string> set, Browse browse)
+    private UIElement TextRow(string label, string value, Action<string> set, Browse browse, string? filter = null)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
@@ -488,6 +495,8 @@ public sealed class SettingsWindow : Window
                 if (browse == Browse.File)
                 {
                     var dialog = new OpenFileDialog { CheckFileExists = true };
+                    if (filter is not null)
+                        dialog.Filter = filter;
                     if (dialog.ShowDialog(this) == true)
                     {
                         box.Text = dialog.FileName;

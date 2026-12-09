@@ -371,6 +371,30 @@ public class ConnectionTests
     }
 
     [Fact]
+    public void ReleasePort_closes_the_link_and_the_panel_goes_offline()
+    {
+        var rig = new ManagerRig();
+        rig.Add(ModuleId.Left);
+        Assert.True(rig.Manager.GetStatus().Single(s => s.Module == ModuleId.Left).Online);
+
+        Assert.True(rig.Manager.ReleasePort("LEFT")); // in-memory transports are named after the panel
+        Assert.False(rig.Manager.GetStatus().Single(s => s.Module == ModuleId.Left).Online);
+        Assert.False(rig.Manager.ReleasePort("left")); // nothing left to close
+    }
+
+    [Fact]
+    public void HoldScanning_nests_and_releases()
+    {
+        var rig = new ManagerRig();
+        var a = rig.Manager.HoldScanning();
+        var b = rig.Manager.HoldScanning();
+        a.Dispose();
+        a.Dispose(); // double dispose must not release b's hold
+        b.Dispose();
+        rig.Manager.HoldScanning().Dispose(); // still usable
+    }
+
+    [Fact]
     public void Manager_forwards_panel_inputs_including_the_sync_replay()
     {
         var rig = new ManagerRig();

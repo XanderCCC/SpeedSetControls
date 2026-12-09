@@ -19,6 +19,18 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |
 | Realism | All off by default: brake gauge needle weight (apply and release times); Brake hold only at low speed (limit in mph, 3 on the real 375, 6 on the Armstrong model); simulated main reservoir (used only when the sim reports none); speedo waver and junction jitter. |
 | Logs | Log folder, number of log files, open the logs folder. |
+| Firmware | Developer mode only. Flash a panel's Arduino (see below). |
+
+### Firmware tab
+
+Pick the panel's normal COM port (the list shows which panel and firmware is online on each), a `.hex` file, and avrdude.exe
+(blank = the newest one in the Arduino IDE's `%LOCALAPPDATA%\Arduino15\packages\arduino\tools\avrdude`). Flash firmware asks
+for confirmation, warning first if the file is a bench build over real firmware (or the reverse) or is named for a different panel.
+
+The flash follows Grok's `flash.ps1`: close the app's link to that port and pause the COM-port scan; touch the port at 1200 baud
+(the only place the app ever uses that speed) so the board reboots into its bootloader, which appears as a new port; run avrdude
+(`-p atmega32u4 -c avr109 -b 57600`), retrying for 9 s while the port is still busy; wait for the panel to return; send `WHO` and
+show the `ID` reply. The scan resumes afterwards and the panel reconnects by itself. The Settings window can't be closed mid-flash.
 
 The window position and size are remembered too.
 

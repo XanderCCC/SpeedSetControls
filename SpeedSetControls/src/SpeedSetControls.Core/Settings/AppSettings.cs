@@ -133,6 +133,12 @@ public sealed class AppSettings
     /// <summary>Folder for log files. Blank = a logs folder beside the exe.</summary>
     public string LogFolder { get; set; } = "";
 
+    /// <summary>avrdude.exe for the Firmware tab (developer mode). Empty = look in the Arduino IDE's folder.</summary>
+    public string FlashAvrdudePath { get; set; } = "";
+
+    /// <summary>The last firmware .hex chosen on the Firmware tab.</summary>
+    public string FlashHexPath { get; set; } = "";
+
     /// <summary>How many log files to keep.</summary>
     public int LogKeepFiles { get; set; } = 20;
 
@@ -177,6 +183,8 @@ public sealed class AppSettings
         AllowedPorts ??= "";
         IgnoredPorts ??= "";
         LogFolder ??= "";
+        FlashAvrdudePath ??= "";
+        FlashHexPath ??= "";
 
         if (HandleDetents is null || HandleDetents.Length != HandleDetentCount)
             HandleDetents = Array.Empty<int>();

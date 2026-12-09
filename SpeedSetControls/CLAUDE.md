@@ -11,7 +11,7 @@ dotnet build
 dotnet test tests\SpeedSetControls.Core.Tests
 ```
 
-Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 366 tests, all passing.
+Run the app: `dotnet run --project src\SpeedSetControls.App`. Expect 380 tests, all passing.
 
 **First job in a fresh session:** run both commands. Much of the code was written without a compiler (the earlier author had no
 .NET). Fix any build error or failing test, keeping changes minimal, and report what you changed. The most recent unbuilt
@@ -41,7 +41,7 @@ and the rename from CabDesk to SpeedSetControls.
 
 ## Rules of the road
 
-- Protocol v1: 115200 8N1, DTR on, never 1200 baud. Handshake WHO, ID, SYNC; PING every 1 s; 3 s link timeout.
+- Protocol v1: 115200 8N1, DTR on, never 1200 baud (one exception: the Settings > Firmware flasher touches the chosen port at 1200 baud, on an explicit button press only, to reset the board into its bootloader). Handshake WHO, ID, SYNC; PING every 1 s; 3 s link timeout.
   Removing controls or changing a value range does not bump the protocol version (see `docs/PROTOCOL.md` section 11).
 - Handle (`HANDLE`) is raw 0..1023 on the wire; the PC does all scaling and calibration through curves in the mapping file.
 - Gauges are sent as `G <control> 0..1000` (per-mille of full travel); curves in the mapping do the scaling.

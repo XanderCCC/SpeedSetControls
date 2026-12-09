@@ -22,6 +22,14 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
 {
     private static readonly TimeSpan ScanInterval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan RetryPortAfter = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan RetryPortMax = TimeSpan.FromSeconds(60);
+
+    /// <summary>A port that never identified itself is retried after 5, 10, 20, 40 s, then every 60 s.</summary>
+    private static TimeSpan RetryDelay(int fails)
+    {
+        var seconds = RetryPortAfter.TotalSeconds * Math.Pow(2, Math.Min(Math.Max(fails - 1, 0), 6));
+        return TimeSpan.FromSeconds(Math.Min(seconds, RetryPortMax.TotalSeconds));
+    }
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(250);
 
     private readonly PanelCatalogue _catalogue;
@@ -31,6 +39,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
     private readonly Dictionary<ModuleId, ModuleLink> _online = new();
     private readonly Dictionary<string, int> _outputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTimeOffset> _portTried = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _portFails = new(StringComparer.Ordinal);
     private readonly HashSet<string> _warnedControls = new(StringComparer.Ordinal);
 
     private Timer? _timer;
@@ -251,6 +260,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
             if (_scanHolds == 0)
             {
                 _portTried.Clear();
+                _portFails.Clear();
                 _lastScan = DateTimeOffset.MinValue;
             }
         }
@@ -353,6 +363,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
     private void OnEnded(ModuleLink link, string reason)
     {
         var wasOnline = false;
+        var quiet = false;
         lock (_gate)
         {
             _links.Remove(link);
@@ -363,12 +374,21 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
             }
 
             _portTried[link.PortName] = _clock();
+            if (link.Module is null)
+            {
+                // Never identified itself: back off, and only say so the first time.
+                var fails = _portFails.GetValueOrDefault(link.PortName) + 1;
+                _portFails[link.PortName] = fails;
+                quiet = fails > 1;
+            }
+            else
+                _portFails.Remove(link.PortName);
         }
 
         if (wasOnline && link.Module is { } gone)
             RaiseLog($"{link.PortName}: {gone.ToWire()} panel went OFFLINE ({reason}).");
-        else
-            RaiseLog($"{Describe(link)}: {reason}.");
+        else if (!quiet)
+            RaiseLog($"{Describe(link)}: {reason}. Not a panel? It will be tried again quietly, less often each time.");
         StatusChanged?.Invoke();
     }
 
@@ -401,7 +421,7 @@ public sealed class ConnectionManager : IPanelOutput, IDisposable
             lock (_gate)
             {
                 var busy = _links.Any(l => l.PortName == port);
-                var triedRecently = _portTried.TryGetValue(port, out var tried) && now - tried < RetryPortAfter;
+                var triedRecently = _portTried.TryGetValue(port, out var tried) && now - tried < RetryDelay(_portFails.GetValueOrDefault(port));
                 if (busy || triedRecently)
                     continue;
                 _portTried[port] = now;

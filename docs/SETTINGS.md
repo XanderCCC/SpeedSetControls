@@ -63,7 +63,7 @@ The window position and size are remembered too.
 
 ## Notes
 
-- **Panels are found by name, not by port.** Each unit reports LEFT, CENTRE, RIGHT or PBC, so there is nothing to assign. (The settings file still has `AllowedPorts` and `IgnoredPorts` for restricting which ports the app opens, but they are not shown in the window.)
+- **Panels are found by name, not by port.** Each unit reports LEFT, CENTRE, RIGHT or PBC, so there is nothing to assign. (In Developer mode, Settings > General has an **Ignored COM ports** box, for example `COM1, COM2`, so the app never opens or probes those ports. The settings file also has `AllowedPorts`, which is not shown in the window.)
 - **Handle calibration.** Move the handle to a notch, press Learn, repeat for all nine (E, B3, B2, B1, Off, P1 to P4). Once all nine are set the handle snaps to the nearest learned notch and sends that notch's sim value from the mapping file. Fewer than nine means the straight-line curve is still used. Reverse only affects the straight line; learned notches already include the direction.
 - **Gauge needles.** Use the sliders on the Test page (Developer mode) to find the 0 to 1000 position where each needle sits on its printed zero and full-scale mark, then type them in. The sim's values are spread across exactly that span.
 - **Park at zero.** Disconnecting always sends lamps off and gauges to zero, so there is no setting for it.

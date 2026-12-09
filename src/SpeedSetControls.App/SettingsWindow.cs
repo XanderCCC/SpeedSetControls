@@ -121,15 +121,20 @@ public sealed partial class SettingsWindow : Window
         p.Children.Add(Heading("Developer"));
         var engineerRow = BuildEngineerRow();
         engineerRow.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
+        var portsRow = TextRow("Ignored COM ports (never opened or probed). Example: COM1, COM2", _s.IgnoredPorts,
+            v => _s.IgnoredPorts = v, Browse.None);
+        portsRow.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
         p.Children.Add(Box("Developer mode", _s.DeveloperMode,
             "Shows the developer tools on the main window: live values, the log, the test page, self-test and reload mapping.",
             v =>
             {
                 _s.DeveloperMode = v;
                 engineerRow.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
+                portsRow.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 UpdateFirmwareTab();
             }));
         p.Children.Add(engineerRow);
+        p.Children.Add(portsRow);
 
         p.Children.Add(Heading("Everything"));
         var reset = new Button { Content = "Restore all defaults", Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };

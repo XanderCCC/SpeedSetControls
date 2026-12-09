@@ -68,6 +68,8 @@ public partial class MainWindow : Window
     // Automatic connecting: keep trying until the sim is up, and reconnect if it drops. A manual Disconnect pauses
     // it until Connect is pressed again.
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _trayTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private TrayStatus? _tray;
     private bool _connecting;
     private bool _autoPaused = true; // nothing connects until the user presses Connect
     private int _failedAttempts;
@@ -134,6 +136,23 @@ public partial class MainWindow : Window
         ShowDisconnected();
         _autoTimer.Start();
 
+        // Two status icons by the clock (desk and sim), with a right-click menu.
+        _tray = new TrayStatus(
+            ShowFromTray,
+            () => OnPowerClick(this, new RoutedEventArgs()),
+            () => OnConnectClick(this, new RoutedEventArgs()),
+            () => Close(),
+            () => _manager is not null,
+            () => _sim is not null);
+        _trayTimer.Tick += (_, _) => RefreshTray();
+        _trayTimer.Start();
+        RefreshTray();
+        Closed += (_, _) =>
+        {
+            _trayTimer.Stop();
+            _tray?.Dispose();
+        };
+
         // Nothing to switch on: the desk turns on and the sim connects by itself (and reconnects if it drops or the train changes).
         // The power button and Connect sim are still there to turn either off again.
         Loaded += async (_, _) =>
@@ -142,6 +161,27 @@ public partial class MainWindow : Window
             _autoPaused = false;
             await AutoStepAsync(false);
         };
+    }
+
+    private void ShowFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void RefreshTray()
+    {
+        if (_tray is null)
+            return;
+
+        var deskOn = _manager is not null;
+        var simOn = _sim is not null;
+        var panelsOnline = _manager?.GetStatus().Count(s => s.Online) ?? 0;
+        var deskText = deskOn ? $"Desk: on, {panelsOnline} of 3 panels online" : "Desk: off";
+        var simText = simOn ? $"Sim: connected to {SimName}" : _autoPaused ? "Sim: not connected" : "Sim: waiting for a sim";
+        _tray.Update(deskOn, simOn, deskText, simText);
     }
 
     // Remember where the window was, and put it back, as long as that spot is still on a screen.

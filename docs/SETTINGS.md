@@ -12,6 +12,10 @@ Nothing to set. When the app opens the desk turns on (panels open, self-test run
 - **Developer** (tick *Developer mode* in Settings > General, anyone can): live values, the log, Test page, Run self-test and Reload mapping.
 - **Engineer** (tick Developer mode, then enter the engineer code in the box that appears; Lock puts it back): everything else: Dump controllers, Full TSW dump, Record changes, the Debug window, Simulate plugging panels, the panel emulator (the Emulator choice in the Panels box and Show emulator), the Test sim in the Simulator box, and the Firmware tab's Advanced options (DEV builds, your own `.hex`, the avrdude choice). The code only keeps clutter away from ordinary users; the source is public, so it is not a secret.
 
+## Tray icons
+
+Two icons sit by the clock while the app runs: a **speedometer** for the desk (green = on, red = off) and a **socket-and-plug** for the sim (green = connected, red = not). Hover for the detail. Right-click either one for: Show window, Turn the desk on/off, Connect/Disconnect sim, Exit. Double-click shows the window. Minimising keeps the normal taskbar button too, and the window's X still does the safe shutdown.
+
 ## Power button (top left of the main window)
 
 - **Red**: the desk is off. Press it to start the desk: the panels open and the self-test runs. This does not connect to the sim; that connects by itself (see below).

@@ -32,7 +32,7 @@ and the rename from CabDesk to SpeedSetControls.
 - `src/SpeedSetControls.Core/Settings/AppSettings.cs` : everything saved in `settings.json`. `Normalise()` keeps hand-edited files safe.
 - `src/SpeedSetControls.Core/Logging/FileLogger.cs` : per-run log file in `logs\` beside the exe.
 - `src/SpeedSetControls.App` : WPF windows: main window (power button, status, developer mode), panel emulator, test page,
-  tabbed Settings window (`SettingsWindow.cs`, code only), debug window.
+  tabbed Settings window (`SettingsWindow.cs`, code only), debug window, tray icons (`TrayStatus.cs`, WinForms `NotifyIcon`; the csproj removes the WinForms global usings so they do not clash with WPF).
 - `config/sim-mapping.json` (Classic) and `sim-mapping-tsw*.json` (TSW, one per train family; auto-picked by controller overlap):
   panel control to sim controller mapping, curves, units, notches, the `dialLights` rule, and an `unmapped` list that must explain every
   control not mapped (a test enforces it). Copied next to the exe on build.

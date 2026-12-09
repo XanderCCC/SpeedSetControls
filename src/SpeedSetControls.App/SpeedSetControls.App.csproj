@@ -4,12 +4,19 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Only for the tray icons (NotifyIcon). Keep its types out of the global usings so they do not clash with WPF's. -->
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>SpeedSetControls.App</RootNamespace>
     <AssemblyName>SpeedSetControls</AssemblyName>
     <!-- raildriver64.dll is 64-bit only, so this process must be 64-bit. -->
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\logo.png" />

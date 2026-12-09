@@ -2,9 +2,13 @@
 
 Everything below is saved in `settings.json` beside the exe. Delete that file, or use **Restore all defaults**, to start over.
 
+## Starting up
+
+Nothing to set. When the app opens the desk turns on (panels open, self-test runs) and the app connects to the sim by itself, using the simulator chosen on the main window. It reconnects if the sim closes or you change train. The power button turns the desk off and on; **Connect sim** disconnects the sim (it then stays disconnected until you press it again).
+
 ## Power button (top left of the main window)
 
-- **Red**: the desk is off. Press it to start the desk: the panels open and the self-test runs. This does not connect to the sim; that is the **Connect sim** button (or auto-connect).
+- **Red**: the desk is off. Press it to start the desk: the panels open and the self-test runs. This does not connect to the sim; that connects by itself (see below).
 - **Green**: the desk is running. Press it for a safe shutdown: every lamp goes off, the gauge needles ease down to zero over about 1.5 seconds, the app waits a moment for the panels to act, then closes the panels. The sim connection is left as it is.
 - **Amber**: busy (connecting or shutting down).
 - Settings > General > **Close the app after a safe shutdown** closes the window once the shutdown has finished.
@@ -13,7 +17,7 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 
 | Tab | What is on it |
 |---|---|
-| General | Grouped as The desk (Turn the desk on when the app opens), The simulator (Reconnect to the sim automatically), and The app and Windows (Start with Windows, Start minimised, Close the app after the desk shuts down). Developer mode, which also shows Press Connect sim when the app opens (off by default), and Restore all defaults. |
+| General | Start with Windows (published exe only), Start minimised, Close the app after the desk shuts down, Developer mode, Restore all defaults. There are no connection switches: see below. |
 | Simulator | TSW address and API key file, RailDriver DLL path (blank = what the mapping file says), mapping choice (Automatic, or a specific `sim-mapping*.json`). Applies at the next Connect. |
 | Panels and lights | Panel self-test, door hold time, dial lights (follow the sim, or a manual switch), lamp brightness, and a live panel and port status. |
 | Calibration | Power/brake handle: learn each of the nine notches from the real handle, reverse, dead band. Gauge needles: zero and full-scale positions per gauge. |

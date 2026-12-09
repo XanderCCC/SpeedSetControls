@@ -29,15 +29,6 @@ public sealed class AppSettings
     /// <summary>0 none, 1 emulator, 2 USB panels.</summary>
     public int Panels { get; set; } = 1;
 
-    /// <summary>Keep trying to connect to the sim in the background, and reconnect if it drops.</summary>
-    public bool AutoConnect { get; set; } = true;
-
-    /// <summary>Press Connect for the user when the app starts.</summary>
-    public bool ConnectOnLaunch { get; set; }
-
-    /// <summary>Start the desk (open the panels) as soon as the app starts. Separate from connecting to the sim.</summary>
-    public bool StartDeskOnLaunch { get; set; }
-
     public bool StartWithWindows { get; set; }
 
     public bool StartMinimised { get; set; }

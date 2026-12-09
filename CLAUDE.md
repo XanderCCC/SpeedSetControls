@@ -47,7 +47,7 @@ and the rename from CabDesk to SpeedSetControls.
 - Gauges are sent as `G <control> 0..1000` (per-mille of full travel); curves in the mapping do the scaling.
 - Keep logic that can be tested in `SpeedSetControls.Core` with no UI and no threads where possible; add tests with every behaviour change.
 - Real panels work on the bench (buttons, lamps, handle pot); the full desk is not built yet. Everything else has been tested with the emulator against the real sims.
-- The desk (power button, panels, `_manager`) and the sim (Connect sim button, `_sim`, `_bridge`) start and stop independently; `SwitchableOutput` joins them.
+- The desk (power button, panels, `_manager`) and the sim (Connect sim button, `_sim`, `_bridge`) start and stop independently; `SwitchableOutput` joins them. Both start by themselves at launch (no settings for it); the buttons turn them off again.
 - Settings that change behaviour live in `AppSettings`; the Settings window edits it and `MainWindow.OnSettingsChanged` saves and applies it.
 
 ## The firmware agent

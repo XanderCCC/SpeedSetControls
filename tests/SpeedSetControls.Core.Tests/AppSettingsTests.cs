@@ -7,13 +7,12 @@ public class AppSettingsTests
     private static string TempFile() => Path.Combine(Path.GetTempPath(), "speedsetcontrols-tests-" + Guid.NewGuid().ToString("N"), "settings.json");
 
     [Fact]
-    public void Defaults_are_tsw_emulator_and_auto_connect()
+    public void Defaults_are_tsw_and_emulator()
     {
         var settings = AppSettings.Load(TempFile());
 
         Assert.Equal(2, settings.Backend);
         Assert.Equal(1, settings.Panels);
-        Assert.True(settings.AutoConnect);
         Assert.False(settings.DeveloperMode);
     }
 
@@ -21,14 +20,13 @@ public class AppSettingsTests
     public void Settings_round_trip_through_the_file()
     {
         var path = TempFile();
-        var saved = new AppSettings { Backend = 1, Panels = 2, AutoConnect = false, DeveloperMode = true };
+        var saved = new AppSettings { Backend = 1, Panels = 2, DeveloperMode = true };
 
         Assert.True(saved.Save(path));
         var loaded = AppSettings.Load(path);
 
         Assert.Equal(1, loaded.Backend);
         Assert.Equal(2, loaded.Panels);
-        Assert.False(loaded.AutoConnect);
         Assert.True(loaded.DeveloperMode);
     }
 
@@ -42,7 +40,6 @@ public class AppSettingsTests
         var settings = AppSettings.Load(path);
 
         Assert.Equal(2, settings.Backend);
-        Assert.True(settings.AutoConnect);
     }
 
     [Fact]
@@ -76,7 +73,7 @@ public class AppSettingsTests
     {
         var settings = new AppSettings
         {
-            Backend = 0, AutoConnect = false, DoorHoldMs = 2500, TswKeyFile = "x.txt",
+            Backend = 0, DoorHoldMs = 2500, TswKeyFile = "x.txt",
             HandleDetents = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, StartMinimised = true
         };
         settings.GaugeTrims["GAUGE_MR"] = new GaugeTrim { Zero = 50, Full = 900 };
@@ -84,7 +81,6 @@ public class AppSettingsTests
         settings.CopyFrom(new AppSettings());
 
         Assert.Equal(2, settings.Backend);
-        Assert.True(settings.AutoConnect);
         Assert.Equal(1000, settings.DoorHoldMs);
         Assert.Equal("", settings.TswKeyFile);
         Assert.Empty(settings.HandleDetents);

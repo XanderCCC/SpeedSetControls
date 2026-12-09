@@ -103,17 +103,8 @@ public sealed partial class SettingsWindow : Window
     private StackPanel BuildGeneral()
     {
         var p = Page();
-        p.Children.Add(Heading("The desk (your panels)"));
-        p.Children.Add(Note("The desk is the three USB panels. The green power button at the top left turns it on and off. It has nothing to do with the sim."));
-        p.Children.Add(Box("Turn the desk on when the app opens", _s.StartDeskOnLaunch,
-            "Does what pressing the power button does: opens the panels and runs the self-test.",
-            v => _s.StartDeskOnLaunch = v));
-
-        p.Children.Add(Heading("The simulator"));
-        p.Children.Add(Note("Press Connect sim on the main window to link to Train Simulator Classic or Train Sim World. Which one is chosen on the main window."));
-        p.Children.Add(Box("Reconnect to the sim automatically", _s.AutoConnect,
-            "If the sim closes, or you change train, the app keeps trying to connect again until the sim is back. Off means you press Connect sim again yourself.",
-            v => _s.AutoConnect = v));
+        p.Children.Add(Note("Nothing to switch on: when the app opens the desk (your three panels) turns on and the app connects to the sim by itself. "
+            + "It reconnects if the sim closes or you change train. The power button turns the desk off and on again; Connect sim disconnects or reconnects the sim."));
 
         p.Children.Add(Heading("The app and Windows"));
         var startup = Box("Start with Windows", _s.StartWithWindows,
@@ -128,16 +119,11 @@ public sealed partial class SettingsWindow : Window
             v => _s.CloseAfterShutdown = v));
 
         p.Children.Add(Heading("Developer"));
-        var connectOnLaunch = Box("Press Connect sim when the app opens", _s.ConnectOnLaunch,
-            "Presses Connect (the sim) for you at launch. Off by default, so the app always starts disconnected.",
-            v => _s.ConnectOnLaunch = v);
-        connectOnLaunch.Visibility = _s.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
         p.Children.Add(Box("Developer mode", _s.DeveloperMode,
             "Shows the developer tools on the main window: live values, log, controller dump, change recording, test page, debug window, self-test and the emulator plug simulation.",
             v =>
             {
                 _s.DeveloperMode = v;
-                connectOnLaunch.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 UpdateFirmwareTab();
             }));
         p.Children.Add(connectOnLaunch);

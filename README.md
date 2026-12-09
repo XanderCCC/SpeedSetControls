@@ -28,12 +28,12 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 ## What the app does
 
 - **Power button** (top left) is the **desk**: red = off, press to start it (opens the panels, runs the self-test); green = on, press for a **safe shutdown** (lamps off, needles eased to zero, then the panels close, optionally closing the app). It never touches the sim.
-- **Connect sim** is separate from the desk: it connects automatically once pressed, and reconnects if the sim drops. The log says when a panel goes offline.
+- **The sim** connects by itself when the app opens, and reconnects if it drops or the train changes. **Connect sim** is only there to disconnect it (and connect again). The log says when a panel goes offline.
 - **Panel emulator** that looks like the real panels and speaks the real protocol, so everything runs without hardware.
 - **Panel self-test** when USB panels connect: lamps held on, blinked, then slow gauge sweeps.
 - **Settings window** (General, Simulator, Panels and lights, Calibration, Realism, Logs, Firmware): sim connection and mapping choice, door hold time, dial lights, lamp brightness, handle notch learning, gauge end stops, startup options, realism options, log folder. See `docs/SETTINGS.md`.
 - **Developer mode** (a tick box in Settings > General): live values, log, controller dump, full TSW dump, change recording, test page, debug window, self-test, and the Firmware tab's Advanced options.
-- **Train changes in TSW:** if every mapped control stops answering (new train, or you left the cab) the app disconnects and, with Reconnect to the sim automatically on, reconnects and picks the mapping that suits the new train. Mappings are per train family (375, 378, 387) and picked automatically.
+- **Train changes in TSW:** if every mapped control stops answering (new train, or you left the cab) the app disconnects, reconnects and picks the mapping that suits the new train. Mappings are per train family (375, 378, 387) and picked automatically.
 
 ## Layout
 
@@ -76,7 +76,7 @@ dotnet test tests/SpeedSetControls.Core.Tests
 dotnet run --project src/SpeedSetControls.App
 ```
 
-**Trying it against a sim:** start the sim and load a Class 375, run the app, press the red power button to start the desk, then *Connect sim*. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option); the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
+**Trying it against a sim:** start the sim and load a Class 375, run the app; the desk turns on and the sim connects by itself. For Train Simulator Classic the app needs `raildriver64.dll` from the game's `RailWorks\plugins` folder; set its location in Settings > Simulator if it is not found. For Train Sim World, turn on the HTTP API (the `-HTTPAPI` launch option); the app reads the key from Documents\My Games. Pick *Test sim* to see it work with no game running.
 
 ## Quick scripts (Windows)
 

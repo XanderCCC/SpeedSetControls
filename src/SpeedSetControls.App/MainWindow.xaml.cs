@@ -128,20 +128,14 @@ public partial class MainWindow : Window
         ShowDisconnected();
         _autoTimer.Start();
 
-        if (_settings.StartDeskOnLaunch || _settings.ConnectOnLaunch)
+        // Nothing to switch on: the desk turns on and the sim connects by itself (and reconnects if it drops or the train changes).
+        // The power button and Connect sim are still there to turn either off again.
+        Loaded += async (_, _) =>
         {
-            Loaded += async (_, _) =>
-            {
-                if (_settings.StartDeskOnLaunch)
-                    StartDesk();
-
-                if (_settings.ConnectOnLaunch)
-                {
-                    _autoPaused = false;
-                    await ConnectAsync(true);
-                }
-            };
-        }
+            StartDesk();
+            _autoPaused = false;
+            await ConnectAsync(true);
+        };
     }
 
     // Remember where the window was, and put it back, as long as that spot is still on a screen.
@@ -290,7 +284,7 @@ public partial class MainWindow : Window
 
     private async void AutoTick()
     {
-        if (!_settings.AutoConnect || _autoPaused || _sim is not null || _connecting)
+        if (_autoPaused || _sim is not null || _connecting)
             return;
 
         await ConnectAsync(true);
@@ -416,7 +410,7 @@ public partial class MainWindow : Window
                 return;
 
             Log("The sim stopped answering (the train changed, or you left the cab). Disconnecting; "
-                + (_settings.AutoConnect ? "reconnecting as soon as a cab is available." : "press Connect sim when you are back in a cab."));
+                + "reconnecting as soon as a cab is available.");
             Disconnect();
         });
 
@@ -1076,7 +1070,7 @@ public partial class MainWindow : Window
         if (_sim is not null || _connecting || _shuttingDown)
             return;
 
-        var waiting = _settings.AutoConnect && !_autoPaused;
+        var waiting = !_autoPaused;
         if (waiting)
         {
             SetStatus(Dot.Amber, $"Waiting for {SimName}",
@@ -1087,8 +1081,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            SetStatus(Dot.Grey, "Sim not connected", $"Choose the simulator, then press Connect sim.  {DeskText()}");
-            HintText.Text = "The power button starts the desk (panels); Connect sim links the simulator. With Reconnect to the sim automatically ticked (Settings) it keeps trying until the sim is up.";
+            SetStatus(Dot.Grey, "Sim not connected", $"Press Connect sim to link it again.  {DeskText()}");
+            HintText.Text = "You disconnected the sim. Press Connect sim to link it again. The power button turns the desk (panels) on and off.";
         }
     }
 

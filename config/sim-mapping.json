@@ -96,7 +96,7 @@
     {"control": "LAMP_ANTI_ICE", "note": "Yellow lamp driven by the PC app itself from ANTI_ICE_BTN (hold about 2 s on, hold again off). Nothing in the sim drives it."},
     {"control": "LAMP_SAND", "note": "Sand lamp. No sim lamp output found yet (the SAND button is mapped)."},
     {"control": "LAMP_FAULT_ACK", "note": "Fault acknowledge lamp. Worked out by the app: lights for 1.35 s when the reverser comes out of OFF (start-up and self-test)."},
-    {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. No sim lamp output found yet."},
+    {"control": "LAMP_TSO", "note": "TPWS override (TSO) lamp. Worked out by the app: lit for 20 s after the TSO button is pushed (Brad, 9 Dec), and with the other TPWS lamps in the self-test."},
     { "control": "TSO",             "note": "No Train Stop Override controller in the dump." },
     { "control": "LAMP_TPWS_BRAKE", "note": "No TPWS lamp controllers in the dump." },
     { "control": "LAMP_TPWS_FAULT", "note": "No TPWS lamp controllers in the dump." },

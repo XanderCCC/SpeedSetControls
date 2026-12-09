@@ -201,3 +201,11 @@ TSW Class 387 (6 Dec): `sim-mapping-tsw-387.json` is used on trains that have `D
 Classic (TSC), 6 Dec recording: `LAMP_MCB_VCB` follows `AUD_VCB` inverted (1 shoes down, 0 the instant Shoes Up is pressed). The three TPWS lamps (`LAMP_TPWS_BRAKE`, `LAMP_TPWS_FAULT`, `LAMP_TSO`) light together for the self-test via `lampTest` on `AUD_TrainFaultAlarmTest` (1 from the reverser leaving OFF until about 2 s after the AWS reset). `ShoesPos` is 1 down and 0 up. `AWS` (the sunflower) drops to 0 when the reverser goes to OFF, back to 1 when it leaves OFF.
 
 While the MCB/VCB lamp is lit the Line lamp is forced off (user, 6 Dec: with the MCB open there is no line), whatever the sim says. This holds for the mapped Line lamp (TSW) and the always-on one (Classic).
+
+## From Brad (real 375 driver), 9 Dec
+
+- **Hazard button:** flashes with the hazard lights (already done: `LAMP_HAZARD` blinks while the latching button is on).
+- **Wash button:** sprays washer fluid over the windscreen. Nothing in the sims, so it stays unmapped.
+- **TSO lamp:** lights yellow for 20 seconds after the Train Stop Override is pushed. The app does this itself (`LAMP_TSO` is lit for 20 s from the press, and also with the other TPWS lamps in the self-test).
+- **Fault acknowledge lamp:** red during the MITRAC self-test and when there is a fault. For an urgent fault the button must be pressed to cancel the alarm; for a non-urgent fault the lamp lights with the alarm for 3 to 4 seconds and does not need pressing. The app only does the self-test part (the lamp flashes when the reverser leaves OFF); the sims give no fault signal.
+- **Brake demand** is a lamp only, not a button.

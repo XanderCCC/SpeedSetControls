@@ -478,7 +478,7 @@
     },
     {
       "control": "LAMP_TSO",
-      "note": "TPWS override (TSO) lamp. No sim lamp output found yet."
+      "note": "TPWS override (TSO) lamp. Worked out by the app: lit for 20 s after the TSO button is pushed (Brad, 9 Dec), and with the other TPWS lamps in the self-test."
     },
     {
       "control": "GAUGE_MR",

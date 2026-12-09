@@ -83,6 +83,9 @@ public sealed class SimBridge
             if (value != 0 && _down.GetValueOrDefault(control) == 0)
                 CountAntiOopsPress(control);
 
+            if (control == "TSO" && value != 0 && _down.GetValueOrDefault(control) == 0)
+                _tsoUntil = _clock() + TsoLit;
+
             _down[control] = value; // chords need to know what is held, mapped or not
             EvaluateHoldToggles();
             if (control == "REVERSER")
@@ -92,7 +95,7 @@ public sealed class SimBridge
                 _lastReverser = value;
             }
 
-            if (control == "DRA" || control == "REVERSER" || control == "HAZARD_BTN")
+            if (control == "DRA" || control == "REVERSER" || control == "HAZARD_BTN" || control == "TSO")
                 UpdateDerivedLamps();
 
             if (!_sim.IsConnected)
@@ -219,6 +222,11 @@ public sealed class SimBridge
     private const string LineLamp = "LAMP_LINE";
     private const string McbLamp = "LAMP_MCB_VCB";
     private const string HazardLamp = "LAMP_HAZARD";
+    private const string TsoLamp = "LAMP_TSO";
+    private DateTimeOffset _tsoUntil = DateTimeOffset.MinValue;
+
+    /// <summary>The train stop override lamp stays lit (yellow) this long after the TSO button is pushed (Brad, 9 Dec).</summary>
+    public static readonly TimeSpan TsoLit = TimeSpan.FromSeconds(20);
     private const string SafetyIsoLamp = "LAMP_SAFETY_ISO";
     private int? _lastReverser;
     private bool _wasDeskOff;
@@ -315,8 +323,12 @@ public sealed class SimBridge
         SendDerived(HazardLamp, LampLevel(_down.TryGetValue("HAZARD_BTN", out var hazard) && hazard != 0 && HazardPhaseOn()));
         SendDerived(SafetyIsoLamp, LampLevel(_sim.IsConnected && (DeskOff() || AnySafetySystemIsolated())));
 
+        // The TSO lamp lights for 20 s after the button is pushed, and with the other TPWS lamps during the self-test.
+        var tsoInTest = _mapper.LampTest is { } tsoTest && tsoTest.Lamps.Contains(TsoLamp) && _lampTestOn;
+        SendDerived(TsoLamp, LampLevel(_sim.IsConnected && (tsoInTest || _clock() < _tsoUntil)));
+
         if (_mapper.LampTest is { } test)
-            foreach (var lamp in test.Lamps)
+            foreach (var lamp in test.Lamps.Where(l => l != TsoLamp))
                 SendDerived(lamp, LampLevel(_sim.IsConnected && _lampTestOn));
 
         if (_sim.IsConnected)

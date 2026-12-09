@@ -433,7 +433,7 @@ public class SimBridgeTests
 
     // The fault lamp is worked out by the app, so it is left out when counting what the mapping sends.
     private static IEnumerable<(string Control, int Value)> Sent(RecordingPanels panels) =>
-        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK" && s.Control != "LAMP_SAFETY_ISO" && s.Control != "LAMP_HAZARD");
+        panels.Sent.Where(s => s.Control != "LAMP_FAULT_ACK" && s.Control != "LAMP_SAFETY_ISO" && s.Control != "LAMP_HAZARD" && s.Control != "LAMP_TSO");
 
     [Fact]
     public void Tick_sends_scaled_values_for_every_mapped_output()
@@ -1263,6 +1263,27 @@ public class SimBridgeTests
         bridge.HandlePanelInput("HAZARD_BTN", 0);
         bridge.Tick();
         Assert.Equal(0, panels.Sent.Last(s => s.Control == "LAMP_HAZARD").Value);
+    }
+
+    [Fact]
+    public void The_TSO_lamp_stays_lit_for_twenty_seconds_after_the_button_is_pushed()
+    {
+        var (bridge, _, panels, advance) = BuildRealism();
+        bridge.Tick();
+        bridge.HandlePanelInput("TSO", 0); // the panel announcing itself: not a push
+        Assert.DoesNotContain(panels.Sent, s => s.Control == "LAMP_TSO" && s.Value > 0);
+
+        bridge.HandlePanelInput("TSO", 1);
+        bridge.HandlePanelInput("TSO", 0); // let go: the lamp stays on
+        Assert.Equal(("LAMP_TSO", 255), panels.Sent.Last(s => s.Control == "LAMP_TSO"));
+
+        advance(19000);
+        bridge.Tick();
+        Assert.Equal(("LAMP_TSO", 255), panels.Sent.Last(s => s.Control == "LAMP_TSO"));
+
+        advance(1500);
+        bridge.Tick();
+        Assert.Equal(("LAMP_TSO", 0), panels.Sent.Last(s => s.Control == "LAMP_TSO"));
     }
 
     [Fact]

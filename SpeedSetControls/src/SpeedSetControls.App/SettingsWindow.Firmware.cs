@@ -63,6 +63,15 @@ public sealed partial class SettingsWindow
         }
 
         base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            FirmwarePicker.Cleanup(); // downloaded firmware is temporary
+            if (_s.FlashHexPath.StartsWith(FirmwarePicker.Folder, StringComparison.OrdinalIgnoreCase))
+            {
+                _s.FlashHexPath = "";
+                _host.Changed();
+            }
+        }
     }
 
     private StackPanel BuildFirmware()

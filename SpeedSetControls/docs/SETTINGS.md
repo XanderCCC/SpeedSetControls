@@ -24,9 +24,8 @@ Everything below is saved in `settings.json` beside the exe. Delete that file, o
 ### Firmware tab
 
 **Firmware list:** Check GitHub lists the 375 firmware (`.hex` files) attached to the project's releases: panel, type, release, date and
-whether it is already on this PC. Click one to download it into a `firmware` folder beside the exe and use it. Only github.com files
-named `*.hex` are accepted, and each download is checked for size and for looking like an Intel hex file. Files already downloaded
-keep working offline.
+Click one to download it into a temporary folder and use it. Nothing is kept: the folder is emptied when Settings closes. Only github.com files
+named `*.hex` are accepted, and each download is checked for size and for looking like an Intel hex file. Your own `.hex` file is never touched.
 
 **Advanced...** opens the developer options: the DEV (bench and test) builds, each shown as `DEV <code name>` (the code name is the
 text after `bench` in the file name, e.g. `LEFT-0.3.1-bench-pot.hex`); your own `.hex` file; and the avrdude.exe / Arduino IDE

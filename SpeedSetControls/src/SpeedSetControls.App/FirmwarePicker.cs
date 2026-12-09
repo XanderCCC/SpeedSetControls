@@ -22,9 +22,23 @@ internal sealed class FirmwarePicker : StackPanel
     private readonly CheckBox _onlyPanel;
     private bool _busy;
 
-    public static string Folder => Path.Combine(AppContext.BaseDirectory, "firmware");
+    /// <summary>Downloads are temporary: this folder is emptied before each download and when Settings closes.</summary>
+    public static string Folder => Path.Combine(Path.GetTempPath(), "SpeedSetControls", "firmware");
 
-    private sealed record Row(FirmwareAsset Asset, string Panel, string Type, string Release, string Date, string OnPc);
+    public static void Cleanup()
+    {
+        try
+        {
+            if (Directory.Exists(Folder))
+                Directory.Delete(Folder, true);
+        }
+        catch
+        {
+            // in use or locked: harmless, it is in the temp folder
+        }
+    }
+
+    private sealed record Row(FirmwareAsset Asset, string Panel, string Type, string Release, string Date);
 
     /// <param name="filter">Which assets this list shows.</param>
     /// <param name="panel">The panel of the selected port (LEFT, CENTRE, RIGHT), or null when unknown.</param>
@@ -53,7 +67,6 @@ internal sealed class FirmwarePicker : StackPanel
         Col("Type", nameof(Row.Type), 120);
         Col("Release", nameof(Row.Release), 130);
         Col("Date", nameof(Row.Date), 90);
-        Col("On this PC", nameof(Row.OnPc), 80);
         _list = new ListView { View = grid, Height = 170, Margin = new Thickness(0, 6, 0, 0), SelectionMode = SelectionMode.Single };
         _list.SelectionChanged += async (_, _) => await UseSelectedAsync();
         Children.Add(_list);
@@ -74,8 +87,7 @@ internal sealed class FirmwarePicker : StackPanel
             .Where(a => panel is null || a.Panel is null || string.Equals(a.Panel, panel, StringComparison.OrdinalIgnoreCase))
             .Select(a => new Row(a, a.Panel ?? "?", a.IsBench ? "DEV " + a.Codename : "375",
                 a.PreRelease ? a.Release + " (pre)" : a.Release,
-                a.Published?.ToLocalTime().ToString("d MMM yyyy") ?? "",
-                FirmwareCatalogue.IsDownloaded(Folder, a) ? "yes" : ""))
+                a.Published?.ToLocalTime().ToString("d MMM yyyy") ?? ""))
             .ToList();
 
         _list.ItemsSource = rows;
@@ -97,7 +109,7 @@ internal sealed class FirmwarePicker : StackPanel
         }
         catch (Exception ex)
         {
-            _status.Text = $"Could not reach GitHub ({ex.Message}). Files already downloaded still work; or choose your own .hex in Advanced.";
+            _status.Text = $"Could not reach GitHub ({ex.Message}). You can still choose your own .hex in Advanced.";
         }
         finally
         {
@@ -114,6 +126,7 @@ internal sealed class FirmwarePicker : StackPanel
         _status.Text = $"Downloading {row.Asset.FileName}...";
         try
         {
+            Cleanup(); // only ever keep the file in use
             using var client = FirmwareCatalogue.CreateClient();
             var path = await new FirmwareCatalogue(client).DownloadAsync(row.Asset, Folder);
             _chosen(path);

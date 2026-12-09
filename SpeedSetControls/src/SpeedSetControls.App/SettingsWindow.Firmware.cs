@@ -19,23 +19,25 @@ public sealed partial class SettingsWindow
     private bool _flashing;
     private FirmwarePicker _fwMain = null!;
     private TextBlock _hexLabel = null!;
-    private Action<string>? _setHexBox;
 
     private string? SelectedPanel => (_flashPort.SelectedItem as PortChoice)?.Module;
 
-    private void UseFirmwareFile(string path)
+    private FirmwareAsset? _selectedAsset;
+
+    private void UseFirmwareAsset(FirmwareAsset asset)
     {
-        _s.FlashHexPath = path;
-        _setHexBox?.Invoke(path);
-        _host.Changed();
+        _selectedAsset = asset;
         UpdateHexLabel();
     }
 
     private void UpdateHexLabel()
     {
         var path = _s.FlashHexPath.Trim();
-        _hexLabel.Text = path.Length == 0 ? "No firmware chosen yet." : $"Firmware to flash: {Path.GetFileName(path)}";
-        _hexLabel.ToolTip = path;
+        if (_selectedAsset is not null)
+            _hexLabel.Text = $"Firmware to flash: {_selectedAsset.FileName} (downloaded when the flash starts)";
+        else
+            _hexLabel.Text = path.Length == 0 ? "No firmware chosen yet." : $"Firmware to flash: {Path.GetFileName(path)}";
+        _hexLabel.ToolTip = _selectedAsset?.Url ?? path;
     }
 
     private void UpdateFirmwareTab()
@@ -64,14 +66,7 @@ public sealed partial class SettingsWindow
 
         base.OnClosing(e);
         if (!e.Cancel)
-        {
-            FirmwarePicker.Cleanup(); // downloaded firmware is temporary
-            if (_s.FlashHexPath.StartsWith(FirmwarePicker.Folder, StringComparison.OrdinalIgnoreCase))
-            {
-                _s.FlashHexPath = "";
-                _host.Changed();
-            }
-        }
+            FirmwarePicker.Cleanup(); // leftovers from an interrupted flash
     }
 
     private StackPanel BuildFirmware()
@@ -95,7 +90,7 @@ public sealed partial class SettingsWindow
 
         p.Children.Add(Heading("Firmware"));
         p.Children.Add(Note("The 375 firmware published with the project's releases. Click one to download it and use it."));
-        _fwMain = new FirmwarePicker(a => !a.IsBench, () => SelectedPanel, UseFirmwareFile, "No 375 firmware for that panel in the latest releases.");
+        _fwMain = new FirmwarePicker(a => !a.IsBench, () => SelectedPanel, UseFirmwareAsset, "No 375 firmware for that panel in the latest releases.");
         p.Children.Add(_fwMain);
         _flashPort.SelectionChanged += (_, _) => _fwMain.Refilter();
 
@@ -167,14 +162,15 @@ public sealed partial class SettingsWindow
         var p = Page();
         p.Children.Add(Heading("Developer builds (DEV)"));
         p.Children.Add(Note("Bench and test builds from the project's releases. Each shows DEV and its code name. Not for the finished desk."));
-        p.Children.Add(new FirmwarePicker(a => a.IsBench, () => SelectedPanel, UseFirmwareFile, "No DEV builds for that panel in the latest releases."));
+        p.Children.Add(new FirmwarePicker(a => a.IsBench, () => SelectedPanel, UseFirmwareAsset, "No DEV builds for that panel in the latest releases."));
 
         p.Children.Add(Heading("Your own firmware file"));
-        p.Children.Add(TextRow("Firmware file in use (.hex)", _s.FlashHexPath, v =>
+        p.Children.Add(TextRow("Your own firmware file (.hex)", _s.FlashHexPath, v =>
         {
             _s.FlashHexPath = v;
+            _selectedAsset = v.Length == 0 ? _selectedAsset : null; // your own file replaces a list choice
             UpdateHexLabel();
-        }, Browse.File, "Firmware (*.hex)|*.hex|All files (*.*)|*.*", set => _setHexBox = set));
+        }, Browse.File, "Firmware (*.hex)|*.hex|All files (*.*)|*.*"));
 
         p.Children.Add(Heading("Arduino IDE / avrdude"));
         p.Children.Add(TextRow("avrdude.exe (blank = use the one from the Arduino IDE)", _s.FlashAvrdudePath, v =>
@@ -197,7 +193,6 @@ public sealed partial class SettingsWindow
         };
         window.Closed += (_, _) =>
         {
-            _setHexBox = null;
             _fwMain.Refilter();
             UpdateHexLabel();
         };
@@ -231,8 +226,8 @@ public sealed partial class SettingsWindow
             return;
         }
 
-        var hex = _s.FlashHexPath.Trim();
-        if (hex.Length == 0 || !File.Exists(hex))
+        var hex = _selectedAsset is null ? _s.FlashHexPath.Trim() : "";
+        if (_selectedAsset is null && (hex.Length == 0 || !File.Exists(hex)))
         {
             MessageBox.Show(this, "Pick a firmware file from the list first (or choose your own under Advanced).", "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -245,8 +240,9 @@ public sealed partial class SettingsWindow
             return;
         }
 
-        var warning = FlashChecks.PreflashWarning(Path.GetFileName(hex), choice.Module, choice.Firmware);
-        var question = $"Flash {Path.GetFileName(hex)} onto {choice.Port}?"
+        var hexName = _selectedAsset?.FileName ?? Path.GetFileName(hex);
+        var warning = FlashChecks.PreflashWarning(hexName, choice.Module, choice.Firmware);
+        var question = $"Flash {hexName} onto {choice.Port}?"
             + (warning is null ? "" : $"\n\nWARNING: {warning}")
             + "\n\nThe panel will be offline for about 20 seconds.";
         if (MessageBox.Show(this, question, "Flash firmware",
@@ -258,11 +254,21 @@ public sealed partial class SettingsWindow
         _flashPort.IsEnabled = false;
         _flashLog.Clear();
         _flashCts = new CancellationTokenSource();
-        FlashLog($"Flashing {Path.GetFileName(hex)} to {choice.Port}...");
+        FlashLog($"Flashing {hexName} to {choice.Port}...");
 
         FlashResult result;
+        var downloaded = false;
         try
         {
+            if (_selectedAsset is not null)
+            {
+                FlashLog("Downloading the firmware from GitHub...");
+                FirmwarePicker.Cleanup();
+                using var client = FirmwareCatalogue.CreateClient();
+                hex = await new FirmwareCatalogue(client).DownloadAsync(_selectedAsset, FirmwarePicker.Folder);
+                downloaded = true;
+            }
+
             var manager = _host.Manager();
             using var hold = manager?.HoldScanning();
             manager?.ReleasePort(choice.Port);
@@ -276,6 +282,9 @@ public sealed partial class SettingsWindow
         {
             result = new FlashResult(false, "The flash stopped with an error.", Details: ex.Message);
         }
+
+        if (downloaded)
+            FirmwarePicker.Cleanup(); // the downloaded file is only needed for the flash
 
         FlashLog("");
         FlashLog((result.Success ? "DONE: " : "FAILED: ") + result.Summary);

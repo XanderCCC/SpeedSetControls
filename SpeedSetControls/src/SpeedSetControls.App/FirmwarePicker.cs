@@ -15,7 +15,7 @@ internal sealed class FirmwarePicker : StackPanel
 
     private readonly Func<FirmwareAsset, bool> _filter;
     private readonly Func<string?> _panel;
-    private readonly Action<string> _chosen;
+    private readonly Action<FirmwareAsset> _chosen;
     private readonly string _emptyText;
     private readonly ListView _list;
     private readonly TextBlock _status;
@@ -42,9 +42,9 @@ internal sealed class FirmwarePicker : StackPanel
 
     /// <param name="filter">Which assets this list shows.</param>
     /// <param name="panel">The panel of the selected port (LEFT, CENTRE, RIGHT), or null when unknown.</param>
-    /// <param name="chosen">Called with the local path once a file is downloaded and picked.</param>
+    /// <param name="chosen">Called when a row is clicked. Nothing is downloaded until the flash starts.</param>
     /// <param name="emptyText">Shown when the filter leaves nothing.</param>
-    public FirmwarePicker(Func<FirmwareAsset, bool> filter, Func<string?> panel, Action<string> chosen, string emptyText)
+    public FirmwarePicker(Func<FirmwareAsset, bool> filter, Func<string?> panel, Action<FirmwareAsset> chosen, string emptyText)
     {
         _filter = filter;
         _panel = panel;
@@ -68,7 +68,7 @@ internal sealed class FirmwarePicker : StackPanel
         Col("Release", nameof(Row.Release), 130);
         Col("Date", nameof(Row.Date), 90);
         _list = new ListView { View = grid, Height = 170, Margin = new Thickness(0, 6, 0, 0), SelectionMode = SelectionMode.Single };
-        _list.SelectionChanged += async (_, _) => await UseSelectedAsync();
+        _list.SelectionChanged += (_, _) => UseSelected();
         Children.Add(_list);
 
         _status = new TextBlock { Foreground = System.Windows.Media.Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), Text = "Not checked yet." };
@@ -92,7 +92,7 @@ internal sealed class FirmwarePicker : StackPanel
 
         _list.ItemsSource = rows;
         if (_cache.Count > 0)
-            _status.Text = rows.Count == 0 ? _emptyText : $"{rows.Count} file(s). Click one to download and use it.";
+            _status.Text = rows.Count == 0 ? _emptyText : $"{rows.Count} file(s). Click one to choose it. It downloads when you press Flash firmware.";
     }
 
     private async Task LoadAsync()
@@ -117,31 +117,12 @@ internal sealed class FirmwarePicker : StackPanel
         }
     }
 
-    private async Task UseSelectedAsync()
+    private void UseSelected()
     {
-        if (_list.SelectedItem is not Row row || _busy)
+        if (_list.SelectedItem is not Row row)
             return;
 
-        _busy = true;
-        _status.Text = $"Downloading {row.Asset.FileName}...";
-        try
-        {
-            Cleanup(); // only ever keep the file in use
-            using var client = FirmwareCatalogue.CreateClient();
-            var path = await new FirmwareCatalogue(client).DownloadAsync(row.Asset, Folder);
-            _chosen(path);
-            _status.Text = $"Using {row.Asset.FileName} ({row.Asset.Release}).";
-        }
-        catch (Exception ex)
-        {
-            _status.Text = $"Could not get that file: {ex.Message}";
-        }
-        finally
-        {
-            _busy = false;
-            var keep = _status.Text;
-            Refilter();
-            _status.Text = keep;
-        }
+        _chosen(row.Asset);
+        _status.Text = $"Chosen: {row.Asset.FileName} ({row.Asset.Release}).";
     }
 }

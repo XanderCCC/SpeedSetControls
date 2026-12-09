@@ -42,7 +42,6 @@ real sims. Expect rough edges and please send recordings and logs.
 - **Speedo waver:** made much gentler and slower.
 - **Disconnecting the sim** eases needles and lamps down to zero over 1.5 s instead of snapping off.
 - **Test sim** is now a small realistic train; the recorder gained the series file.
-- Full list with commit numbers: `CHANGELOG.md` in this zip.
 
 ## Known limits
 

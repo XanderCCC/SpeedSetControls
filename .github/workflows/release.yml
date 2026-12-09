@@ -36,7 +36,6 @@ jobs:
       - name: Zip
         shell: pwsh
         run: |
-          Copy-Item SpeedSetControls/docs/CHANGELOG.md publish/CHANGELOG.md
           Compress-Archive -Path publish/* -DestinationPath "SpeedSetControls-$env:TAG-win-x64.zip"
 
       - name: Create release

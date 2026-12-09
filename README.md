@@ -7,14 +7,14 @@ A home-built **Class 375 Electrostar cab desk**: three Arduino Pro Micro panels 
 | Folder | What it is |
 |---|---|
 | `SpeedSetControls/` | The Windows app (C#, .NET 8, WPF, x64). Start with `SpeedSetControls/README.md`. |
-| `SpeedSetControls/docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button), `CHANGELOG.md` (summary of recent changes). |
+| `SpeedSetControls/docs/` | `PROTOCOL.md` (the serial protocol the firmware speaks), `MAPPING.md` (panel to sim mapping), `SETTINGS.md` (Settings window and power button). |
 | `firmware/` | Arduino firmware for the three panels, written against `PROTOCOL.md` v1. See `firmware/README.md` and `firmware/MISMATCHES.md`. |
 | `AI/` | Hand-over notes between the PC-app side and the firmware side, and the user's checklist (`NEXT_STEPS.md`). |
 
 ## Where things stand
 
-- **PC app:** working against both simulators with the built-in panel emulator. Panel emulator, test page, self-test, calibration, settings, power button and safe shutdown are all in. No real panels have been connected yet.
-- **Firmware:** written, matching the control names in `panels.json`. Waiting on the real hardware.
+- **PC app:** working against both simulators with the built-in panel emulator. Panel emulator, test page, self-test, calibration, settings, power button and safe shutdown are all in. Real panels now work on the bench (buttons, lamps and the handle pot), and the app can flash their firmware (developer mode: Settings > Firmware).
+- **Firmware:** written, matching the control names in `panels.json`. Bench-tested on a real board; released as `.hex` files on the GitHub releases page.
 - **Next:** build the desk, then calibrate the handle notches and gauge end stops from the Settings window. The open items list is in `AI/NEXT_STEPS.md`.
 
 ## Build and run (Windows, .NET 8 SDK)

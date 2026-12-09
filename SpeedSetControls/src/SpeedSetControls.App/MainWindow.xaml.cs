@@ -682,6 +682,7 @@ public partial class MainWindow : Window
         window.Closed += (_, _) =>
         {
             _testWindow = null;
+            Log("Test page closed.");
             if (!_selfTesting && _bridge is not null)
                 _bridge.OutputsHeld = false;
         };

@@ -25,7 +25,7 @@ One icon sits by the clock while the app runs: a **speedometer** badge for the d
 
 ## Panel boxes (under the status text)
 
-Four small boxes show which units are connected: LEFT, CENTRE and RIGHT in a row, with PBC (the handle, reverser, master key and brake hold unit) underneath LEFT: green when online, grey when not (all grey while the desk is off). Hover one for its port and firmware version.
+Four small boxes show which units are connected: LEFT, CENTRE and RIGHT in a row, with PBC (the handle, reverser, master key and brake hold unit) underneath LEFT: green when online, grey when not (all grey while the desk is off). Hover one for its port and firmware version. A panel running a test-bench (DEV) build shows DEV in amber instead of its name.
 
 ## Settings window (Settings button)
 

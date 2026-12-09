@@ -1276,6 +1276,7 @@ public partial class MainWindow : Window
 
     private static readonly System.Windows.Media.Brush UnitOnBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2E, 0x9E, 0x5B));
     private static readonly System.Windows.Media.Brush UnitOffBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE4, 0xE4, 0xE4));
+    private static readonly System.Windows.Media.Brush UnitBenchBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xD9, 0x8E, 0x1F));
     private static readonly System.Windows.Media.Brush UnitOnText = System.Windows.Media.Brushes.White;
     private static readonly System.Windows.Media.Brush UnitOffText = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x99, 0x99, 0x99));
 
@@ -1287,10 +1288,12 @@ public partial class MainWindow : Window
         {
             var found = status.FirstOrDefault(x => x.Module == id);
             var online = found is { Online: true };
-            box.Background = online ? UnitOnBrush : UnitOffBrush;
+            var bench = online && found!.Firmware is { } fw && Core.Flashing.FlashChecks.IsBenchName(fw);
+            box.Background = bench ? UnitBenchBrush : online ? UnitOnBrush : UnitOffBrush;
             text.Foreground = online ? UnitOnText : UnitOffText;
+            text.Text = bench ? "DEV" : id.ToWire(); // a test-bench build just says DEV
             box.ToolTip = online
-                ? $"{id.ToWire()} is connected" + (found!.Port is null ? "" : $" on {found.Port}") + (found.Firmware is null ? "" : $", firmware {found.Firmware}")
+                ? $"{id.ToWire()} is connected" + (bench ? " (test-bench build)" : "") + (found!.Port is null ? "" : $" on {found.Port}") + (found.Firmware is null ? "" : $", firmware {found.Firmware}")
                 : _manager is null ? $"{id.ToWire()}: the desk is off" : $"{id.ToWire()} is not connected";
         }
 

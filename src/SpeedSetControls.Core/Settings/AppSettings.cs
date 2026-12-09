@@ -23,6 +23,11 @@ public sealed class AppSettings
 
     // ---- General ----
 
+    private const int CurrentVersion = 1;
+
+    /// <summary>Which version of the app wrote the file. A file without one is from before Automatic sim detection existed.</summary>
+    public int? SettingsVersion { get; set; }
+
     /// <summary>0 automatic (finds the running sim), 1 RailDriver (Classic), 2 Train Sim World, 3 test sim (developer mode).</summary>
     public int Backend { get; set; } = 0;
 
@@ -157,6 +162,11 @@ public sealed class AppSettings
     /// <summary>Puts every value in range and replaces missing text and lists, so a hand-edited file can't break the app.</summary>
     public void Normalise()
     {
+        // Settings saved before Automatic existed hold an old simulator choice (Test sim or one fixed sim): start from Automatic once.
+        if (SettingsVersion is null)
+            Backend = 0;
+        SettingsVersion = CurrentVersion;
+
         Backend = Math.Clamp(Backend, 0, 3);
         Panels = Math.Clamp(Panels, 0, 2);
         LampBrightness = Math.Clamp(LampBrightness, 0, 100);
@@ -219,6 +229,7 @@ public sealed class AppSettings
             var folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder))
                 Directory.CreateDirectory(folder);
+            SettingsVersion = CurrentVersion;
             File.WriteAllText(path, JsonSerializer.Serialize(this, Options));
             return true;
         }

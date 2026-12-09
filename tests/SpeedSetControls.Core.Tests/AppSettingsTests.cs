@@ -43,11 +43,29 @@ public class AppSettingsTests
     }
 
     [Fact]
+    public void An_old_settings_file_starts_from_the_automatic_sim_once()
+    {
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, """{ "Backend": 2, "Panels": 2 }""");
+
+        var settings = AppSettings.Load(path);
+
+        Assert.Equal(0, settings.Backend); // was Train Sim World before Automatic existed
+        Assert.Equal(2, settings.Panels);  // everything else is kept
+
+        Assert.True(settings.Save(path));
+        settings.Backend = 2;
+        Assert.True(settings.Save(path));
+        Assert.Equal(2, AppSettings.Load(path).Backend); // a choice made afterwards is kept
+    }
+
+    [Fact]
     public void Out_of_range_choices_are_clamped()
     {
         var path = TempFile();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, """{ "Backend": 9, "Panels": -3 }""");
+        File.WriteAllText(path, """{ "SettingsVersion": 1, "Backend": 9, "Panels": -3 }""");
 
         var settings = AppSettings.Load(path);
 
